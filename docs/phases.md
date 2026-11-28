@@ -79,20 +79,19 @@ Detailed in [`tech/phase-3.md`](tech/phase-3.md).
 - File viewer in the web chat (side panel on wide screens, sheet on the phone)
 - Attachments in chat: the plus, chips, cards, `/files`
 
-Moved ahead of the code-project phases because Josh wants files sooner: code projects don't need them, but nothing else waits on them either. Spaces, the Files storage, arrives here; the skills loader in the next phase reuses it.
+Moved ahead of the code-project phases because Josh wants files sooner: code projects don't need them, but nothing else waits on them either. Spaces, the Files storage, arrives here.
 
 **Done when:** Josh keeps and edits files with Donna in the web chat.
 
-## Phase 4 — Skills, Integrations, Code Work awareness
+## Phase 4 — GitHub, read-only
 
-Donna learns what is going on in Josh's code projects, read-only first. Nothing is changed, so trust doesn't have to exist yet.
+Donna learns what is going on in Josh's code projects, read-only. Nothing is changed, so trust doesn't have to exist yet. It's the first integration, so it sets the pattern the later ones follow. Doc: [`tech/phase-4.md`](tech/phase-4.md).
 
-- Agent Skills loader — `SKILL.md` stored in Spaces, indexed in Postgres, loaded on relevance; Josh can also invoke one with `/skill-name` (only when the message's first word is exactly `/` plus a registered name, so file paths still pass through; a leading space sends it literally). `@Name` is for people (Phase 2)
-- Integration credentials, encrypted
-- GitHub, read-only — issues, PRs, CI status, review comments, and Orc's decision records, reported in her voice
-- Projects tied to repos, so "what's the state of my projects?" and "what's blocking #42?" have real answers
-- Nudges when work is ready: "#42 is specced — start the build." Josh runs the interactive Orc steps (plan, build, walkthru) in Claude Code himself for now
-- Starter skill: Research
+- A GitHub App, read-only, installed on Josh's account and the `ptrnformat` org; its credentials encrypted on the server
+- Repos, issues, pull requests, comments, CI and docs (READMEs, `doc`/`docs` markdown, Orc's rules and plugin docs) synced into Postgres by webhooks, with no model calls
+- Projects tied to repos (a project can have several), so "what's the state of my projects?" has a real answer; Donna proposes a project for a repo that has none
+- `/issue`, `/doc` and `/repos` show the raw text in the viewer at no cost; plain-language questions go to Donna
+- Tool bundles: an integration's tools load only when relevant (`ToolSearch`)
 
 **Done when:** Josh asks Donna about his code projects instead of opening GitHub.
 
@@ -134,6 +133,7 @@ Donna comes to Josh. The native app starts here, because Presence needs what the
 **API**
 - Tasks and Goals — captured explicitly or noticed in chat
 - Rule-based timing — not while driving or in a calendar block, batch at transitions
+- Code nudges, moved from Phase 4: "#42 is ready", a failing CI run, a PR waiting on Josh
 - Nudges with outcomes, persistent until done; "done," "snooze," "tomorrow" from chat or notification
 - "What's on my plate?"
 - Accountability — stall detection, asks why, dial set conversationally
@@ -154,6 +154,7 @@ Donna comes to Josh. The native app starts here, because Presence needs what the
 Unordered until earlier phases make the order obvious.
 
 - Passive Capture — email (could follow Gmail), texts (needs Phase 8), wearable
+- Agent Skills (`SKILL.md`): the loader, `/skill-name`, importing Josh's Claude skills, and the Research starter skill (moved from Phase 4)
 - Skill learning loop — create, refine, propose, retire
 - Memory curation job
 - Retrieval tuning on real data — a similarity floor for message and fact search, which Phase 1 doesn't have

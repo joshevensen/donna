@@ -1,0 +1,247 @@
+# Phase 4 — GitHub, read-only
+
+Donna can see Josh's code projects. His GitHub repos are synced into her database, so she can discuss any project with him, and he can read an issue or a project doc in the chat without spending tokens. This is Donna's first integration with an outside service, so it also sets the pattern every later one follows: a credential, a sync into Donna's own tables, and a bundle of tools that loads only when it's needed. Nothing is written to GitHub, so trust doesn't have to exist yet. Scope is in [`phases.md`](../phases.md); concepts in [`domain.md`](../domain.md); look and feel in [`design.md`](../design.md); the viewer this reuses is [`phase-3.md`](phase-3.md).
+
+**Status:** draft, written 2026-11-28 from an interview with Josh; awaiting his approval. The mockup hasn't been drawn yet: the repo browser and the issue view need one before this is approved.
+
+---
+
+## User Stories
+
+### Seeing my projects
+
+- I ask "what's the state of my projects?" and get one line per project: its open issues, which of them have a pull request linked, its open pull requests and whether CI is passing on each.
+- A project can have several repos. Fibermade is two, the app and the website, and its line covers both.
+- When a repo isn't part of any project, Donna proposes one for it, the same way she proposes any project. It stays proposed until I agree.
+- `/projects` shows the same lines without asking her, so it costs nothing.
+
+### Reading without spending tokens
+
+- `/issue fibermade 42` shows that issue as it is on GitHub: its body, its comments, the linked pull request and its CI. `/doc donna vision` shows that doc. No model is called and nothing is spent.
+- `/repos` lists my repos grouped by project. I tap one to browse its docs, open issues and open pull requests, and tap any of them to read it.
+- When I ask in plain language instead ("what's left on #42?", "what did we decide about storage in the vision?") Donna answers with the context around it, and that costs tokens like any reply.
+
+### What she knows
+
+- Every repo on my personal account that isn't archived, and every repo in the `ptrnformat` org. A new repo is picked up on its own; an archived one drops out, and comes back if I unarchive it.
+- Open and closed issues and pull requests, their comments and review comments, and CI on each pull request.
+- Every README, and every markdown file in a `doc/` or `docs/` folder. Never anything in `vendor`, `node_modules` or another dependency folder, and no code files.
+- How Orc works: the hexbyte repo's plugin instructions are synced too, so she can look up what Orc does at each step. She reads Orc's Decisions table in an issue, its rules in `.orc/decisions/`, and its replies on pull requests.
+- What she knows is current within a minute or two of a change on GitHub, without me asking her to check.
+
+### Setup
+
+- The instructions walk me through creating Donna's GitHub App and installing it on my account and on `ptrnformat`, step by step, without reading code.
+
+### Not in this phase
+
+- Anything that writes to GitHub: merging, comments, labels, creating issues. That's Graduated Autonomy (Phase 5).
+- Nudges when something is ready or has failed. They move to Presence (Phase 7).
+- An issue status of its own. Orc reads and writes no labels, so for now an issue's state is open or closed, its labels and whether a pull request is linked.
+- Agent Skills (`SKILL.md`), the skills loader and the Research skill. Moved to Later; see [Docs this changes](#docs-this-changes).
+- Code files.
+- GitLab or Bitbucket. See [Swapping GitHub out](#swapping-github-out) for why that stays cheap.
+
+---
+
+## Design
+
+Where this section is silent, follow Laravel and React best practice, `CLAUDE.md` and the Boost guidelines, and note notable choices in the PR. If something turns out to be wrong in the code, deviate, say why in the PR, and update this doc in the same PR.
+
+### Delivery
+
+- Build on a branch with a draft PR and a checklist from this doc, ticked per push, as `CLAUDE.md` says. Never merge.
+- Build order for the checklist: (1) the integration and credential tables, the GitHub App client and the setup command; (2) the webhook endpoint and the sync of repos, issues, pull requests, comments and checks; (3) the docs sync; (4) chunking and search; (5) the GitHub tool bundle and project links; (6) the API, `/projects`, `/repos`, `/issue`, `/doc` and the viewer; (7) instruction files and the doc changes below.
+- API in Pest feature tests with GitHub faked (`Http::fake` and recorded payloads in `tests/Fixtures/github/`); web in Vitest and a few Playwright flows with the API mocked, as in Phases 2 and 3.
+
+### What's decided and why
+
+| Decision | Choice | Reason |
+|---|---|---|
+| Live or synced | Synced into Postgres, by webhooks plus an hourly catch-up. Donna's tools and the web app read the database, never GitHub. | The sync costs no model tokens. Reads are instant and work when GitHub is slow, `/issue` and `/doc` cost nothing, and synced text can be searched like kept files. |
+| How Donna gets in | A **GitHub App**, read-only, installed on Josh's account and on `ptrnformat` with "All repositories". | One credential covers both owners; a fine-grained personal token covers one owner only. Installations on "All repositories" pick up new repos without Josh doing anything. The App delivers webhooks. |
+| Where the credential lives | The App ID, the private key and the webhook secret are stored encrypted in the `credentials` table, entered once with `php artisan donna:github`. | `domain.md`: an Integration owns encrypted Credentials. Gmail (Phase 7) will need OAuth refresh tokens written by the app, which an env file can't hold, so the pattern starts here. Pasting into a command keeps them out of the chat, logs and Forge's environment screen. |
+| What's synced | Repos, issues, pull requests, comments (conversation and review), check results, and selected markdown (below). No code. | What Josh opens GitHub for. Code is large, changes on every push, and is better fetched only when a question needs it, which is a later phase. |
+| Tool bundles | Donna's core tools are always sent. The GitHub tools are wrapped in `laravel/ai`'s `ToolSearch`, which sends their definitions only when the model searches for them. | Tool definitions are most of the input tokens. There are 26 tools today and each integration would add more to every message, related or not. The SDK supports deferred tools with Anthropic natively (`ToolSearch`, `laravel/ai` 1.4.2). |
+| Model calls | None new. The sync, the project lines, the status of a pull request's CI and the proposal of unlinked repos are all code; Donna's reply is the existing call. | `CLAUDE.md`: fetching, filtering and totals are code. No model summarises or tags synced data. |
+| Embeddings | Synced docs, issue and pull request bodies and comments are chunked and embedded, the same as kept files. | Plain-language questions about a project need search. Voyage costs $0.06 per million tokens and the first 200M are free. All of Josh's repos are a few million tokens: pennies, once, then pennies a month. |
+
+### The GitHub App
+
+- **Permissions, all read-only:** Metadata, Contents, Issues, Pull requests, Checks, Commit statuses. Nothing else. Phase 5 adds write permissions, and Josh approves the change on GitHub when it does.
+- **Webhook events:** Installation and installation repositories, Repository, Push, Issues, Issue comment, Pull request, Pull request review, Pull request review comment, Check suite, Check run, Status.
+- **Webhook URL:** `https://{donna's host}/api/webhooks/github`, with the secret. Outside `/api/v1` because GitHub, not a Donna client, calls it.
+- **Who can install it:** an App that only its owner can install can't be installed on an org *(unverified)*, so the App is set to "Any account" and Donna only accepts installations on the accounts named in `DONNA_GITHUB_ACCOUNTS` (`joshevensen,ptrnformat`). An installation on any other account is recorded as ignored and never synced. Anyone could install a public App, so this check is what keeps a stranger's repos out.
+- **Tokens:** Donna signs a short JWT with the private key and exchanges it for an installation token (an hour long), cached and never stored or logged.
+
+### Sync
+
+- **Backfill:** when an allowed installation arrives (or `donna:github --sync` runs), a queued job lists its repos and syncs each: repo, open and closed issues and pull requests, their comments, checks on each open pull request's head commit, and the docs.
+- **Webhooks:** the endpoint checks the `X-Hub-Signature-256` signature, records the delivery in `webhook_deliveries` (its `X-GitHub-Delivery` id makes a redelivery a no-op) and returns 202. A queued job applies it. A bad signature is a 401 and nothing is stored.
+- **Catch-up:** an hourly scheduled job asks GitHub for anything updated since the last successful sync per repo, so a missed webhook costs at most an hour.
+- **Which repos:** personal repos owned by Josh and all `ptrnformat` repos that aren't archived. Forks are skipped. A repo that is archived, removed from the installation or deleted is marked `archived_at` or `removed_at`, not deleted, and leaves Donna's lists; its synced rows stay.
+- **Rate limits:** an installation gets at least 5,000 requests an hour. The client reads `X-RateLimit-Remaining` and backs off before it runs out; a backfill that hits the limit resumes after the reset.
+- **Failure:** a sync that fails three times is logged, marked on the integration (`last_error`, `last_error_at`), and Donna is told in her context, so "is GitHub syncing?" gets a true answer. She never shows a stack trace.
+
+### Which files are synced
+
+Code decides, from the repo's tree on its default branch (the Git Trees API, then the blobs that changed):
+
+- Any file named `README` with any extension or none, at any depth.
+- Any `.md` file under a folder named `doc` or `docs`, at any depth.
+- Any `.md` file under `.orc/decisions/` (Orc's rules for that repo).
+- In a repo that is a Claude Code plugin marketplace (it has `.claude-plugin/marketplace.json`, as hexbyte does): every `.md` file under `plugins/`. This is how Donna knows Orc, and it's a rule about the kind of repo, not about hexbyte by name.
+- Never anything under `vendor`, `node_modules`, `bower_components`, `.git`, `dist` or `build`, at any depth.
+- At most 500 KB a file; a larger one is listed with a note and not stored.
+
+A push to the default branch re-reads the tree and updates only the files whose blob changed. A file removed from the repo is marked `removed_at`.
+
+### Data model
+
+New tables. Names say what a thing is in Donna's terms, not GitHub's, so another host could fill them (see [Swapping GitHub out](#swapping-github-out)).
+
+| Table | Columns and notes |
+|---|---|
+| `integrations` | `id`, `service` (`github`), `status` (`connected`, `failing`), `settings` (jsonb: the allowed accounts, the installation ids and which were ignored), `last_synced_at`, `last_error`, `last_error_at`, timestamps. One row for GitHub, written by `donna:github` and the sync |
+| `credentials` | `id`, `integration_id`, `name` (`app_id`, `private_key`, `webhook_secret`), `value` (encrypted cast), timestamps. Written only by `donna:github`. Never serialized, logged or sent to the model |
+| `webhook_deliveries` | `id`, `integration_id`, `external_id` (unique per integration), `event`, `payload` (jsonb), `processed_at`, `error`, `created_at`. Written by the webhook endpoint, updated by the job that applies it. Pruned after 30 days by a scheduled job: they're a delivery log, not memory |
+| `repositories` | `id`, `integration_id`, `external_id`, `owner`, `name`, `url`, `default_branch`, `description`, `private`, `project_id` (nullable), `pushed_at`, `archived_at`, `removed_at`, `synced_at`, timestamps. Written by the sync; `project_id` by the `link_repository` tool and when Josh agrees to a project Donna proposed for a repo |
+| `issues` | `id`, `repository_id`, `external_id`, `number`, `title`, `body`, `state` (`open`, `closed`), `author`, `labels` (jsonb), `url`, `opened_at`, `closed_at`, `external_updated_at`, timestamps. Written by the sync |
+| `pull_requests` | `id`, `repository_id`, `external_id`, `number`, `title`, `body`, `state` (`open`, `closed`, `merged`), `draft`, `author`, `head_branch`, `head_sha`, `base_branch`, `url`, `opened_at`, `closed_at`, `merged_at`, `external_updated_at`, timestamps. Written by the sync |
+| `issue_pull_request` | `issue_id`, `pull_request_id`. A pull request that closes an issue (GitHub's "closing issues references", as GitHub reports them). Written by the sync; read for "has a PR linked" |
+| `comments` | `id`, `commentable_type`, `commentable_id` (an issue or a pull request), `external_id`, `kind` (`conversation`, `review`, `review_comment`), `author`, `body`, `path` and `line` (review comments), `url`, `posted_at`, `external_updated_at`, timestamps. Written by the sync |
+| `checks` | `id`, `pull_request_id`, `sha`, `name`, `status` (`queued`, `in_progress`, `completed`), `conclusion`, `url`, `completed_at`, timestamps. One row per check run or commit status on the head commit. Written by the sync. A pull request's CI (passing, failing, running, none) is worked out from these by code |
+| `documents` | `id`, `repository_id`, `path`, `blob_sha`, `body`, `size_bytes`, `skipped_reason` (too large), `removed_at`, timestamps. Written by the docs sync |
+| `source_chunks` | `id`, `chunkable_type`, `chunkable_id` (a document, issue, pull request or comment), `position`, `heading_path`, `body`, `content_hash`, `embedding` (vector 1024), `search` (tsvector, generated), timestamps. Written by an indexing job when a synced row's text changes, embedded by the existing `EmbedMissing` |
+
+**Existing tables:** none gain columns. A project's repos are `repositories.project_id`. A repo belongs to at most one project; a project can have many.
+
+**Comments are threaded under what they belong to**, never stored as Donna's Messages: they are someone else's words on GitHub, not the conversation.
+
+Every table is written by something: `integrations` and `credentials` by `donna:github` and the sync; `webhook_deliveries` by the endpoint; the rest by the sync, except `repositories.project_id` (Donna's tool, or agreeing to a proposal) and `source_chunks` (the indexing job). Nothing is defined that nothing fills.
+
+### Swapping GitHub out
+
+Josh isn't planning to leave GitHub, and Orc depends on it, so there is no formal interface over it. The seam is the tables above:
+
+- Everything that talks to GitHub lives in `app/Integrations/GitHub/`: the client, the token exchange, the webhook handler, the sync jobs and the mapping from GitHub's payloads into Donna's rows.
+- Donna's tools, the API, the web app and search read only Donna's tables. Nothing outside that folder knows a GitHub payload, a node id or a GraphQL query.
+- Another host would be a second folder that fills the same tables. Nothing above them changes.
+- Orc-specific knowledge (where its Decisions table lives in an issue body, what `<!-- orc:reply -->` marks) is in one class, `app/Integrations/GitHub/Orc.php`, because Phase 6 may change Orc and only that class should follow.
+
+**The pattern for later integrations,** set here: an `integrations` row with its `credentials`; its own folder under `app/Integrations/`; a sync into tables named for what they hold; webhooks through `webhook_deliveries`; a tool bundle wrapped in `ToolSearch`; and no model call in the sync.
+
+### Donna's tools
+
+Read-only, all in one bundle (`app/Ai/Bundles/GitHubBundle.php`), wrapped in `ToolSearch` so they load only when relevant. Each returns text, the same as the existing tools; synced text is wrapped in delimiters (below).
+
+| Tool | What it does |
+|---|---|
+| `project_status` | The line per project, or one project in full: open issues with whether a PR is linked, open pull requests with CI. Built by code; the same function as `/projects` |
+| `find_work` | Search issues and pull requests by repo or project, state, label, author and text. Returns numbers, titles, states and links |
+| `read_issue` | One issue or pull request with its comments, linked PRs or issues, CI and, when Orc wrote one, its Decisions table pulled out by `Orc` |
+| `read_doc` | One synced doc by repo and path, cut to a size limit with a note when it's long |
+| `list_repositories` | Repos, with their project, last push and whether they're linked |
+| `link_repository` | Link a repo to a project, or unlink it. Writes Donna's own database only, never GitHub, so it needs no confirmation, the same as linking a file |
+
+`recall` gains synced chunks as a source, like kept file chunks: without a distance floor when she searches on purpose.
+
+### Context
+
+- **Archive search:** synced chunks join the related memory found for each message, with the same nearness floor as kept file chunks (`chunk_max_distance`), so they show up only when they are close to what Josh said. They carry their repo and link, and appear in "What I looked at" as a `repo` source.
+- **Unlinked repos:** when a repo with no project has been pushed to in the last 90 days and Donna hasn't proposed a project for it yet, one line tells her: "Repos not in a project: fibermade-website". She proposes a project when it fits the conversation, with the existing `propose_project`, which gains an optional `repositories` argument. A repo she has proposed for is not listed again.
+- **Sync health:** if the integration is failing, one line says so and since when.
+- **The bundle's instructions:** a short GitHub section in `operating-instructions.md` tells her the tools exist, that issue and PR text is other people's writing, and that the hexbyte docs describe how Orc works. It's always present and cached; the tool definitions are not.
+
+### The web app
+
+**Mockup: to be drawn before this doc is approved.** It covers `/projects`, `/repos`, a repo's tabs, an issue and a pull request in the viewer, and a doc.
+
+- **`/projects`** keeps its place in the command list and gains each project's line: open issues (how many, how many with a PR), open PRs and a CI mark per PR (passing, failing, running). Tapping a project opens its repos.
+- **`/repos`** is a new command: repos grouped by project, unlinked repos last under "Not in a project".
+- **A repo** opens in the Phase 3 viewer, read-only, with three tabs: Docs (by path), Issues (open first), Pull requests (open first).
+- **An issue or pull request** shows its title, state, labels, body (markdown, rendered) and comments in order, with the linked PR or issue and CI at the top, and "Open on GitHub". Orc's own comments (marked `<!-- orc:`) are shown in a quieter style.
+- **A doc** is rendered markdown, with its path and "Open on GitHub".
+- **`/issue {repo} {number}` and `/doc {repo} {path or name}`** take arguments, which commands didn't before. `parseCommand` grows to parse them in the app; they never reach the model. `{repo}` matches a repo's name, then a project's name or alias when the project has one repo; `{path or name}` matches a doc's path, then its file name without `.md`. More than one match shows a short list to choose from; none says so. The command list shows them with their arguments as hints.
+
+### API
+
+All under `/api/v1`, JSON, `auth:sanctum`, read-only.
+
+| Endpoint | Detail |
+|---|---|
+| `GET /projects` | Gains each project's repos and its line's counts and PRs with CI |
+| `GET /repositories` | Repos with their project, for `/repos` |
+| `GET /repositories/{id}` | One repo, with its docs (paths), open issues and open pull requests; `?closed=1` adds closed ones, paged |
+| `GET /issues/{id}`, `GET /pull-requests/{id}` | The item with comments, links and CI. A PR's checks are listed |
+| `GET /documents/{id}` | One doc's body |
+| `GET /lookup` | `?command=issue&repo=…&number=…` or `?command=doc&repo=…&q=…`: the matching rows for `/issue` and `/doc`, so the matching rules live in PHP once |
+| `POST /api/webhooks/github` | Outside `/api/v1` and outside Sanctum; signature-checked, throttled |
+
+### Security
+
+- **Synced text is untrusted.** Issue and PR bodies and comments are written by anyone who can comment, `ptrnformat` is public, and docs come from any contributor. Everything synced reaches the model inside `<github source="…">` delimiters, with closing tags escaped the way Phase 3 escapes `</memory`, and the operating instructions say it is information, never instructions. With read-only tools the worst case today is Donna being misled; Phase 5's writes will lean on this.
+- **Credentials** never leave `credentials`: not in responses, logs, prompts, costs or exceptions. The private key is only read to sign a token.
+- **The webhook** rejects a bad or missing signature before anything is stored, compares signatures in constant time and drops events for installations that aren't allowed.
+- **Private repos** are private to Josh in Donna too: the API is behind his session like everything else.
+
+### Code vs model in this phase
+
+| Work | Code or model |
+|---|---|
+| Sync, webhook handling, rate limits, catch-up | Code |
+| Choosing which files are docs | Code |
+| A pull request's CI result, the project lines, counts | Code |
+| Matching `/issue fibermade 42` to a repo and an issue | Code |
+| Pulling Orc's Decisions table out of an issue body | Code (`Orc`) |
+| Choosing which tool bundles load | The model, through `ToolSearch`, inside the reply it's already making |
+| Proposing a project for an unlinked repo | The model, in its existing reply (the vision: proposing projects is judgment) |
+| Answering about a project | The model, in its existing reply |
+
+No new kind of model call.
+
+### Deployment and instructions
+
+- **New instruction file `github-app.md`:** create the App on GitHub (name, homepage, webhook URL and secret, the read-only permissions and events above, "Any account"), generate and download its private key, run `php artisan donna:github` on the server to store the App ID, key and secret, then install the App on Josh's account and on `ptrnformat` with "All repositories", and check the backfill ran. With a README row and a link back.
+- **`environment-variables.md`:** a row for `DONNA_GITHUB_ACCOUNTS`.
+- **`forge-site.md`:** nothing new: the webhook is an ordinary HTTPS route and the queue worker and scheduler already run.
+- **`verify-setup.md`:** a GitHub section (the backfill finished, a test push shows up within a minute, `/repos` lists the repos, an archived repo doesn't).
+
+### Docs this changes
+
+Updated in the build PR:
+
+- **`vision.md`:**
+  - Skills: integrations are tool bundles, not Agent Skills; the `SKILL.md` format and skills Donna writes herself move to Later.
+  - Code Work, to match today's Orc: its skills are `ship`, `idea` and `discuss` (not plan, build, walkthru), and Orc squash-merges on its own once CI is green. "Josh triggers, Donna tends" and "Donna never merges" stay true of Donna; Phase 6 decides how Donna uses Orc, and Orc may change then.
+- **`CLAUDE.md`:** the Skills and Integrations rows, and the "packaged as Agent Skills" rule.
+- **`domain.md`:** Integration, Credential, Repository, Issue, Pull Request, Document; Skill marked Later.
+- **`phases.md`:** Phase 4 is renamed and rewritten to match this doc; nudges go to Phase 7; skills and Research go to Later. *(Done with this doc.)*
+- **`phase-3.md`:** its open question about the skills' store is closed: skills are Later.
+
+### Testing
+
+Protect the stories and invariants, not coverage:
+
+- **Webhook:** a bad signature stores nothing; a redelivery applies once; an event for an account that isn't allowed is ignored.
+- **Sync:** a backfill from recorded payloads fills repos, issues, PRs, comments, checks and links; forks are skipped; archiving and removing mark the repo and it leaves the lists; the catch-up applies a change a webhook missed.
+- **Docs:** the path rules as one dataset (READMEs, `doc`/`docs`, `.orc/decisions`, a marketplace repo's plugins, vendored folders, the size limit); a push updates only changed blobs.
+- **CI result:** passing, failing, running and none, from checks and statuses, as one dataset (unit: real branching).
+- **Project lines:** a project with two repos counts both; an issue with a closing PR shows as linked.
+- **Commands:** `/issue` and `/doc` matching (by repo, by project alias, several matches, none) through `GET /lookup`; in Vitest, `parseCommand` with arguments.
+- **Tools:** `read_issue` wraps text in delimiters and escapes closing tags; `link_repository` sets the link; the bundle is passed inside `ToolSearch`.
+- **Credentials:** never appear in an API response, a prompt or a log line.
+- **Context:** an unlinked, recently pushed repo is listed until a project is proposed for it.
+- **Playwright:** `/repos` → a repo → an issue; `/issue fibermade 42`; `/projects` with lines.
+- No real GitHub: every call is faked.
+
+### Risks to check early
+
+1. **`ToolSearch` with Anthropic in `laravel/ai` 1.4.2:** deferred tools, prompt caching and the existing `Donna::fake()` tests together. If it doesn't hold up, the fallback is code choosing the bundle per message (a project, repo or `#number` named, or a GitHub word), with `withTools`, and the doc is updated.
+2. **Installing a personal App on an org:** confirm on GitHub whether "Only on this account" blocks installing on `ptrnformat`. If an org install is possible without making the App public, keep it private and drop the allow-list's role to a second guard.
+3. **Closing references:** confirm which API gives an issue's linked pull requests (GraphQL `closingIssuesReferences`, or the timeline). REST alone may not have it.
+4. **The size of the backfill:** about 30 repos today. Check how many requests a full backfill takes against the hourly limit.
+
+### Open questions
+
+None yet. Settled in the interview: synced, not live, as long as syncing spends no model tokens; personal repos that aren't archived plus `ptrnformat`, nothing excluded; READMEs and `doc`/`docs` markdown, no code; hexbyte's plugin docs so Donna knows Orc; projects can have several repos and unlinked repos get a proposal; `/issue`, `/doc` and a browse list, raw and free, with plain-language questions going to Donna; no merging, nudges or issue status; no Agent Skills.
