@@ -36,14 +36,18 @@ describe('a repo doc', () => {
 
         expect(await screen.findByRole('heading', { name: 'Donna', level: 1 })).toBeTruthy();
         expect(screen.getByRole('heading', { name: 'docs/vision.md' })).toBeTruthy();
-        expect(screen.getByText('donna · Read-only · updated just now')).toBeTruthy();
+        // The time is when Donna's copy last changed, not when the commit was made.
+        expect(screen.getByText('donna · Read-only · synced just now')).toBeTruthy();
         expect(screen.getByRole('link', { name: 'Open on GitHub' }).getAttribute('href')).toBe('https://github.com/joshevensen/donna/blob/main/docs/vision.md');
     });
 
-    it('says a doc too large to store can only be read on GitHub', async () => {
-        open(doc({ body: null, skipped_reason: 'too_large' }));
+    it.each([
+        ['too_large', /This doc is too large to show here\./],
+        ['not_text', /This doc isn't text Donna can show\./],
+    ])('says why a doc that is not stored (%s) can only be read on GitHub', async (reason, words) => {
+        open(doc({ body: null, skipped_reason: reason }));
 
-        expect(await screen.findByText(/This doc is too large to show here\./)).toBeTruthy();
+        expect(await screen.findByText(words)).toBeTruthy();
         expect(screen.getByRole('link', { name: 'Read it on GitHub' }).getAttribute('href')).toBe('https://github.com/joshevensen/donna/blob/main/docs/vision.md');
     });
 });

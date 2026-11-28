@@ -72,7 +72,11 @@ export function Leave({ back, onBack, onClose }: Pick<ViewProps, 'back' | 'onBac
 }
 
 /** The one thing these views offer besides reading: the same thing on GitHub, in a new tab. */
-export function GitHubLink({ url }: { url: string }) {
+export function GitHubLink({ url }: { url: string | null }) {
+    if (url === null) {
+        return null;
+    }
+
     return (
         <a className="viewer__github" href={url} target="_blank" rel="noopener noreferrer" aria-label="Open on GitHub">
             GitHub

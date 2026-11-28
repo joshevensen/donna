@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import type { LookupMatch, ProjectStatus, ProjectSummary, RepositorySummary } from '../api/types';
 import { ciWord, groupRepos, projectLine, projectTagline, repoLine } from '../lib/repos';
 import type { ViewTarget } from '../lib/viewing';
@@ -65,8 +66,11 @@ function ProjectCard({ project, onProject }: { project: ProjectSummary; onProjec
     const tagline = projectTagline(project);
     const line = projectLine(project);
 
+    // What a screen reader reads after the card's short name: its repos, its counts and each pull request's CI.
+    const about = useId();
+
     const content = (
-        <>
+        <span className="project-card__described" id={about}>
             <span className="project-card__head">
                 <span className="project-card__name">{project.name}</span>
                 {tagline !== '' && <span className="project-card__tagline">{tagline}</span>}
@@ -79,7 +83,7 @@ function ProjectCard({ project, onProject }: { project: ProjectSummary; onProjec
                     ))}
                 </span>
             )}
-        </>
+        </span>
     );
 
     // A project with no repo has nothing to open.
@@ -88,7 +92,7 @@ function ProjectCard({ project, onProject }: { project: ProjectSummary; onProjec
     }
 
     return (
-        <button type="button" className="project-card" aria-label={`Open project ${project.name}`} onClick={() => onProject(project)}>
+        <button type="button" className="project-card" aria-label={`Open project ${project.name}`} aria-describedby={about} onClick={() => onProject(project)}>
             {content}
         </button>
     );

@@ -89,12 +89,7 @@ class WebhookHandler
         $installations = new Installations($integration);
 
         if (in_array($action, ['deleted', 'suspend'], true)) {
-            $account = $installations->all()[(string) $installationId]['account'] ?? null;
             $installations->remove($installationId);
-
-            if ($account !== null) {
-                $integration->repositories()->whereRaw('lower(owner) = ?', [mb_strtolower($account)])->whereNull('removed_at')->update(['removed_at' => now()]);
-            }
 
             return;
         }
@@ -133,6 +128,12 @@ class WebhookHandler
         }
 
         $known = $integration->repositories()->where('external_id', (string) $payload['repository']['id'])->first();
+
+        // Out of reach stays out of reach on a webhook's word: the hourly listing brings back what is really there.
+        if ($known?->removed_at !== null) {
+            return;
+        }
+
         $wasActive = $known?->isActive() ?? false;
 
         $repository = $this->importer->repository($integration, $payload['repository']);
@@ -169,8 +170,6 @@ class WebhookHandler
 
             if ($milestone !== null) {
                 $this->importer->remove($milestone);
-                $repository->issues()->where('milestone_id', $milestone->id)->update(['milestone_id' => null]);
-                $repository->pullRequests()->where('milestone_id', $milestone->id)->update(['milestone_id' => null]);
             }
 
             return;

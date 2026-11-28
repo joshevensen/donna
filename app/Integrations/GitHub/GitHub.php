@@ -78,17 +78,20 @@ class GitHub
      */
     public function list(int $installationId, string $path, array $query = [], ?string $key = null): Generator
     {
-        $url = $path;
-        $query = ['per_page' => 100, ...$query];
+        $response = $this->send($installationId, fn (PendingRequest $request): Response => $request->get($path, ['per_page' => 100, ...$query]));
 
-        while ($url !== null) {
-            $response = $this->send($installationId, fn (PendingRequest $request): Response => $request->get($url, $query));
-
+        while (true) {
             yield from $key === null ? $response->json() : ($response->json($key) ?? []);
 
-            // The next link already carries the query.
-            $url = $this->nextLink($response);
-            $query = [];
+            $next = $this->nextLink($response);
+
+            if ($next === null) {
+                return;
+            }
+
+            // The next link carries its own query. Passing one, even an empty one, would replace it,
+            // and the same first page would come back for ever.
+            $response = $this->send($installationId, fn (PendingRequest $request): Response => $request->get($next));
         }
     }
 
@@ -193,15 +196,18 @@ class GitHub
      */
     private function pages(callable $as, string $path, array $query): Generator
     {
-        $url = $path;
+        $response = $as()->get($path, $query)->throw();
 
-        while ($url !== null) {
-            $response = $as()->get($url, $query)->throw();
-
+        while (true) {
             yield from $response->json();
 
-            $url = $this->nextLink($response);
-            $query = [];
+            $next = $this->nextLink($response);
+
+            if ($next === null) {
+                return;
+            }
+
+            $response = $as()->get($next)->throw();
         }
     }
 

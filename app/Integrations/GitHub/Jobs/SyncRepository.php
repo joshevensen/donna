@@ -3,9 +3,9 @@
 namespace App\Integrations\GitHub\Jobs;
 
 use App\Integrations\GitHub\RepositorySync;
+use App\Jobs\EmbedSourceChunks;
 use App\Models\Repository;
 use Carbon\CarbonImmutable;
-use Illuminate\Bus\Batchable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\Middleware\WithoutOverlapping;
@@ -15,7 +15,7 @@ use Illuminate\Queue\Middleware\WithoutOverlapping;
  */
 class SyncRepository implements ShouldQueue
 {
-    use Batchable, Queueable, SyncsGitHub;
+    use Queueable, SyncsGitHub;
 
     /**
      * @param  string|null  $since  ISO 8601; null reads the whole repo.
@@ -37,10 +37,24 @@ class SyncRepository implements ShouldQueue
         $repository = Repository::query()->with('integration')->find($this->repositoryId);
 
         if ($repository === null || ! $repository->isActive()) {
+            $this->healthy();
+
             return;
         }
 
-        $this->mindingTheLimit(fn () => $sync->sync($repository, $this->since === null ? null : CarbonImmutable::parse($this->since)));
+        $this->mindingTheLimit(function () use ($sync, $repository): void {
+            $sync->sync($repository, $this->since === null ? null : CarbonImmutable::parse($this->since));
+
+            $this->healthy();
+
+            // One embedding run covers however many repos have just been read.
+            EmbedSourceChunks::dispatch();
+        });
+    }
+
+    protected function failureKey(): string
+    {
+        return "repository:{$this->repositoryId}";
     }
 
     protected function failureLabel(): string

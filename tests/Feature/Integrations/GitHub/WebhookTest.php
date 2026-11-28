@@ -2,6 +2,7 @@
 
 use App\Code\SourceIndexer;
 use App\Enums\CiResult;
+use App\Enums\CommentKind;
 use App\Enums\IntegrationStatus;
 use App\Integrations\GitHub\Jobs\ApplyWebhook;
 use App\Integrations\GitHub\Jobs\SyncInstallation;
@@ -135,6 +136,28 @@ it('marks a deleted issue and a deleted comment removed, and drops their chunks'
         ->and($kept->refresh()->removed_at)->toBeNull();
 });
 
+// A deletion never changes updated_at, so only this keeps a late event from bringing the deleted thing back.
+it('keeps a deleted issue and a deleted comment deleted when an older event for them arrives late', function () {
+    githubConnected();
+    fakeGitHub();
+    $app = fibermadeApp();
+    $issue = Issue::factory()->for($app)->create(['number' => 44, 'external_id' => '5500044', 'external_updated_at' => '2026-11-20 10:00:00']);
+    $kept = Issue::factory()->for($app)->create(['number' => 42, 'external_id' => '5500042']);
+    $comment = Comment::factory()->on($kept)->create(['external_id' => '9001', 'external_updated_at' => '2026-11-20 10:00:00']);
+
+    githubDelivers('issues', 'issues.deleted')->assertAccepted();
+    githubDelivers('issue_comment', 'issue_comment.deleted')->assertAccepted();
+
+    // Both were sent before the deletions and arrive after them.
+    githubDelivers('issues', [...FakeGitHub::fixture('event-issues.deleted'), 'action' => 'labeled'])->assertAccepted();
+    githubDelivers('issue_comment', [...FakeGitHub::fixture('event-issue_comment.deleted'), 'action' => 'edited'])->assertAccepted();
+
+    expect($issue->refresh()->removed_at)->not->toBeNull()
+        ->and($issue->chunks()->count())->toBe(0)
+        ->and($comment->refresh()->removed_at)->not->toBeNull()
+        ->and($comment->chunks()->count())->toBe(0);
+});
+
 it('moves an issue transferred between two synced repos, and removes one that left for a repo Donna does not sync', function (bool $synced) {
     githubConnected();
     fakeGitHub();
@@ -237,6 +260,9 @@ it('keeps the reason on the delivery and marks the integration failing when an e
         ->and($integration->refresh())
         ->status->toBe(IntegrationStatus::Failing)
         ->last_error->toBe('Applying a GitHub issues event failed: GitHub answered 502');
+
+    // Nothing in the delivery names a repo, so it is filed as a webhook failure of its own.
+    expect($integration->settings['failures'])->toHaveKey('webhooks');
 });
 
 it('prunes deliveries after thirty days: they are a log, not memory', function () {
@@ -247,4 +273,103 @@ it('prunes deliveries after thirty days: they are a log, not memory', function (
     $this->artisan('model:prune', ['--model' => [WebhookDelivery::class]])->assertSuccessful();
 
     expect(WebhookDelivery::query()->pluck('id')->all())->toBe([$recent->id]);
+});
+
+// Uninstalling the App is how Josh disconnects an account: its repos leave the lists, and their rows stay.
+it('takes an account\'s repos out of reach when the App is uninstalled from it or suspended', function (string $action) {
+    $integration = githubConnected();
+    fakeGitHub();
+    $app = fibermadeApp();
+    Issue::factory()->for($app)->create();
+    $other = Repository::factory()->named('pattern-parser', 'ptrnformat')->create();
+
+    githubDelivers('installation', [...FakeGitHub::fixture('event-installation.created'), 'action' => $action])->assertAccepted();
+
+    expect($app->refresh()->removed_at)->not->toBeNull()
+        ->and($other->refresh()->removed_at)->toBeNull()
+        ->and($integration->refresh()->settings['installations']['1001']['status'])->toBe('removed')
+        ->and(Issue::count())->toBe(1);
+})->with(['deleted', 'suspend']);
+
+it('takes a repo out of the lists when it is deleted or removed from the installation', function (string $event, array $payload) {
+    githubConnected();
+    fakeGitHub();
+    $app = fibermadeApp();
+    $site = Repository::factory()->named('fibermade-website')->create(['external_id' => '880002']);
+
+    githubDelivers($event, $payload)->assertAccepted();
+
+    expect($app->refresh()->removed_at)->not->toBeNull()
+        ->and($site->refresh()->isActive())->toBeTrue();
+})->with([
+    'deleted on GitHub' => fn () => ['repository', [...FakeGitHub::fixture('event-repository.archived'), 'action' => 'deleted']],
+    'removed from the installation' => fn () => ['installation_repositories', [
+        'action' => 'removed',
+        'installation' => ['id' => 1001],
+        'repositories_added' => [],
+        'repositories_removed' => [['id' => 880001, 'name' => 'fibermade-app', 'full_name' => 'joshevensen/fibermade-app']],
+    ]],
+]);
+
+// A review's payload has no updated_at, so it is fetched fresh. A comment on a line of the diff keeps its place.
+it('keeps a review\'s summary and a comment on a line of the diff under their pull request', function () {
+    githubConnected();
+    $github = fakeGitHub();
+    fibermadeApp();
+    $pull = collect(FakeGitHub::fixture('pulls'))->firstWhere('number', 51);
+    $base = [...FakeGitHub::fixture('event-issues.closed'), 'pull_request' => $pull];
+    unset($base['issue']);
+
+    githubDelivers('pull_request_review', [...$base, 'action' => 'submitted', 'review' => ['id' => 9201, 'body' => 'An older wording.', 'state' => 'commented']])->assertAccepted();
+    githubDelivers('pull_request_review_comment', [...$base, 'action' => 'created', 'comment' => FakeGitHub::fixture('review-comments')[0]])->assertAccepted();
+
+    $comments = PullRequest::query()->where('number', 51)->sole()->comments;
+
+    expect($github->requested('*/pulls/51/reviews/9201'))->toHaveCount(1)
+        // What GitHub has now, not what the event carried.
+        ->and($comments->firstWhere('kind', CommentKind::Review)->body)->toBe('Close. One thing on the minimum.')
+        ->and($comments->firstWhere('kind', CommentKind::ReviewComment))
+        ->path->toBe('resources/js/pages/OrderForm.tsx')
+        ->line->toBe(88);
+});
+
+// CI from services that report commit statuses, and a suite finishing, both reach the pull request's CI.
+it('counts a commit status toward the CI of the pull request whose head it is on', function () {
+    githubConnected();
+    fakeGitHub();
+    $pullRequest = PullRequest::factory()->for(fibermadeApp())->create(['number' => 48, 'head_sha' => '3f9c2a1b6d7e8f90123456789abcdef012345678']);
+    $status = [...FakeGitHub::fixture('statuses-48')[0], 'sha' => '3f9c2a1b6d7e8f90123456789abcdef012345678', 'state' => 'failure'];
+    $event = [...FakeGitHub::fixture('event-issues.closed'), ...$status];
+    unset($event['issue'], $event['action']);
+
+    githubDelivers('status', $event)->assertAccepted();
+
+    expect($pullRequest->ci())->toBe(CiResult::Failing)
+        ->and($pullRequest->checks()->sole())->name->toBe('forge/preview')->conclusion->toBe('failure');
+});
+
+it('reads a commit\'s checks again when its suite finishes, in case one was missed', function () {
+    githubConnected();
+    fakeGitHub();
+    $pullRequest = PullRequest::factory()->for(fibermadeApp())->create(['number' => 51, 'head_sha' => 'aa11bb22cc33dd44ee55ff6677889900aabbccdd']);
+    $event = [...FakeGitHub::fixture('event-issues.closed'), 'action' => 'completed', 'check_suite' => ['id' => 4401, 'head_sha' => 'aa11bb22cc33dd44ee55ff6677889900aabbccdd', 'conclusion' => 'failure', 'pull_requests' => []]];
+    unset($event['issue']);
+
+    githubDelivers('check_suite', $event)->assertAccepted();
+
+    expect($pullRequest->currentChecks()->pluck('name')->all())->toBe(['Build', 'Pint', 'Tests'])
+        ->and($pullRequest->ci())->toBe(CiResult::Failing);
+});
+
+it('puts the issues of a deleted milestone back in no milestone', function () {
+    githubConnected();
+    fakeGitHub();
+    $app = fibermadeApp();
+    $milestone = Milestone::factory()->for($app)->create(['number' => 1]);
+    $issue = Issue::factory()->for($app)->create(['milestone_id' => $milestone->id]);
+
+    githubDelivers('milestone', [...FakeGitHub::fixture('event-milestone.edited'), 'action' => 'deleted'])->assertAccepted();
+
+    expect($milestone->refresh()->removed_at)->not->toBeNull()
+        ->and($issue->refresh()->milestone_id)->toBeNull();
 });

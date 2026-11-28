@@ -8,6 +8,7 @@ use App\Models\Comment;
 use App\Models\Document;
 use App\Models\Integration;
 use App\Models\Issue;
+use App\Models\Milestone;
 use App\Models\PullRequest;
 use App\Models\Repository;
 use Carbon\CarbonImmutable;
@@ -24,8 +25,8 @@ use RuntimeException;
 class RepositorySync
 {
     /**
-     * The issues each pull request closes, and its reviews. REST has no
-     * closing references, so this one read goes through GraphQL.
+     * The issues each pull request closes. REST has no closing references,
+     * so this one read goes through GraphQL. Nothing else does.
      */
     private const string PULL_REQUESTS_QUERY = <<<'GRAPHQL'
         query ($owner: String!, $name: String!, $after: String) {
@@ -36,7 +37,6 @@ class RepositorySync
                 number
                 updatedAt
                 closingIssuesReferences(first: 25) { nodes { number repository { nameWithOwner } } }
-                reviews(first: 50) { nodes { databaseId state body submittedAt url author { login } } }
               }
             }
           }
@@ -70,18 +70,26 @@ class RepositorySync
         $started = now();
         $after = $since?->toIso8601ZuluString();
 
+        // Milestones are few and always listed whole, so one GitHub no longer has is found here.
+        $milestones = [];
+
         foreach ($this->github->list($installation, "{$path}/milestones", ['state' => 'all']) as $milestone) {
-            $this->importer->milestone($repository, $milestone);
+            $milestones[] = $this->importer->milestone($repository, $milestone, current: true)->id;
         }
 
-        // GitHub lists pull requests among the issues; they are read as pull requests below.
-        foreach ($this->github->list($installation, "{$path}/issues", array_filter(['state' => 'all', 'sort' => 'updated', 'direction' => 'asc', 'since' => $after])) as $issue) {
+        $repository->milestones()->whereNull('removed_at')->whereKeyNot($milestones)->get()
+            ->each(fn (Milestone $milestone) => $this->importer->remove($milestone));
+
+        // GitHub lists pull requests among the issues; they are read as pull requests below. Newest change
+        // first throughout: an item updated while the pages are being read then moves to a page already
+        // read, where the next catch-up finds it, instead of pushing an unread one past the page break.
+        foreach ($this->github->list($installation, "{$path}/issues", array_filter(['state' => 'all', 'sort' => 'updated', 'direction' => 'desc', 'since' => $after])) as $issue) {
             if (! isset($issue['pull_request'])) {
-                $this->importer->issue($repository, $issue);
+                $this->importer->issue($repository, $issue, current: true);
             }
         }
 
-        // Newest change first, so a catch-up can stop at the first one it has already seen.
+        // This list takes no `since`, so a catch-up stops at the first one it has already seen.
         foreach ($this->github->list($installation, "{$path}/pulls", ['state' => 'all', 'sort' => 'updated', 'direction' => 'desc']) as $pullRequest) {
             if ($since !== null && CarbonImmutable::parse($pullRequest['updated_at'])->lessThan($since)) {
                 break;
@@ -90,11 +98,11 @@ class RepositorySync
             $this->importer->pullRequest($repository, $pullRequest);
         }
 
-        foreach ($this->github->list($installation, "{$path}/issues/comments", array_filter(['sort' => 'updated', 'direction' => 'asc', 'since' => $after])) as $comment) {
+        foreach ($this->github->list($installation, "{$path}/issues/comments", array_filter(['sort' => 'updated', 'direction' => 'desc', 'since' => $after])) as $comment) {
             $this->comment($repository, CommentKind::Conversation, $comment, $comment['issue_url'] ?? '');
         }
 
-        foreach ($this->github->list($installation, "{$path}/pulls/comments", array_filter(['sort' => 'updated', 'direction' => 'asc', 'since' => $after])) as $comment) {
+        foreach ($this->github->list($installation, "{$path}/pulls/comments", array_filter(['sort' => 'updated', 'direction' => 'desc', 'since' => $after])) as $comment) {
             $this->comment($repository, CommentKind::ReviewComment, $comment, $comment['pull_request_url'] ?? '');
         }
 
@@ -273,15 +281,9 @@ class RepositorySync
 
                 $this->importer->closes($pullRequest, $this->references($node['closingIssuesReferences']['nodes'] ?? []));
 
-                foreach ($node['reviews']['nodes'] ?? [] as $review) {
-                    $this->importer->review($pullRequest, [
-                        'id' => $review['databaseId'],
-                        'state' => $review['state'],
-                        'body' => $review['body'],
-                        'submitted_at' => $review['submittedAt'],
-                        'html_url' => $review['url'],
-                        'user' => ['login' => $review['author']['login'] ?? null],
-                    ]);
+                // Reviews have no repo-wide list, so they are read for each pull request that changed.
+                foreach ($this->github->list($installation, $this->path($repository)."/pulls/{$pullRequest->number}/reviews") as $review) {
+                    $this->importer->review($pullRequest, $review);
                 }
             }
 
@@ -302,7 +304,7 @@ class RepositorySync
             ? $repository->pullRequests()->where('number', $number)->first()
             : ($repository->issues()->where('number', $number)->first() ?? $repository->pullRequests()->where('number', $number)->first());
 
-        return $on === null ? null : $this->importer->comment($on->setRelation('repository', $repository), $kind, $payload);
+        return $on === null ? null : $this->importer->comment($on->setRelation('repository', $repository), $kind, $payload, current: true);
     }
 
     /**

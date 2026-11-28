@@ -85,3 +85,40 @@ test('/projects shows a line per project: its open issues, and each open pull re
 
     expect(donna.sends).toHaveLength(0);
 });
+
+test('/doc with two matches asks which, a number that is not there says so, and /issue alone says how to use it, all without Donna', async ({ page, donna }) => {
+    donna.seedRepos();
+
+    const ask = async (text: string) => {
+        await page.getByLabel('Message Donna').fill(text);
+        await page.getByRole('button', { name: 'Send' }).click();
+    };
+
+    await page.goto('/');
+
+    // Both of Fibermade's repos have a docs/launch.md: the server's sentence, and a card for each.
+    await ask('/doc fibermade launch');
+
+    await expect(page.getByText('Two docs match. Which one?')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Open doc docs/launch.md in fibermade-app' })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Open doc docs/launch.md in fibermade-website' }).click();
+
+    const doc = page.getByRole('region', { name: 'docs/launch.md' });
+
+    await expect(doc.getByRole('heading', { name: 'Website launch', level: 1 })).toBeVisible();
+    await doc.getByRole('button', { name: 'Close' }).click();
+
+    await ask('/issue donna 99');
+    await expect(page.getByText(/^There's no #99 in donna\./)).toBeVisible();
+
+    await ask('/issue');
+    await expect(page.getByText('Use it like this:')).toBeVisible();
+
+    // Only the two that named something were looked up, and nothing went to Donna.
+    expect(donna.lookups).toEqual([
+        { command: 'doc', repo: 'fibermade', q: 'launch' },
+        { command: 'issue', repo: 'donna', number: '99' },
+    ]);
+    expect(donna.sends).toHaveLength(0);
+});

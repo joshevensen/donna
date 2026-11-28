@@ -75,14 +75,19 @@ class ReadIssue implements Tool
         $issue->load(['milestone', 'pullRequests.checks', 'comments']);
         $where = $issue->repository->displayName()." #{$issue->number}";
         $decisions = Orc::decisionsTable($issue->body);
+        $byOrc = Orc::wrote($issue->body, $issue->author);
 
         return implode("\n", array_filter([
-            $this->heading($issue, 'issue'),
-            $issue->pullRequests->isEmpty() ? 'No pull request is linked to it.' : 'Linked pull requests: '.$issue->pullRequests
-                ->map(fn (PullRequest $pullRequest): string => "#{$pullRequest->number} \"{$pullRequest->title}\" ({$this->text->state($pullRequest)}, {$pullRequest->ci()->label()})")
-                ->implode('; ').'.',
+            SyncedText::wrap("{$where}, what it is and what it is linked to", implode("\n", [
+                $this->heading($issue, 'issue'),
+                $issue->pullRequests->isEmpty() ? 'No pull request is linked to it.' : 'Linked pull requests: '.$issue->pullRequests
+                    ->map(fn (PullRequest $pullRequest): string => "#{$pullRequest->number} \"".SyncedText::inline($pullRequest->title)."\" ({$this->text->state($pullRequest)}, {$pullRequest->ci()->label()})")
+                    ->implode('; ').'.',
+            ]), $issue->url),
             $this->body($issue, $where),
-            $decisions === null ? null : "Orc's record of the choices it made on this issue (its Decisions table):\n".SyncedText::wrap("{$where}, Orc's Decisions table", $decisions),
+            $decisions === null ? null : ($byOrc
+                ? "Orc's record of the choices it made on this issue (its Decisions table):\n".SyncedText::wrap("{$where}, Orc's Decisions table", $decisions)
+                : "The description has a Decisions table, laid out the way Orc's are:\n".SyncedText::wrap("{$where}, a Decisions table in the description", $decisions)),
             $this->comments($issue->comments, $where),
         ]));
     }
@@ -94,30 +99,36 @@ class ReadIssue implements Tool
         $checks = $pullRequest->currentChecks();
 
         return implode("\n", array_filter([
-            $this->heading($pullRequest, 'pull request')." — {$pullRequest->head_branch} into {$pullRequest->base_branch}",
-            $pullRequest->issues->isEmpty() ? 'It closes no issue.' : 'Closes: '.$pullRequest->issues
-                ->map(fn (Issue $issue): string => "#{$issue->number} \"{$issue->title}\" ({$issue->state->value})")
-                ->implode('; ').'.',
-            ucfirst($pullRequest->ci()->label()).($checks->isEmpty() ? '.' : ' on '.substr((string) $pullRequest->head_sha, 0, 7).', its latest commit: '
-                .$checks->map(fn (Check $check): string => "{$check->name} {$check->state()}")->implode('; ').'.'),
+            SyncedText::wrap("{$where}, what it is and what it is linked to", implode("\n", [
+                $this->heading($pullRequest, 'pull request').' — '.SyncedText::inline($pullRequest->head_branch).' into '.SyncedText::inline($pullRequest->base_branch),
+                $pullRequest->issues->isEmpty() ? 'It closes no issue.' : 'Closes: '.$pullRequest->issues
+                    ->map(fn (Issue $issue): string => "#{$issue->number} \"".SyncedText::inline($issue->title)."\" ({$issue->state->value})")
+                    ->implode('; ').'.',
+                ucfirst($pullRequest->ci()->label()).($checks->isEmpty() ? '.' : ' on '.substr((string) $pullRequest->head_sha, 0, 7).', its latest commit: '
+                    .$checks->map(fn (Check $check): string => SyncedText::inline($check->name)." {$check->state()}")->implode('; ').'.'),
+            ]), $pullRequest->url),
             $this->body($pullRequest, $where),
             $this->comments($pullRequest->comments, $where),
         ]));
     }
 
     /**
-     * What it is and where it stands, on one line, then its address.
+     * What it is and where it stands, on one line. Its title, labels and
+     * the rest are whoever wrote them on the host, so each is kept to its
+     * line, and the caller marks the whole thing off.
      */
     private function heading(Issue|PullRequest $item, string $kind): string
     {
+        $inline = SyncedText::inline(...);
+
         return implode(' — ', array_filter([
-            $item->repository->displayName()." #{$item->number}: {$item->title}",
+            $item->repository->displayName()." #{$item->number}: ".$inline($item->title),
             "{$kind}, {$this->text->state($item)}",
-            'opened '.$this->text->date($item->opened_at).($item->author !== null ? " by {$item->author}" : ''),
-            $item instanceof Issue && $item->labels !== [] ? 'labels: '.implode(', ', $item->labels) : null,
-            $item->milestone !== null ? 'milestone: '.$this->text->milestone($item->milestone) : null,
-            $item->assignees !== [] ? 'assigned to '.implode(', ', $item->assignees) : null,
-        ]))."\n{$item->url}";
+            'opened '.$this->text->date($item->opened_at).($item->author !== null ? ' by '.$inline($item->author) : ''),
+            $item instanceof Issue && $item->labels !== [] ? 'labels: '.implode(', ', array_map($inline, $item->labels)) : null,
+            $item->milestone !== null ? 'milestone: '.$inline($this->text->milestone($item->milestone)) : null,
+            $item->assignees !== [] ? 'assigned to '.implode(', ', array_map($inline, $item->assignees)) : null,
+        ]));
     }
 
     /**
@@ -129,9 +140,21 @@ class ReadIssue implements Tool
             return 'It has no description.';
         }
 
-        $by = Orc::wrote($item->body) ? 'Orc' : ($item->author ?? 'someone');
+        return SyncedText::wrap(
+            "{$where}, description by ".$this->writer($item->body, $item->author),
+            $this->cut(Orc::withoutMarker($item->body), config('donna.github.read_tokens')),
+        );
+    }
 
-        return SyncedText::wrap("{$where}, description by {$by}", $this->cut(Orc::withoutMarker($item->body), config('donna.github.read_tokens')));
+    /**
+     * Who wrote a piece of text: the account, and that it was Orc posting
+     * from it when it was. The account is always named.
+     */
+    private function writer(?string $text, ?string $author): string
+    {
+        $author ??= 'someone';
+
+        return Orc::wrote($text, $author) ? "Orc (posting as {$author})" : $author;
     }
 
     /**
@@ -148,12 +171,11 @@ class ReadIssue implements Tool
 
         return 'Comments ('.$comments->count().($earlier > 0 ? "; the {$earlier} earliest are not shown" : '')."), oldest first:\n"
             .$shown->map(function (Comment $comment) use ($where, $comments): string {
-                $orc = Orc::wrote($comment->body);
-                $replyTo = Orc::repliesTo($comment->body);
+                $replyTo = Orc::wrote($comment->body, $comment->author) ? Orc::repliesTo($comment->body) : null;
 
                 $source = implode(', ', array_filter([
                     $where,
-                    ($comment->kind->value === 'conversation' ? 'comment' : str_replace('_', ' ', $comment->kind->value)).' by '.($orc ? 'Orc' : ($comment->author ?? 'someone')),
+                    ($comment->kind->value === 'conversation' ? 'comment' : str_replace('_', ' ', $comment->kind->value)).' by '.$this->writer($comment->body, $comment->author),
                     $this->text->date($comment->posted_at),
                     $comment->path !== null ? "on {$comment->path}".($comment->line !== null ? ":{$comment->line}" : '') : null,
                     $replyTo !== null ? 'answering '.($comments->firstWhere('external_id', $replyTo)?->author ?? 'an earlier comment') : null,

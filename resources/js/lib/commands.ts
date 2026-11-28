@@ -36,10 +36,11 @@ export const COMMANDS: CommandInfo[] = [
 
 /**
  * What comes after `/issue`: the repo or project (which may be several
- * words), then the number, with or without its "#".
+ * words), then the number, 1 or more, with or without its "#".
  */
 function issueArgs(words: string[]): string[] {
-    const number = /^#?(\d+)$/.exec(words[words.length - 1] ?? '')?.[1];
+    // Issues are numbered from 1: "0" is not a number anyone means.
+    const number = /^#?0*([1-9]\d*)$/.exec(words[words.length - 1] ?? '')?.[1];
 
     return words.length < 2 || number === undefined ? [] : [words.slice(0, -1).join(' '), number];
 }

@@ -10,7 +10,8 @@ use Throwable;
 /**
  * What every GitHub sync job has in common: it waits out the rate limit
  * instead of failing on it, and when it does give up, after three real
- * errors, the integration is marked failing so Donna can say so.
+ * errors, the integration is marked failing so Donna can say so. A failure
+ * is filed under what failed, and cleared when that same thing next works.
  */
 trait SyncsGitHub
 {
@@ -38,6 +39,20 @@ trait SyncsGitHub
     abstract protected function failureLabel(): string;
 
     /**
+     * What a failure is filed under ("repository:12"), so the same thing
+     * succeeding later clears it and nothing else does.
+     */
+    abstract protected function failureKey(): string;
+
+    /**
+     * The work finished: whatever was wrong with this one thing is over.
+     */
+    protected function healthy(): void
+    {
+        Integration::github()?->markHealthy($this->failureKey());
+    }
+
+    /**
      * Run the work, putting the job back until the reset if GitHub's allowance is spent.
      */
     protected function mindingTheLimit(callable $work): void
@@ -55,6 +70,7 @@ trait SyncsGitHub
     public function failed(?Throwable $exception): void
     {
         Integration::github()?->markFailing(
+            $this->failureKey(),
             $this->failureLabel().': '.Str::limit($exception?->getMessage() ?? 'it stopped without saying why', 300),
         );
     }

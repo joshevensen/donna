@@ -13,7 +13,9 @@ function isMarkdown(path: string): boolean {
 
 /**
  * A README or a doc from a repo, as written: rendered markdown, read-only.
- * One too large to store says so and points at GitHub.
+ * One that isn't stored (too large, or not text) says so and points at
+ * GitHub. The time shown is when Donna's copy last changed, so it says
+ * "synced", not "updated": she doesn't know when the commit was made.
  */
 export function DocViewer({ id, active, back, timeZone, onBack, onClose }: ViewProps) {
     const remote = useRemote(() => api.document(id));
@@ -39,7 +41,7 @@ export function DocViewer({ id, active, back, timeZone, onBack, onClose }: ViewP
                             <GitHubLink url={doc.url} />
                         </div>
                         <p className="viewer__sub">
-                            {doc.repository.name} · Read-only · updated {agoLabel(doc.updated_at, timeZone)}
+                            {doc.repository.name} · Read-only · synced {agoLabel(doc.updated_at, timeZone)}
                         </p>
                     </header>
                 )
@@ -50,7 +52,7 @@ export function DocViewer({ id, active, back, timeZone, onBack, onClose }: ViewP
                     <div className="viewer__body">
                         {doc.body === null ? (
                             <p className="viewer__note">
-                                {doc.skipped_reason === 'too_large' ? 'This doc is too large to show here.' : "This doc isn't stored, so it can't be shown here."}{' '}
+                                {doc.skipped_reason === 'too_large' ? 'This doc is too large to show here.' : "This doc isn't text Donna can show."}{' '}
                                 <a className="viewer__download" href={doc.url} target="_blank" rel="noopener noreferrer">
                                     Read it on GitHub
                                 </a>
@@ -60,7 +62,7 @@ export function DocViewer({ id, active, back, timeZone, onBack, onClose }: ViewP
                                 {doc.truncated && <p className="viewer__note">Only the first part is shown. The file is too large to show whole.</p>}
                                 {isMarkdown(doc.path) ? (
                                     <article className="viewer__article">
-                                        <Markdown text={doc.body} gfm />
+                                        <Markdown text={doc.body} gfm base={doc.url} />
                                     </article>
                                 ) : (
                                     <pre className="viewer__text">{doc.body}</pre>
@@ -82,7 +84,7 @@ export function DocViewer({ id, active, back, timeZone, onBack, onClose }: ViewP
                                 <dd>{doc.repository.name}</dd>
                                 <dt>Size</dt>
                                 <dd>{formatSize(doc.size_bytes)}</dd>
-                                <dt>Updated</dt>
+                                <dt>Synced</dt>
                                 <dd>{momentLabel(doc.updated_at, timeZone)}</dd>
                             </dl>
                         )}

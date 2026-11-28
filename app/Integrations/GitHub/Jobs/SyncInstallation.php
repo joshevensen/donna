@@ -5,13 +5,10 @@ namespace App\Integrations\GitHub\Jobs;
 use App\Integrations\GitHub\GitHub;
 use App\Integrations\GitHub\Importer;
 use App\Integrations\GitHub\Installations;
-use App\Jobs\EmbedSourceChunks;
 use App\Models\Integration;
 use App\Models\Repository;
-use Illuminate\Bus\Batch;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
-use Illuminate\Support\Facades\Bus;
 
 /**
  * Lists the repos one installation can see and syncs each of them. With
@@ -70,25 +67,22 @@ class SyncInstallation implements ShouldQueue
                 ->whereNull('removed_at')
                 ->update(['removed_at' => now()]);
 
-            if ($jobs === []) {
-                $integration->markSynced();
+            // A repo that is no longer synced has nothing left to fail at.
+            $integration->repositories()->where(fn ($query) => $query->whereNotNull('removed_at')->orWhereNotNull('archived_at'))->pluck('id')
+                ->each(fn (int $id) => $integration->markHealthy("repository:{$id}"));
 
-                return;
+            $this->healthy();
+
+            // Each repo in a job of its own: one failing doesn't stop the others, and answers for itself.
+            foreach ($jobs as $job) {
+                dispatch($job);
             }
-
-            // One repo failing doesn't stop the others; whether the pass was clean is decided once they are all done.
-            Bus::batch($jobs)
-                ->name("GitHub sync, installation {$this->installationId}")
-                ->allowFailures()
-                ->finally(function (Batch $batch): void {
-                    if (! $batch->hasFailures()) {
-                        Integration::github()?->markSynced();
-                    }
-
-                    EmbedSourceChunks::dispatch();
-                })
-                ->dispatch();
         });
+    }
+
+    protected function failureKey(): string
+    {
+        return "installation:{$this->installationId}";
     }
 
     protected function failureLabel(): string

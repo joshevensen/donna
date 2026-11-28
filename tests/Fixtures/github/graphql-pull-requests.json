@@ -19,9 +19,6 @@
                   }
                 }
               ]
-            },
-            "reviews": {
-              "nodes": []
             }
           },
           {
@@ -33,30 +30,6 @@
                   "number": 44,
                   "repository": {
                     "nameWithOwner": "joshevensen/fibermade-app"
-                  }
-                }
-              ]
-            },
-            "reviews": {
-              "nodes": [
-                {
-                  "databaseId": 9201,
-                  "state": "CHANGES_REQUESTED",
-                  "body": "Close. One thing on the minimum.",
-                  "submittedAt": "2026-11-28T15:01:00Z",
-                  "url": "https://github.com/joshevensen/fibermade-app/pull/51#pullrequestreview-9201",
-                  "author": {
-                    "login": "joshevensen"
-                  }
-                },
-                {
-                  "databaseId": 9202,
-                  "state": "APPROVED",
-                  "body": "",
-                  "submittedAt": "2026-11-28T15:30:00Z",
-                  "url": "https://github.com/joshevensen/fibermade-app/pull/51#pullrequestreview-9202",
-                  "author": {
-                    "login": "kristenyarn"
                   }
                 }
               ]
@@ -74,9 +47,6 @@
                   }
                 }
               ]
-            },
-            "reviews": {
-              "nodes": []
             }
           }
         ]

@@ -71,6 +71,9 @@ it('gives each project its line across all of its repos, and counts the repos in
     getJson('/api/v1/projects')
         ->assertOk()
         ->assertJsonPath('meta.unlinked_repositories', 2)
+        // A proposal holds the repo it is for, but the repo isn't the project's until Josh agrees.
+        ->assertJsonPath('data.1.name', 'Sandbox')
+        ->assertJsonPath('data.1.repositories', [])
         ->assertJsonPath('data.0', [
             'id' => $project->id, 'name' => 'Fibermade', 'tier' => 'main', 'status' => 'active', 'owner' => null,
             'repositories' => [['id' => $app->id, 'name' => 'fibermade-app'], ['id' => $site->id, 'name' => 'fibermade-website']],
@@ -256,7 +259,8 @@ it('matches /issue to an issue or a pull request', function (string $repo, int $
     ['site' => $site, 'app' => $app] = fibermadeRepos();
     Issue::factory()->for($site)->create(['number' => 42, 'title' => 'Pricing page']);
     Issue::factory()->for($app)->removed()->create(['number' => 7]);
-    Issue::factory()->for(Repository::factory()->named('donna'))->create(['number' => 17, 'title' => 'Voice notes']);
+    $donna = Repository::factory()->named('donna')->create(['project_id' => Project::factory()->proposed()->create(['name' => 'Sandbox'])->id]);
+    Issue::factory()->for($donna)->create(['number' => 17, 'title' => 'Voice notes']);
 
     $response = getJson('/api/v1/lookup?'.http_build_query(['command' => 'issue', 'repo' => $repo, 'number' => $number]))->assertOk();
 
@@ -270,6 +274,7 @@ it('matches /issue to an issue or a pull request', function (string $repo, int $
     'a number that is not there' => ['donna', 99, [], "There's no #99 in donna. The latest is #17."],
     'an issue deleted on GitHub' => ['fibermade-app', 7, [], "There's no #7 in fibermade-app. The latest is #48."],
     'a repo nobody has heard of' => ['nope', 1, [], 'I don\'t have a repo or project called "nope". /repos lists them.'],
+    'a project Josh has not agreed to' => ['Sandbox', 17, [], 'I don\'t have a repo or project called "Sandbox". /repos lists them.'],
 ]);
 
 it('says which kind of thing each match is, and where', function () {

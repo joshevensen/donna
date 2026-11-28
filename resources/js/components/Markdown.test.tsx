@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { Markdown } from './Markdown';
+import { Markdown, resolveLink } from './Markdown';
 
 describe('Markdown', () => {
     it('renders lists, inline code and emphasis', () => {
@@ -49,6 +49,35 @@ describe('Markdown', () => {
 
         expect(screen.queryByRole('table')).toBeNull();
         expect(screen.queryByRole('checkbox')).toBeNull();
+    });
+
+    // A doc's links are written against its page on GitHub. Left alone they would open Donna herself.
+    it.each([
+        ['phases.md', 'https://github.com/joshevensen/donna/blob/main/docs/phases.md'],
+        ['../CLAUDE.md', 'https://github.com/joshevensen/donna/blob/main/CLAUDE.md'],
+        ['tech/phase-4.md#sync', 'https://github.com/joshevensen/donna/blob/main/docs/tech/phase-4.md#sync'],
+        ['#memory', 'https://github.com/joshevensen/donna/blob/main/docs/vision.md#memory'],
+        ['/joshevensen/hexbyte', 'https://github.com/joshevensen/hexbyte'],
+        ['https://example.com/a', 'https://example.com/a'],
+        ['javascript:alert(1)', null],
+        ['mailto:someone@example.com', null],
+        ['', null],
+    ])('resolves the link %j in synced text against where the text lives on GitHub', (href, expected) => {
+        expect(resolveLink(href, 'https://github.com/joshevensen/donna/blob/main/docs/vision.md')).toBe(expected);
+    });
+
+    it('draws a relative link in synced text as a link to GitHub, and as plain words when there is nowhere to resolve it against', () => {
+        const text = 'See [the phases](phases.md).';
+
+        const { unmount } = render(<Markdown text={text} gfm base="https://github.com/joshevensen/donna/blob/main/docs/vision.md" />);
+
+        expect(screen.getByRole('link', { name: 'the phases' }).getAttribute('href')).toBe('https://github.com/joshevensen/donna/blob/main/docs/phases.md');
+
+        unmount();
+        render(<Markdown text={text} gfm />);
+
+        expect(screen.queryByRole('link')).toBeNull();
+        expect(screen.getByText('the phases')).toBeTruthy();
     });
 
     it('draws a fenced block with its language and a button that copies the code', async () => {

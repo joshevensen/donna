@@ -56,9 +56,9 @@ cd /home/forge/donna.joshevensen.com/current && php8.4 artisan tinker --execute 
 cd /home/forge/donna.joshevensen.com/current && php8.4 artisan tinker --execute 'echo App\Models\WebhookDelivery::whereNotNull("error")->latest("id")->get(["event", "error", "created_at"])->take(5)->toJson(JSON_PRETTY_PRINT);'
 ```
 
-- **Is it working?** `php8.4 artisan donna:github --status`, or ask her "is GitHub syncing?". A sync that gives up three times marks the integration failing, she is told, and the next clean hourly catch-up clears it.
+- **Is it working?** `php8.4 artisan donna:github --status`, or ask her "is GitHub syncing?". A sync that gives up three times marks the integration failing and names the repo, she is told, and it clears when that repo next syncs cleanly, which the hourly catch-up tries.
 - **Read everything again**: `php8.4 artisan donna:github --sync`. It is safe to run at any time; it changes nothing on GitHub.
-- **Requests.** GitHub allows the App at least 5,000 requests an hour per account. A full read of about thirty repos is expected to take on the order of a thousand, and the hourly catch-up a few per repo *(unverified: counted from the code, not measured against your repos)*. If the allowance does run low she stops and carries on after it resets.
+- **Requests.** GitHub allows the App at least 5,000 requests an hour per account. A full read of about thirty repos is expected to take one or two thousand, and the hourly catch-up a few per repo *(unverified: counted from the code, not measured against your repos)*. If the allowance does run low she stops and carries on after it resets.
 - **What it costs.** Syncing calls no model. Embedding the synced text is cents ([github-app.md](github-app.md)). Her GitHub tools are only sent to the model when it asks for them, so a message about anything else costs what it did before.
 - **If she drags in unrelated issues or docs**, or misses ones she should find: `context.chunk_max_distance` and `context.related_sources` in `config/donna.php`.
 - **Rotating the App's secrets, adding an account, disconnecting**: [github-app.md](github-app.md).

@@ -36,12 +36,38 @@ class RepositoryFinder
             return $own->values();
         }
 
-        $project = Project::query()->orderBy('id')->get()
+        // Only a project Josh tracks stands for its repos: a proposal's or a dropped project's name doesn't.
+        $project = Project::query()->tracked()->orderBy('id')->get()
             ->first(fn (Project $project): bool => collect($project->names())->contains(fn (string $candidate): bool => NameMatcher::same($name, $candidate)));
 
         return $project === null
             ? new Collection
             : $repositories->where('project_id', $project->id)->values();
+    }
+
+    /**
+     * One repo by its own name, never through a project: "donna", or
+     * "owner/name" when two accounts have a repo of the same name. A
+     * sentence when there is none, or the bare name fits more than one.
+     */
+    public function repository(string $name): Repository|string
+    {
+        $name = trim($name);
+        $repositories = Repository::query()->active()->with('project')->byName()->get();
+
+        $exact = $repositories->first(fn (Repository $repository): bool => NameMatcher::same($name, $repository->fullName()));
+
+        if ($exact !== null) {
+            return $exact;
+        }
+
+        $found = $repositories->filter(fn (Repository $repository): bool => NameMatcher::same($name, $repository->name))->values();
+
+        return match ($found->count()) {
+            0 => "There is no repo called \"{$name}\". list_repositories shows what there is.",
+            1 => $found->first(),
+            default => "More than one repo is called \"{$name}\": ".$found->map(fn (Repository $repository): string => $repository->fullName())->implode(', ').'. Say which, as owner/name.',
+        };
     }
 
     /**

@@ -58,13 +58,14 @@ class PullRequest extends Model
     }
 
     /**
-     * The issues this pull request closes, as the host reports them.
+     * The issues this pull request closes, as the host reports them. One
+     * deleted on the host is gone from here too.
      *
      * @return BelongsToMany<Issue, $this>
      */
     public function issues(): BelongsToMany
     {
-        return $this->belongsToMany(Issue::class);
+        return $this->belongsToMany(Issue::class)->whereNull('issues.removed_at');
     }
 
     /**

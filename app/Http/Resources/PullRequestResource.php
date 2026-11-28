@@ -41,7 +41,7 @@ class PullRequestResource extends JsonResource
             'closed_at' => $this->closed_at,
             'merged_at' => $this->merged_at,
             'repository' => Refs::repository($this->repository),
-            'issues' => $this->issues->whereNull('removed_at')->sortBy('number')->values()->map(fn (Issue $issue): array => Refs::issue($issue))->all(),
+            'issues' => $this->issues->sortBy('number')->values()->map(fn (Issue $issue): array => Refs::issue($issue))->all(),
             'ci' => $this->ci(),
             'checks' => $this->currentChecks()->map(fn (Check $check): array => Refs::check($check))->all(),
             'comments' => $this->comments->map(fn (Comment $comment): array => Refs::comment($comment))->all(),

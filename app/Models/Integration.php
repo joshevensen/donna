@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -16,7 +17,8 @@ use Illuminate\Support\Str;
  *
  * `settings` holds what the service needs remembered between syncs. For
  * GitHub: the installations Donna has seen, by ID, each with its account and
- * whether it is allowed or ignored.
+ * whether it is allowed or ignored; and what is failing right now, by what
+ * it is (a repo, an installation), which is what `status` is worked out from.
  */
 #[Fillable(['service', 'status', 'settings', 'last_synced_at', 'last_error', 'last_error_at'])]
 class Integration extends Model
@@ -76,28 +78,67 @@ class Integration extends Model
     }
 
     /**
-     * A sync finished: whatever was wrong before is over.
+     * Change `settings` safely. A webhook arriving and the queue worker can
+     * both be writing here at once, so the row is locked and read fresh,
+     * and one never writes over the other's change with a stale copy.
+     *
+     * @param  callable(array<string, mixed>): array<string, mixed>  $change
      */
-    public function markSynced(): void
+    public function changeSettings(callable $change): void
     {
-        $this->update([
-            'status' => IntegrationStatus::Connected,
-            'last_synced_at' => now(),
-            'last_error' => null,
-            'last_error_at' => null,
-        ]);
+        DB::transaction(function () use ($change): void {
+            $fresh = self::query()->lockForUpdate()->findOrFail($this->id);
+            $settings = $change($fresh->settings ?? []);
+            $failures = collect($settings['failures'] ?? []);
+
+            // The columns say it in one line: what failed last, and since when anything has been failing.
+            $fresh->update([
+                'settings' => $settings,
+                'status' => $failures->isEmpty() ? IntegrationStatus::Connected : IntegrationStatus::Failing,
+                'last_error' => $failures->isEmpty() ? null : $failures->sortByDesc('at')->first()['error']
+                    .($failures->count() > 1 ? ' (and '.($failures->count() - 1).' more failing)' : ''),
+                'last_error_at' => $failures->isEmpty() ? null : $failures->min('at'),
+            ]);
+        });
+
+        $this->refresh();
     }
 
     /**
-     * A sync gave up. The reason is kept short and is never a stack trace.
+     * Something gave up: one repo's sync, one installation's listing. Each
+     * is remembered on its own, so another one succeeding can't hide it.
+     * The reason is kept short and is never a stack trace.
+     *
+     * @param  string  $what  What failed, as a key: "repository:12", "installation:1001".
      */
-    public function markFailing(string $reason): void
+    public function markFailing(string $what, string $reason): void
     {
-        $this->update([
-            'status' => IntegrationStatus::Failing,
-            'last_error' => Str::limit(Str::squish($reason), 500),
-            'last_error_at' => now(),
-        ]);
+        $this->changeSettings(function (array $settings) use ($what, $reason): array {
+            $settings['failures'][$what] = [
+                'error' => Str::limit(Str::squish($reason), 500),
+                'at' => $settings['failures'][$what]['at'] ?? now()->toIso8601ZuluString(),
+            ];
+
+            return $settings;
+        });
+    }
+
+    /**
+     * The same thing worked: its failure, if it had one, is over.
+     */
+    public function markHealthy(string $what): void
+    {
+        $this->refresh();
+
+        if (isset($this->settings['failures'][$what])) {
+            $this->changeSettings(function (array $settings) use ($what): array {
+                unset($settings['failures'][$what]);
+
+                return $settings;
+            });
+        }
+
+        $this->update(['last_synced_at' => now()]);
     }
 
     public function isFailing(): bool

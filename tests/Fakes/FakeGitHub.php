@@ -38,6 +38,7 @@ class FakeGitHub
         $this->respond('/repos/*/*/pulls', []);
         $this->respond('/repos/*/*/issues/comments', []);
         $this->respond('/repos/*/*/pulls/comments', []);
+        $this->respond('/repos/*/*/pulls/*/reviews', []);
         $this->respond('/repos/*/*/commits/*/check-runs', ['total_count' => 0, 'check_runs' => []]);
         $this->respond('/repos/*/*/commits/*/statuses', []);
         $this->respond('/repos/*/*/git/trees/*', ['sha' => 'empty', 'tree' => [], 'truncated' => false]);
@@ -54,6 +55,7 @@ class FakeGitHub
         $this->respond(self::APP.'/pulls/48', self::fixture('pull-48'));
         $this->respond(self::APP.'/issues/comments', self::fixture('issue-comments'));
         $this->respond(self::APP.'/pulls/comments', self::fixture('review-comments'));
+        $this->respond(self::APP.'/pulls/51/reviews', self::fixture('reviews-51'));
         $this->respond(self::APP.'/pulls/51/reviews/9201', self::fixture('review-9201'));
         $this->respond(self::APP.'/commits/3f9c2a1b6d7e8f90123456789abcdef012345678/check-runs', self::fixture('check-runs-48'));
         $this->respond(self::APP.'/commits/3f9c2a1b6d7e8f90123456789abcdef012345678/statuses', self::fixture('statuses-48'));
@@ -64,7 +66,7 @@ class FakeGitHub
         $this->respond(self::APP.'/git/blobs/b10b000000000000000000000000000000000002', self::fixture('blob-docs-launch'));
         $this->respond(self::APP.'/git/blobs/b10b000000000000000000000000000000000003', self::fixture('blob-orc-decisions-resolved'));
 
-        // Which issues each pull request closes, and its reviews: the one GraphQL read.
+        // Which issues each pull request closes: the one GraphQL read.
         $this->respond('/graphql', function (Request $request): array {
             $variables = (array) ($request->data()['variables'] ?? []);
 
@@ -98,9 +100,11 @@ class FakeGitHub
 
     /**
      * Answer an address (a path, `*` matching any run of characters) with
-     * JSON. The newest answer for a path wins.
+     * JSON. The newest answer for a path wins. A closure is given the
+     * request, and may return a whole response when it needs its own
+     * headers (a `Link` to the next page).
      *
-     * @param  array<mixed>|Closure(Request): array<mixed>  $json
+     * @param  array<mixed>|Closure(Request): (array<mixed>|PromiseInterface)  $json
      * @param  array<string, string>  $headers
      */
     public function respond(string $path, array|Closure $json, int $status = 200, array $headers = []): static
@@ -142,7 +146,13 @@ class FakeGitHub
 
         foreach ($this->routes as [$pattern, $json, $status, $headers]) {
             if (Str::is($pattern, $path)) {
-                return Http::response($json instanceof Closure ? $json($request) : $json, $status, ['X-RateLimit-Remaining' => '4900', 'X-RateLimit-Reset' => (string) now()->addHour()->getTimestamp(), ...$headers]);
+                $body = $json instanceof Closure ? $json($request) : $json;
+
+                if ($body instanceof PromiseInterface) {
+                    return $body;
+                }
+
+                return Http::response($body, $status, ['X-RateLimit-Remaining' => '4900', 'X-RateLimit-Reset' => (string) now()->addHour()->getTimestamp(), ...$headers]);
             }
         }
 

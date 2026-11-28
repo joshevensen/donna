@@ -1,5 +1,6 @@
+import { useId } from 'react';
 import { api } from '../api/client';
-import type { CheckItem, IssueDetail, PullRequestDetail, WorkComment } from '../api/types';
+import type { CheckItem, IssueDetail, PullRequestDetail, PullRequestRef, WorkComment } from '../api/types';
 import { dateLabel } from '../lib/dates';
 import { checkLine, ciWord, countLabel, milestoneLabel, pullRequestStateWord } from '../lib/repos';
 import type { ViewTarget } from '../lib/viewing';
@@ -85,19 +86,7 @@ export function WorkViewer({ kind, id, active, back, timeZone, onBack, onClose, 
         >
             {work !== null && (
                 <div className="viewer__body viewer__body--work">
-                    {work.type === 'issue' &&
-                        work.pull_requests.map((pull) => (
-                            <button key={pull.id} type="button" className="work-link" aria-label={`Open pull request ${pull.number}`} onClick={() => open({ kind: 'pull_request', id: pull.id })}>
-                                <PullRequestIcon size={20} />
-                                <span className="work-link__text">
-                                    <span className="work-link__title">
-                                        #{pull.number} {pull.title}
-                                    </span>
-                                    <span className="work-link__line">{pullRequestStateWord(pull.state, pull.draft)} · closes this issue</span>
-                                </span>
-                                {pull.state === 'open' && <CiChip ci={pull.ci} />}
-                            </button>
-                        ))}
+                    {work.type === 'issue' && work.pull_requests.map((pull) => <LinkedPull key={pull.id} pull={pull} onOpen={open} />)}
 
                     {work.type === 'pull_request' && <Ci pull={work} />}
 
@@ -105,7 +94,7 @@ export function WorkViewer({ kind, id, active, back, timeZone, onBack, onClose, 
                         <p className="work-empty">No description.</p>
                     ) : (
                         <article className="viewer__article viewer__article--work">
-                            <Markdown text={work.body} gfm />
+                            <Markdown text={work.body} gfm base={work.url} />
                         </article>
                     )}
 
@@ -115,12 +104,36 @@ export function WorkViewer({ kind, id, active, back, timeZone, onBack, onClose, 
                             {countLabel(work.comments.length, 'comment')}
                         </h2>
                         {work.comments.map((comment) => (
-                            <Comment key={`${comment.kind}:${comment.id}`} comment={comment} timeZone={timeZone} />
+                            <Comment key={`${comment.kind}:${comment.id}`} comment={comment} base={comment.url ?? work.url} timeZone={timeZone} />
                         ))}
                     </section>
                 </div>
             )}
         </ViewerPanel>
+    );
+}
+
+/**
+ * The pull request that closes an issue, as a card that opens it. Its short
+ * name is what a screen reader calls it; its title, state and CI are read
+ * after, as its description.
+ */
+function LinkedPull({ pull, onOpen }: { pull: PullRequestRef; onOpen: (target: ViewTarget) => void }) {
+    const about = useId();
+
+    return (
+        <button type="button" className="work-link" aria-label={`Open pull request ${pull.number}`} aria-describedby={about} onClick={() => onOpen({ kind: 'pull_request', id: pull.id })}>
+            <PullRequestIcon size={20} />
+            <span className="work-link__described" id={about}>
+                <span className="work-link__text">
+                    <span className="work-link__title">
+                        #{pull.number} {pull.title}
+                    </span>
+                    <span className="work-link__line">{pullRequestStateWord(pull.state, pull.draft)} · closes this issue</span>
+                </span>
+                {pull.state === 'open' && <CiChip ci={pull.ci} />}
+            </span>
+        </button>
     );
 }
 
@@ -187,12 +200,12 @@ function Check({ check }: { check: CheckItem }) {
  * Someone's comment, on Raised. One of Orc's own is quieter, on Inset, and
  * signed "Orc": it is the tool reporting, not a person talking.
  */
-function Comment({ comment, timeZone }: { comment: WorkComment; timeZone: string }) {
+function Comment({ comment, base, timeZone }: { comment: WorkComment; base: string | null; timeZone: string }) {
     return (
         <article className="comment" data-orc={comment.orc}>
             <p className="comment__meta">
                 <span className="comment__author">{comment.orc ? 'Orc' : comment.author}</span>
-                <span> · {dateLabel(comment.posted_at, timeZone)}</span>
+                {comment.posted_at !== null && <span> · {dateLabel(comment.posted_at, timeZone)}</span>}
                 {comment.path !== null && (
                     <span>
                         {' '}
@@ -204,7 +217,7 @@ function Comment({ comment, timeZone }: { comment: WorkComment; timeZone: string
                     </span>
                 )}
             </p>
-            {comment.body.trim() !== '' && <Markdown text={comment.body} gfm />}
+            {comment.body.trim() !== '' && <Markdown text={comment.body} gfm base={base} />}
         </article>
     );
 }

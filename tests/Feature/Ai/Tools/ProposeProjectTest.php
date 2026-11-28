@@ -41,7 +41,7 @@ it('ties the repos a proposal is for to it, without making them part of a tracke
     $proposal = Project::query()->where('name', 'Fibermade Website')->sole();
 
     expect($result)->toContain('Repos it is for: fibermade-website.')
-        ->toContain('Not linked (no such repo, or already in a project): fibermade-app, nope.')
+        ->toContain('Not linked (no one repo of that name, or already in a project): fibermade-app, nope.')
         ->and($proposal->status)->toBe(ProjectStatus::Proposed)
         ->and($site->refresh())->project_id->toBe($proposal->id)
         ->and($site->isInProject())->toBeFalse()

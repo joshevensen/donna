@@ -262,7 +262,7 @@ export interface ClosedWork {
 /** One repo with what the viewer's three tabs list. */
 export interface RepositoryDetail extends RepositorySummary {
     default_branch: string;
-    /** By path. A skipped one is listed but was too large to store. */
+    /** By path. A skipped one is listed but not stored: too large, or not text. */
     documents: { id: number; path: string; skipped: boolean }[];
     /** Open issues, grouped and ordered by the server: soonest due milestone first, "No milestone" (null) last. */
     issue_groups: { milestone: MilestoneRef | null; issues: IssueListItem[] }[];
@@ -283,7 +283,8 @@ export interface WorkComment {
     path: string | null;
     line: number | null;
     url: string | null;
-    posted_at: string;
+    /** Null when GitHub gave no time for it. */
+    posted_at: string | null;
 }
 
 export interface IssueDetail {
@@ -297,7 +298,8 @@ export interface IssueDetail {
     author: string | null;
     assignees: string[];
     milestone: MilestoneRef | null;
-    url: string;
+    /** Where it is on GitHub, when known. */
+    url: string | null;
     opened_at: string | null;
     closed_at: string | null;
     repository: RepositoryRef;
@@ -329,7 +331,8 @@ export interface PullRequestDetail {
     head_branch: string;
     base_branch: string;
     head_sha: string;
-    url: string;
+    /** Where it is on GitHub, when known. */
+    url: string | null;
     opened_at: string | null;
     closed_at: string | null;
     merged_at: string | null;

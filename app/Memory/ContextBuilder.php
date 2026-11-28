@@ -2,6 +2,7 @@
 
 namespace App\Memory;
 
+use App\Code\SyncedText;
 use App\Enums\CharacterProfileStatus;
 use App\Enums\FileRole;
 use App\Enums\InterviewAreaStatus;
@@ -251,7 +252,7 @@ class ContextBuilder
         }
 
         return 'The GitHub sync has been failing since '.$this->renderer->timestamp($github->last_error_at ?? now())
-            .", so what you know about the repos may be out of date. The error: {$github->last_error}";
+            .', so what you know about the repos may be out of date. The error: '.SyncedText::contain((string) $github->last_error);
     }
 
     /**

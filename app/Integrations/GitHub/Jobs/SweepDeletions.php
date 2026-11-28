@@ -72,4 +72,12 @@ class SweepDeletions implements ShouldQueue
     {
         return 'The weekly check for deletions failed';
     }
+
+    /**
+     * Filed under its repo, so that repo's next clean sync clears it: a week is too long to say "failing".
+     */
+    protected function failureKey(): string
+    {
+        return $this->repositoryId === null ? 'sweep' : "repository:{$this->repositoryId}";
+    }
 }

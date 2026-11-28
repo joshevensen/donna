@@ -30,9 +30,16 @@ class CatchUp implements ShouldQueue
         // An installation whose own webhook never arrived is found here.
         $installations->reconcile($github->installations());
 
+        $this->healthy();
+
         foreach (array_keys($installations->allowed()) as $installationId) {
             SyncInstallation::dispatch($installationId);
         }
+    }
+
+    protected function failureKey(): string
+    {
+        return 'catch-up';
     }
 
     protected function failureLabel(): string

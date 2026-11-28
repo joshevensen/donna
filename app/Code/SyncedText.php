@@ -2,6 +2,8 @@
 
 namespace App\Code;
 
+use Illuminate\Support\Str;
+
 /**
  * Marks off text that came from a repo host before it goes in front of the
  * model. Issue and pull request text is written by anyone who can comment,
@@ -21,6 +23,16 @@ class SyncedText
         return '<github source="'.$attribute($source).'"'.($url === null ? '' : ' url="'.$attribute($url).'"').">\n"
             .self::contain($text)
             ."\n</github>";
+    }
+
+    /**
+     * A short synced value (a title, a label, a path) for use on one line:
+     * whatever it holds, it stays one line and can't start a new one that
+     * reads as something else.
+     */
+    public static function inline(?string $value): string
+    {
+        return self::contain(Str::squish((string) $value));
     }
 
     /**

@@ -2,12 +2,12 @@
 
 namespace App\Ai\Tools;
 
+use App\Code\RepositoryFinder;
 use App\Enums\ProjectStatus;
 use App\Enums\ProjectTier;
 use App\Memory\ProjectLinker;
 use App\Memory\SubjectResolver;
 use App\Models\Project;
-use App\Models\Repository;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Validation\Rule;
 use Laravel\Ai\Contracts\Tool;
@@ -18,6 +18,7 @@ class ProposeProject implements Tool
     public function __construct(
         private SubjectResolver $subjects,
         private ProjectLinker $links,
+        private RepositoryFinder $repositories,
     ) {}
 
     public function name(): string
@@ -77,16 +78,14 @@ class ProposeProject implements Tool
             return '';
         }
 
-        $repositories = Repository::query()->active()->with('project')->get();
         $linked = [];
         $skipped = [];
 
         foreach ($names as $name) {
-            $repository = $repositories->first(fn (Repository $repository): bool => strcasecmp($repository->name, trim($name)) === 0
-                || strcasecmp($repository->fullName(), trim($name)) === 0);
+            $repository = $this->repositories->repository($name);
 
             // A repo that is already part of a tracked project stays there until Josh says otherwise.
-            if ($repository === null || $repository->isInProject()) {
+            if (is_string($repository) || $repository->isInProject()) {
                 $skipped[] = $name;
 
                 continue;
@@ -97,7 +96,7 @@ class ProposeProject implements Tool
         }
 
         return ($linked === [] ? '' : ' Repos it is for: '.implode(', ', $linked).'.')
-            .($skipped === [] ? '' : ' Not linked (no such repo, or already in a project): '.implode(', ', $skipped).'.');
+            .($skipped === [] ? '' : ' Not linked (no one repo of that name, or already in a project): '.implode(', ', $skipped).'.');
     }
 
     public function schema(JsonSchema $schema): array

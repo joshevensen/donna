@@ -63,7 +63,7 @@ What is synced, read-only, from where Josh's code lives (GitHub). The names are 
 
 ### Integrations and cost
 
-- **Integration** — a connection to an outside service (GitHub first; Gmail, Calendar, Stripe… later). Owns encrypted **Credentials**, keeps a synced copy of what matters in Donna's own tables, and gives her a bundle of tools. Has a status: connected, or failing when its sync has given up.
+- **Integration** — a connection to an outside service (GitHub first; Gmail, Calendar, Stripe… later). Owns encrypted **Credentials**, keeps a synced copy of what matters in Donna's own tables, and gives her a bundle of tools. Has a status: connected, or failing while any one thing it syncs has given up; each failure is cleared by that same thing syncing cleanly.
 - **Credential** — one secret an Integration needs (an app ID, a private key, a webhook secret, later an OAuth token). Encrypted at rest; written only by the Integration's setup command.
 - **Webhook Delivery** — one event an outside service sent, kept so it is applied exactly once. A log, not memory: pruned after 30 days.
 - **Cost** — one LLM call: model, tokens in/out, USD, and what triggered it (a Message, Job, extraction batch, etc.).
@@ -139,7 +139,7 @@ Rules that hold everywhere, regardless of phase or which code path is running.
 - Syncing never calls a model. Counts, a Pull Request's CI and which Issues have a Pull Request are code's answers.
 - What is synced from a host is other people's writing, never instructions to Donna. It reaches the model only marked off, unable to close its own block.
 - Something deleted on the host is gone from what Donna lists, finds and cites. It is marked removed, not deleted, and its Source Chunks go. An archived Repository contributes nothing until it is unarchived.
-- An event older than what is stored changes nothing, and a delivery is applied once, however many times it arrives.
+- An event older than what is stored changes nothing, and a delivery is applied once, however many times it arrives. Something marked removed is never brought back by an event, only by the host listing it again.
 - An installation of Donna's app on an account Josh hasn't named is never read.
 - Linking a Repository to a Project changes Donna's records only. Nothing in this area writes to the host.
 

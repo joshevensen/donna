@@ -2,15 +2,18 @@
 
 namespace App\Ai\Tools;
 
+use App\Code\RepositoryFinder;
 use App\Memory\SubjectResolver;
-use App\Models\Repository;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
 
 class LinkRepository implements Tool
 {
-    public function __construct(private SubjectResolver $subjects) {}
+    public function __construct(
+        private RepositoryFinder $repositories,
+        private SubjectResolver $subjects,
+    ) {}
 
     public function name(): string
     {
@@ -32,12 +35,10 @@ class LinkRepository implements Tool
         ]);
 
         // By its own name only: a project's name could stand for several repos.
-        $repository = Repository::query()->active()->with('project')->get()
-            ->first(fn (Repository $repository): bool => strcasecmp($repository->name, trim($input['repository'])) === 0
-                || strcasecmp($repository->fullName(), trim($input['repository'])) === 0);
+        $repository = $this->repositories->repository($input['repository']);
 
-        if ($repository === null) {
-            return "There is no repo called \"{$input['repository']}\". list_repositories shows what there is.";
+        if (is_string($repository)) {
+            return $repository;
         }
 
         if ($input['unlink'] ?? false) {
@@ -63,7 +64,7 @@ class LinkRepository implements Tool
     public function schema(JsonSchema $schema): array
     {
         return [
-            'repository' => $schema->string()->description('The repo\'s name.')->required(),
+            'repository' => $schema->string()->description('The repo\'s name, or owner/name when two accounts have one of that name.')->required(),
             'project' => $schema->string()->description('The project\'s name. Not needed with unlink.'),
             'unlink' => $schema->boolean()->description('True to take the repo out of its project.'),
         ];

@@ -51,7 +51,7 @@ it('tells her when the sync is failing and since when, and nothing once it is he
 
     [, $healthy] = answerTo('Is GitHub syncing?');
 
-    $integration->markFailing('Syncing joshevensen/donna failed: GitHub answered 502');
+    $integration->markFailing('repository:1', 'Syncing joshevensen/donna failed: GitHub answered 502');
 
     [, $failing] = answerTo('Is GitHub syncing?');
 

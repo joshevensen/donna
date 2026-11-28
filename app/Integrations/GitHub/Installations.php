@@ -36,33 +36,53 @@ class Installations
 
     /**
      * Bring the list in line with what GitHub says the App is installed on.
-     * A suspended installation can't be read, so it counts as gone until it
-     * is unsuspended.
+     * A suspended installation can't be read, and one GitHub no longer
+     * lists is gone (its own webhook may never have arrived): both count as
+     * removed, and their repos go out of reach with them.
      *
      * @param  iterable<array<string, mixed>>  $installations  As `GET /app/installations` lists them.
      */
     public function reconcile(iterable $installations): void
     {
+        $listed = [];
+
         foreach ($installations as $installation) {
             if (($installation['suspended_at'] ?? null) !== null) {
-                $this->remove((int) $installation['id']);
-
                 continue;
             }
 
+            $listed[] = (int) $installation['id'];
+
             $this->record((int) $installation['id'], $installation['account']['login']);
+        }
+
+        foreach (array_keys($this->allowed()) as $id) {
+            if (! in_array($id, $listed, true)) {
+                $this->remove($id);
+            }
         }
     }
 
     /**
-     * The App was uninstalled from the account, or suspended on it.
+     * The App was uninstalled from the account, or suspended on it. Unless
+     * another installation still covers that account, its repos are out of
+     * Donna's reach: marked, not deleted, so they leave her lists.
      */
     public function remove(int $id): void
     {
         $known = $this->all()[(string) $id] ?? null;
 
-        if ($known !== null) {
-            $this->put($id, [...$known, 'status' => self::REMOVED]);
+        if ($known === null) {
+            return;
+        }
+
+        $this->put($id, [...$known, 'status' => self::REMOVED]);
+
+        if ($this->forAccount($known['account']) === null) {
+            $this->integration->repositories()
+                ->whereRaw('lower(owner) = ?', [mb_strtolower($known['account'])])
+                ->whereNull('removed_at')
+                ->update(['removed_at' => now()]);
         }
     }
 
@@ -89,8 +109,11 @@ class Installations
      */
     public function forAccount(string $account): ?int
     {
+        // The newest, should an account ever have two: the older one is the one that was replaced.
         return collect($this->allowed())
-            ->search(fn (string $name): bool => strcasecmp($name, $account) === 0) ?: null;
+            ->filter(fn (string $name): bool => strcasecmp($name, $account) === 0)
+            ->keys()
+            ->max();
     }
 
     /**
@@ -107,9 +130,10 @@ class Installations
     private function put(int $id, array $installation): void
     {
         // Set by key: unpacking would renumber IDs, which are numeric.
-        $installations = $this->all();
-        $installations[(string) $id] = $installation;
+        $this->integration->changeSettings(function (array $settings) use ($id, $installation): array {
+            $settings['installations'][(string) $id] = $installation;
 
-        $this->integration->update(['settings' => [...$this->integration->settings, 'installations' => $installations]]);
+            return $settings;
+        });
     }
 }

@@ -25,7 +25,9 @@ use Illuminate\Database\Eloquent\Model;
  *
  * GitHub doesn't promise the order webhooks arrive in. A payload older than
  * what is already stored changes nothing, so a late "opened" can't undo a
- * newer "closed".
+ * newer "closed". And something marked removed stays removed whatever a
+ * webhook says afterwards: a late "labeled" must not bring a deleted issue
+ * back. Only what GitHub's API lists right now (`current`) can do that.
  */
 class Importer
 {
@@ -67,12 +69,13 @@ class Importer
 
     /**
      * @param  array<string, mixed>  $payload
+     * @param  bool  $current  The payload is what GitHub's API lists now, not a webhook that may have arrived late.
      */
-    public function milestone(Repository $repository, array $payload): Milestone
+    public function milestone(Repository $repository, array $payload, bool $current = false): Milestone
     {
         $milestone = Milestone::query()->firstOrNew(['repository_id' => $repository->id, 'number' => $payload['number']]);
 
-        if ($this->isOlder($milestone, $payload)) {
+        if ($this->isOlder($milestone, $payload) || $this->staysRemoved($milestone, $current)) {
             return $milestone;
         }
 
@@ -93,14 +96,15 @@ class Importer
 
     /**
      * @param  array<string, mixed>  $payload
+     * @param  bool  $current  The payload is what GitHub's API lists now, not a webhook that may have arrived late.
      */
-    public function issue(Repository $repository, array $payload): Issue
+    public function issue(Repository $repository, array $payload, bool $current = false): Issue
     {
         // Found by GitHub's own ID first, so an issue moved between two synced repos keeps its row.
         $issue = Issue::query()->where('external_id', (string) $payload['id'])->whereIn('repository_id', $repository->integration->repositories()->select('id'))->first()
             ?? Issue::query()->firstOrNew(['repository_id' => $repository->id, 'number' => $payload['number']]);
 
-        if ($this->isOlder($issue, $payload)) {
+        if ($this->isOlder($issue, $payload) || $this->staysRemoved($issue, $current)) {
             return $issue;
         }
 
@@ -114,7 +118,7 @@ class Importer
             'author' => $payload['user']['login'] ?? null,
             'assignees' => array_column($payload['assignees'] ?? [], 'login'),
             'labels' => array_values(array_filter(array_map(fn (array|string $label): ?string => is_array($label) ? ($label['name'] ?? null) : $label, $payload['labels'] ?? []))),
-            'milestone_id' => isset($payload['milestone']) ? $this->milestone($repository, $payload['milestone'])->id : null,
+            'milestone_id' => isset($payload['milestone']) ? $this->milestone($repository, $payload['milestone'], $current)->id : null,
             'url' => $payload['html_url'] ?? null,
             'opened_at' => $this->time($payload['created_at'] ?? null),
             'closed_at' => $this->time($payload['closed_at'] ?? null),
@@ -172,12 +176,13 @@ class Importer
      * A conversation comment or a comment on a line of the diff.
      *
      * @param  array<string, mixed>  $payload
+     * @param  bool  $current  The payload is what GitHub's API lists now, not a webhook that may have arrived late.
      */
-    public function comment(Issue|PullRequest $on, CommentKind $kind, array $payload): Comment
+    public function comment(Issue|PullRequest $on, CommentKind $kind, array $payload, bool $current = false): Comment
     {
         $comment = $this->commentRow($on, $kind, (string) $payload['id']);
 
-        if ($this->isOlder($comment, $payload)) {
+        if ($this->isOlder($comment, $payload) || $this->staysRemoved($comment, $current)) {
             return $comment;
         }
 
@@ -300,7 +305,8 @@ class Importer
                 ->value('id');
         })->filter()->all();
 
-        $pullRequest->issues()->sync($issueIds);
+        // Synced on the bare link, so a link to an issue since removed is replaced, not doubled.
+        $pullRequest->belongsToMany(Issue::class)->sync($issueIds);
     }
 
     /**
@@ -314,7 +320,11 @@ class Importer
             $row->update(['removed_at' => now()]);
         }
 
+        // What was in a deleted milestone is in none.
         if ($row instanceof Milestone) {
+            Issue::query()->where('milestone_id', $row->id)->update(['milestone_id' => null]);
+            PullRequest::query()->where('milestone_id', $row->id)->update(['milestone_id' => null]);
+
             return;
         }
 
@@ -354,7 +364,7 @@ class Importer
             'external_updated_at' => null,
         ])->save();
 
-        $issue = $this->issue($destination, $newIssue);
+        $issue = $this->issue($destination, $newIssue, current: true);
 
         // Its chunks name the repo and number it had; rebuild them and its comments' where it is now.
         $this->indexer->sync($issue);
@@ -390,6 +400,16 @@ class Importer
         if ($changed) {
             $this->indexer->sync($row);
         }
+    }
+
+    /**
+     * Whether a row marked removed must stay that way: always, unless the
+     * payload is what GitHub's API lists now. A webhook can arrive after
+     * the deletion it predates, and a deletion never changes `updated_at`.
+     */
+    private function staysRemoved(Model $row, bool $current): bool
+    {
+        return $row->exists && $row->getAttribute('removed_at') !== null && ! $current;
     }
 
     /**

@@ -469,7 +469,7 @@ export class FakeDonna {
         this.documents = [
             { id: 1, path: 'README.md', body: '# Fibermade\n\nThe marketplace for indie dyers.', skipped_reason: null, truncated: false, size_bytes: 48, url: `${github}/fibermade-app/blob/main/README.md`, updated_at: ago(60 * 24), repository: app },
             { id: 2, path: 'docs/launch.md', body: '# Launch\n\nSix dyers live by the end of the festival.', skipped_reason: null, truncated: false, size_bytes: 52, url: `${github}/fibermade-app/blob/main/docs/launch.md`, updated_at: ago(60 * 3), repository: app },
-            { id: 3, path: 'docs/launch-checklist.md', body: '# Launch checklist\n\n- [ ] DNS', skipped_reason: null, truncated: false, size_bytes: 30, url: `${github}/fibermade-website/blob/main/docs/launch-checklist.md`, updated_at: ago(60 * 24 * 7), repository: website },
+            { id: 3, path: 'docs/launch.md', body: '# Website launch\n\n- [ ] DNS', skipped_reason: null, truncated: false, size_bytes: 30, url: `${github}/fibermade-website/blob/main/docs/launch.md`, updated_at: ago(60 * 24 * 7), repository: website },
             {
                 id: 4,
                 path: 'docs/vision.md',
@@ -787,7 +787,7 @@ export class FakeDonna {
         const ids = new Set(repos.map((repo) => repo.id));
 
         if (repos.length === 0) {
-            return { matches: [], message: `I don't know a repo or project called "${query.get('repo')}".` };
+            return { matches: [], message: `I don't have a repo or project called "${query.get('repo')}". /repos lists them.` };
         }
 
         if (query.get('command') === 'issue') {
@@ -798,7 +798,10 @@ export class FakeDonna {
                 ...this.pullRequests.filter((pull) => ids.has(pull.repository.id) && pull.number === number).map((pull) => ({ type: 'pull_request', id: pull.id, title: `#${pull.number} ${pull.title}`, repository: pull.repository.name })),
             ];
 
-            return { matches, message: matches.length === 0 ? `There's no #${number} in ${repos[0]!.name}.` : matches.length > 1 ? 'More than one matches. Which one?' : null };
+            const latest = Math.max(0, ...this.issues.filter((issue) => ids.has(issue.repository.id)).map((issue) => issue.number), ...this.pullRequests.filter((pull) => ids.has(pull.repository.id)).map((pull) => pull.number));
+            const none = `There's no #${number} in ${repos.map((repo) => repo.name).join(' or ')}.${latest > 0 ? ` The latest is #${latest}.` : ''}`;
+
+            return { matches, message: matches.length === 0 ? none : matches.length > 1 ? `#${number} is in two repos. Which one?` : null };
         }
 
         const wanted = (query.get('q') ?? '').toLowerCase();

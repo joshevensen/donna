@@ -118,7 +118,7 @@ class Refs
             'kind' => $comment->kind,
             'author' => $comment->author ?? 'someone',
             'body' => (string) $comment->body,
-            'orc' => Orc::wrote($comment->body),
+            'orc' => Orc::wrote($comment->body, $comment->author),
             'path' => $comment->path,
             'line' => $comment->line,
             'url' => $comment->url,

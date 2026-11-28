@@ -4,6 +4,8 @@ use App\Enums\CiResult;
 use App\Enums\CommentKind;
 use App\Enums\IntegrationStatus;
 use App\Enums\PullRequestState;
+use App\Integrations\GitHub\GitHub;
+use App\Integrations\GitHub\Jobs\CatchUp;
 use App\Integrations\GitHub\Jobs\SweepDeletions;
 use App\Integrations\GitHub\Jobs\SyncInstallation;
 use App\Integrations\GitHub\Jobs\SyncRepository;
@@ -13,9 +15,12 @@ use App\Models\Comment;
 use App\Models\Document;
 use App\Models\Integration;
 use App\Models\Issue;
+use App\Models\Milestone;
 use App\Models\Repository;
 use App\Models\SourceChunk;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use Tests\Fakes\FakeGitHub;
 
 use function Pest\Laravel\travelTo;
@@ -199,25 +204,84 @@ it('stops before GitHub\'s hourly allowance runs out and picks up after the rese
         ->and(fn () => app(RepositorySync::class)->sync($repository))->toThrow(RateLimited::class);
 });
 
-// Story: "is GitHub syncing?" gets a true answer, and never a stack trace.
-it('marks the integration failing when a sync gives up, and clears it on the next clean pass', function () {
+// Story: "is GitHub syncing?" gets a true answer, and never a stack trace. One repo syncing fine can't hide another that isn't.
+it('marks the integration failing when a sync gives up, until that same thing syncs cleanly', function () {
     $integration = githubConnected();
     fakeGitHub();
-    $repository = Repository::factory()->named('fibermade-app')->create();
+    $app = Repository::factory()->named('fibermade-app')->create(['external_id' => '880001']);
+    $site = Repository::factory()->named('fibermade-website')->create(['external_id' => '880002']);
 
-    (new SyncRepository($repository->id))->failed(new RuntimeException('cURL error 28: Operation timed out'));
+    (new SyncRepository($app->id))->failed(new RuntimeException('cURL error 28: Operation timed out'));
 
     expect($integration->refresh())
         ->status->toBe(IntegrationStatus::Failing)
         ->last_error->toBe('Syncing joshevensen/fibermade-app failed: cURL error 28: Operation timed out')
         ->last_error_at->not->toBeNull();
 
-    SyncInstallation::dispatchSync(1001);
+    // Another repo syncing cleanly says nothing about this one.
+    SyncRepository::dispatchSync($site->id);
+
+    expect($integration->refresh()->status)->toBe(IntegrationStatus::Failing);
+
+    SyncRepository::dispatchSync($app->id);
 
     expect($integration->refresh())
         ->status->toBe(IntegrationStatus::Connected)
-        ->last_error->toBeNull();
+        ->last_error->toBeNull()
+        ->last_synced_at->not->toBeNull();
 });
+
+// A repo with more issues than fit on one page of GitHub's API is read to the end, each page once.
+it('follows GitHub\'s pages to the end, keeping the query the next link carries', function () {
+    githubConnected();
+    $github = fakeGitHub();
+    $issues = collect(FakeGitHub::fixture('issues'))->reject(fn (array $issue): bool => isset($issue['pull_request']))->values();
+    $next = 'https://api.github.com/repos/joshevensen/fibermade-app/issues?state=all&sort=updated&direction=desc&per_page=100&page=2';
+
+    $github->respond('/repos/joshevensen/fibermade-app/issues', fn (Request $request) => ($request['page'] ?? null) === '2'
+        ? Http::response([$issues[2]], 200, ['X-RateLimit-Remaining' => '4900'])
+        : Http::response([$issues[0], $issues[1]], 200, ['X-RateLimit-Remaining' => '4900', 'Link' => "<{$next}>; rel=\"next\", <{$next}>; rel=\"last\""]));
+
+    SyncRepository::dispatchSync(Repository::factory()->named('fibermade-app')->create()->id);
+
+    $asked = collect($github->requests())->filter(fn (Request $request): bool => str_contains($request->url(), '/fibermade-app/issues?'))->values();
+
+    expect(Issue::query()->pluck('number')->sort()->values()->all())->toBe([39, 42, 44])
+        ->and($asked)->toHaveCount(2)
+        ->and($asked[1]->url())->toBe($next);
+});
+
+// A milestone deleted on GitHub while its webhook was missed: the next sync notices, because milestones are always listed whole.
+it('removes a milestone GitHub no longer lists, and its issues go back to no milestone', function () {
+    githubConnected();
+    fakeGitHub();
+    $app = Repository::factory()->named('fibermade-app')->create();
+    $gone = Milestone::factory()->for($app)->create(['number' => 9, 'title' => 'Abandoned']);
+    $issue = Issue::factory()->for($app)->create(['number' => 77, 'milestone_id' => $gone->id]);
+
+    SyncRepository::dispatchSync($app->id);
+
+    expect($gone->refresh()->removed_at)->not->toBeNull()
+        ->and($issue->refresh()->milestone_id)->toBeNull()
+        ->and($app->milestones()->whereNull('removed_at')->pluck('title')->all())->toBe(['Launch']);
+});
+
+// An installation whose "deleted" webhook never arrived is still found gone, and a suspended one can't be read.
+it('stops syncing an installation GitHub no longer lists or has suspended, and takes its repos out of reach', function (array $listed) {
+    Queue::fake();
+    $integration = githubConnected();
+    fakeGitHub()->respond('/app/installations', $listed);
+    $repository = Repository::factory()->named('fibermade-app')->create();
+
+    (new CatchUp)->handle(app(GitHub::class));
+
+    expect($integration->refresh()->settings['installations']['1001']['status'])->toBe('removed')
+        ->and($repository->refresh()->removed_at)->not->toBeNull();
+    Queue::assertNotPushed(SyncInstallation::class);
+})->with([
+    'no longer listed' => [[]],
+    'suspended' => [[[...FakeGitHub::fixture('installations')[0], 'suspended_at' => '2026-11-28T12:00:00Z']]],
+]);
 
 it('never syncs an installation Donna does not accept', function () {
     Integration::factory()->withCredentials()->create(['settings' => ['installations' => ['2002' => ['account' => 'somebody-else', 'status' => 'ignored']]]]);

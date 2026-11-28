@@ -405,6 +405,15 @@ button:disabled {
     padding: 10px 12px;
 }
 
+/* Everything a project card says, in one box, so a screen reader can be pointed at it as the card's description. */
+.project-card__described {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 100%;
+    min-width: 0;
+}
+
 .project-card__head {
     display: flex;
     flex-wrap: wrap;
@@ -2202,6 +2211,15 @@ button.doc-row:hover {
 
 .work-link > svg {
     flex-shrink: 0;
+}
+
+/* The title, state and CI together: what a screen reader reads as the card's description. */
+.work-link__described {
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
 }
 
 .work-link__text {

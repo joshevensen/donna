@@ -46,11 +46,12 @@ class ProjectStatus implements Tool
             }
 
             $line = $this->lines->for($project);
+            $line->pullRequests->load(['issues', 'milestone']);
 
             return SyncedText::wrap("project status: {$project->name}", implode("\n", array_filter([
                 $this->text->projectLine($line),
                 $line->issues->isEmpty() ? null : "Open issues:\n".$line->issues->map(fn (Issue $issue): string => '- '.$this->text->line($issue))->implode("\n"),
-                $line->pullRequests->isEmpty() ? null : "Open pull requests:\n".$line->pullRequests->map(fn (PullRequest $pullRequest): string => '- '.$this->text->line($pullRequest->load(['issues', 'milestone'])))->implode("\n"),
+                $line->pullRequests->isEmpty() ? null : "Open pull requests:\n".$line->pullRequests->map(fn (PullRequest $pullRequest): string => '- '.$this->text->line($pullRequest))->implode("\n"),
             ])));
         }
 

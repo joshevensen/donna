@@ -60,7 +60,10 @@ class ProjectLines
      */
     private function lines(Collection $projects): Collection
     {
-        $repositories = Repository::query()->active()->whereIn('project_id', $projects->modelKeys())->byName()->get();
+        // A proposal holds the repos it is for, but they aren't the project's until Josh agrees.
+        $tracked = $projects->filter(fn (Project $project): bool => $project->isTracked());
+
+        $repositories = Repository::query()->active()->whereIn('project_id', $tracked->modelKeys())->byName()->get();
 
         $issues = Issue::query()
             ->open()

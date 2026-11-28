@@ -191,7 +191,7 @@ export function RepoViewer({ id, active, back, timeZone, onBack, onClose, onOpen
     );
 }
 
-/** The repo's READMEs and docs, by path. One too large to store is listed, and says so. */
+/** The repo's READMEs and docs, by path. One that isn't stored still opens: the doc view says why and points at GitHub. */
 function Docs({ repo, onOpen }: { repo: RepositoryDetail; onOpen: (target: ViewTarget) => void }) {
     if (repo.documents.length === 0) {
         return <p className="work-empty">No docs in this repo.</p>;
@@ -201,32 +201,39 @@ function Docs({ repo, onOpen }: { repo: RepositoryDetail; onOpen: (target: ViewT
         <ul className="doc-list">
             {repo.documents.map((doc) => (
                 <li key={doc.id}>
-                    {doc.skipped ? (
-                        <div className="doc-row" data-skipped="true">
-                            <FileIcon size={18} />
-                            <span className="doc-row__path">{doc.path}</span>
-                            <span className="doc-row__note">too large to show</span>
-                        </div>
-                    ) : (
-                        <button type="button" className="doc-row" onClick={() => onOpen({ kind: 'document', id: doc.id })}>
-                            <FileIcon size={18} />
-                            <span className="doc-row__path">{doc.path}</span>
-                        </button>
-                    )}
+                    <button
+                        type="button"
+                        className="doc-row"
+                        data-skipped={doc.skipped}
+                        // Named in full, so a screen reader doesn't run the path and the note together.
+                        aria-label={doc.skipped ? `${doc.path}, not stored` : undefined}
+                        onClick={() => onOpen({ kind: 'document', id: doc.id })}
+                    >
+                        <FileIcon size={18} />
+                        <span className="doc-row__path">{doc.path}</span>
+                        {doc.skipped && <span className="doc-row__note">not stored</span>}
+                    </button>
                 </li>
             ))}
         </ul>
     );
 }
 
+/**
+ * An issue in the list. Its short name is what a screen reader calls it; its
+ * labels, its pull request and that pull request's CI (or "No PR") are read
+ * after, as its description.
+ */
 function IssueCard({ issue, onOpen }: { issue: IssueListItem; onOpen: (target: ViewTarget) => void }) {
+    const marks = useId();
+
     return (
-        <button type="button" className="work-card" aria-label={`Open issue ${issue.number}: ${issue.title}`} onClick={() => onOpen({ kind: 'issue', id: issue.id })}>
+        <button type="button" className="work-card" aria-label={`Open issue ${issue.number}: ${issue.title}`} aria-describedby={marks} onClick={() => onOpen({ kind: 'issue', id: issue.id })}>
             <span className="work-card__head">
                 <span className="work-card__number">#{issue.number}</span>
                 <span className="work-card__title">{issue.title}</span>
             </span>
-            <span className="work-card__marks">
+            <span className="work-card__marks" id={marks}>
                 {issue.state === 'closed' && <span className="pill pill--filled">Closed</span>}
                 {issue.labels.map((label) => (
                     <span key={label} className="pill">
@@ -243,13 +250,21 @@ function IssueCard({ issue, onOpen }: { issue: IssueListItem; onOpen: (target: V
 }
 
 function PullCard({ pull, onOpen }: { pull: PullRequestListItem; onOpen: (target: ViewTarget) => void }) {
+    const marks = useId();
+
     return (
-        <button type="button" className="work-card" aria-label={`Open pull request ${pull.number}: ${pull.title}`} onClick={() => onOpen({ kind: 'pull_request', id: pull.id })}>
+        <button
+            type="button"
+            className="work-card"
+            aria-label={`Open pull request ${pull.number}: ${pull.title}`}
+            aria-describedby={marks}
+            onClick={() => onOpen({ kind: 'pull_request', id: pull.id })}
+        >
             <span className="work-card__head">
                 <span className="work-card__number">#{pull.number}</span>
                 <span className="work-card__title">{pull.title}</span>
             </span>
-            <span className="work-card__marks">
+            <span className="work-card__marks" id={marks}>
                 {(pull.state !== 'open' || pull.draft) && <span className="pill pill--filled">{pullRequestStateWord(pull.state, pull.draft)}</span>}
                 {pull.state === 'open' && <CiChip ci={pull.ci} />}
             </span>

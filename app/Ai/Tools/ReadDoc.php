@@ -43,18 +43,21 @@ class ReadDoc implements Tool
         }
 
         if ($found->count() !== 1) {
+            // Paths are whatever a contributor named a file: listed inside the delimiters, a line each.
             return $found->isEmpty()
-                ? "There is no doc \"{$input['doc']}\" in {$input['repository']}. Its docs: "
-                    .($this->lookup->documentPaths($input['repository'])->take(80)->implode(', ') ?: 'none').'.'
-                : 'More than one doc matches: '.$found->map(fn (Document $document): string => "{$document->path} ({$document->repository->displayName()})")->implode(', ').'. Give the full path.';
+                ? "There is no doc \"{$input['doc']}\" in {$input['repository']}. Its docs:\n"
+                    .SyncedText::wrap("docs in {$input['repository']}", $this->lookup->documentPaths($input['repository'])->take(80)->map(SyncedText::inline(...))->implode("\n") ?: 'none')
+                : "More than one doc matches. Give the full path of the one you want:\n"
+                    .SyncedText::wrap('matching docs', $found->map(fn (Document $document): string => SyncedText::inline($document->path)." ({$document->repository->displayName()})")->implode("\n"));
         }
 
         /** @var Document $document */
         $document = $found->first();
-        $where = $document->repository->displayName().' › '.$document->path;
+        $where = $document->repository->displayName().' › '.SyncedText::inline($document->path);
 
         if ($document->body === null) {
-            return "{$where} is listed but not stored (".str_replace('_', ' ', (string) $document->skipped_reason)."). It is at {$document->url()}.";
+            return 'That doc is listed but not stored ('.str_replace('_', ' ', (string) $document->skipped_reason)."):\n"
+                .SyncedText::wrap($where, 'Not stored. It can be read on GitHub.', $document->url());
         }
 
         $lines = Markdown::lines($document->body);
@@ -62,7 +65,7 @@ class ReadDoc implements Tool
         $from = $input['from_line'] ?? 1;
 
         if ($from > $total) {
-            return "{$where} has {$total} lines.";
+            return "That doc has {$total} lines.";
         }
 
         // Never more than a prompt can comfortably hold: the rest is another call away.
@@ -75,7 +78,7 @@ class ReadDoc implements Tool
 
         $to = $from + count($slice) - 1;
 
-        return "{$where}, lines {$from}–{$to} of {$total}".($to < $total ? '. There is more: ask again with from_line '.($to + 1) : '').":\n"
+        return "Lines {$from}–{$to} of {$total}".($to < $total ? '. There is more: ask again with from_line '.($to + 1) : '').":\n"
             .SyncedText::wrap($where, FileText::numbered($slice, $from), $document->url());
     }
 

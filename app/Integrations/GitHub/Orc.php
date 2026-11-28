@@ -23,16 +23,33 @@ class Orc
     private const string MARKER = '/^\s*<!--\s*orc:([a-z-]+)(?:\s+([^\s>-][^>]*?))?\s*-->/';
 
     /**
-     * Whether Orc wrote this text.
+     * Whether Orc wrote this text. The marker alone proves nothing: anyone
+     * who can comment can type one. It only counts from an account Orc
+     * could be posting as: one of Josh's own, or a GitHub App's bot, which
+     * only someone who administers the repo can install.
      */
-    public static function wrote(?string $text): bool
+    public static function wrote(?string $text, ?string $author): bool
     {
-        return self::kind($text) !== null;
+        return self::kind($text) !== null && self::couldBe($author);
     }
 
     /**
-     * What kind of thing Orc wrote: "issue", "pr", "reply", "summary"…, or
-     * null when it wasn't Orc.
+     * Whether an account is one Orc posts from.
+     */
+    public static function couldBe(?string $author): bool
+    {
+        if (blank($author)) {
+            return false;
+        }
+
+        return str_ends_with($author, '[bot]')
+            || collect(config('donna.github.accounts'))->contains(fn (string $account): bool => strcasecmp($account, $author) === 0);
+    }
+
+    /**
+     * What kind of thing the text's marker says it is: "issue", "pr",
+     * "reply", "summary"…, or null when it carries none. Who posted it is
+     * `wrote()`'s question.
      */
     public static function kind(?string $text): ?string
     {

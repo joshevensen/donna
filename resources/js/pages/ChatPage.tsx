@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { api } from '../api/client';
+import { api, ApiError } from '../api/client';
 import type { Me, ProjectSummary, Source } from '../api/types';
 import { Composer } from '../components/Composer';
 import { DocViewer } from '../components/DocViewer';
@@ -29,6 +29,11 @@ const ANSWERS = {
 } satisfies Partial<Record<ParsedCommand['name'], () => Promise<string>>>;
 
 /** What `/issue` and `/doc` say when what was typed after them doesn't fit. */
+/** What to say when the server refused a command's arguments: its first reason, or how the command is used. */
+function refusal(error: ApiError, fallback: string): string {
+    return Object.values(error.errors)[0]?.[0] ?? fallback;
+}
+
 function usage(name: ParsedCommand['name']): string {
     return COMMANDS.find((command) => command.name === name)?.usage ?? ANSWER_FAILED;
 }
@@ -178,7 +183,8 @@ export function ChatPage({ me }: { me: Me }) {
                                 matches: found.matches,
                             });
                         })
-                        .catch(failed);
+                        // The server refused what was typed (a 422): say what it said, or how the command is used.
+                        .catch((error) => (error instanceof ApiError && error.status === 422 ? addNote(refusal(error, usage(command.name))) : failed()));
                 }
             }
         },

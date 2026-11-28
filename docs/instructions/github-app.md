@@ -160,7 +160,7 @@ The rest of the checks, including a test push, are in [verify-setup.md](verify-s
 | `--status` says the App isn't connected | The command in step 4 hasn't succeeded on this server | Step 4. |
 | An account shows `ignored` | Its name isn't in `DONNA_GITHUB_ACCOUNTS`, or is spelled differently | Fix the variable, redeploy, then `donna:github --sync`. |
 | Repos stay "not read yet" | The queue worker isn't running | [queue-and-scheduler.md](queue-and-scheduler.md). |
-| Status `failing`, with a "Last error" | A sync gave up after three tries. Donna will also tell you if you ask her whether GitHub is syncing | Read the error. The next clean hourly catch-up clears it by itself; `donna:github --sync` forces one. |
+| Status `failing`, with a "Last error" | A sync gave up after three tries. Donna will also tell you if you ask her whether GitHub is syncing | Read the error: it names the repo. It clears by itself the next time that repo syncs cleanly, which the hourly catch-up tries; `donna:github --sync` tries at once. |
 | A change on GitHub doesn't show up for up to an hour | Webhooks aren't arriving, and only the hourly catch-up is | On the App's settings page open **Advanced → Recent Deliveries** *(unverified)*. A red delivery with `401` means the webhook secret on GitHub and the one Donna has differ: set a new one in both places (above). **Redeliver** is always safe; Donna applies each delivery once. |
 | "Waiting to be embedded" never reaches 0 | Voyage is refusing or down | [voyage-api-key.md](voyage-api-key.md). Search by words still works meanwhile. |
 | The strip above the input says something failed behind the scenes | A sync job gave up | `php8.4 artisan queue:failed` names it. `php8.4 artisan queue:retry all` runs it again. |

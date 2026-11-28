@@ -63,7 +63,14 @@ describe('a repo', () => {
         expect(within(launch).getByText('PR #48').closest('.ci-chip')?.getAttribute('data-ci')).toBe('failing');
         expect(within(screen.getByRole('region', { name: 'No milestone' })).getByText('No PR')).toBeTruthy();
 
-        await user.click(within(launch).getByRole('button', { name: /Open issue 42/ }));
+        // A screen reader is told the card's labels, its pull request and that pull request's CI in words, not only its name.
+        const card = within(launch).getByRole('button', { name: /Open issue 42/ });
+        const described = document.getElementById(card.getAttribute('aria-describedby') ?? '')?.textContent;
+
+        expect(described).toContain('migration');
+        expect(described).toContain('PR #48, CI: Failing');
+
+        await user.click(card);
 
         expect(onOpen).toHaveBeenCalledExactlyOnceWith({ kind: 'issue', id: 42 }, 'fibermade-app');
     });
@@ -90,7 +97,7 @@ describe('a repo', () => {
         expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull();
     });
 
-    it('lists its docs by path, opens one, and only lists one that was too large to store', async () => {
+    it('lists its docs by path and opens one, including one that is not stored, which says so', async () => {
         const user = userEvent.setup();
         vi.mocked(api.repository).mockResolvedValue(repo());
 
@@ -98,12 +105,14 @@ describe('a repo', () => {
 
         await user.click(await screen.findByRole('tab', { name: 'Docs 2' }));
 
-        expect(screen.getByText('too large to show')).toBeTruthy();
-        expect(screen.queryByRole('button', { name: 'docs/export.md' })).toBeNull();
-
         await user.click(screen.getByRole('button', { name: 'README.md' }));
 
         expect(onOpen).toHaveBeenCalledExactlyOnceWith({ kind: 'document', id: 1 }, 'fibermade-app');
+
+        // The doc view is where it says why, and points at GitHub.
+        await user.click(screen.getByRole('button', { name: 'docs/export.md, not stored' }));
+
+        expect(onOpen).toHaveBeenLastCalledWith({ kind: 'document', id: 2 }, 'fibermade-app');
     });
 
     it('lists open pull requests with a draft marked and CI in words', async () => {

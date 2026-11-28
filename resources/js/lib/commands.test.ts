@@ -39,7 +39,7 @@ describe('parseCommand', () => {
     });
 
     // Still a command, so it is answered on the device with how to use it.
-    it.each(['/issue', '/issue 42', '/issue fibermade', '/issue fibermade forty-two', '/issue fibermade 42 please', '/doc', '/doc donna'])(
+    it.each(['/issue', '/issue 42', '/issue fibermade', '/issue fibermade forty-two', '/issue fibermade 42 please', '/issue fibermade 0', '/issue fibermade #0', '/doc', '/doc donna'])(
         'keeps %j as a command with no arguments when they are missing or do not fit',
         (text) => {
             expect(parseCommand(text)?.args).toEqual([]);
