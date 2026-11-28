@@ -24,7 +24,8 @@ Donna can see Josh's code projects. His GitHub repos are synced into her databas
 ### What she knows
 
 - Every repo on my personal account that isn't archived, and every repo in the `ptrnformat` org. A new repo is picked up on its own; an archived one drops out, and comes back if I unarchive it.
-- Open and closed issues and pull requests, their comments and review comments, and CI on each pull request.
+- Open and closed issues and pull requests, their milestones, assignees, comments and review comments, and CI on each pull request. "What's left before January 25?" has a real answer when the issues are in a milestone with that due date.
+- Something deleted on GitHub (an issue, a comment) is gone from what she knows and cites, too.
 - Every README, and every markdown file in a `doc/` or `docs/` folder. Never anything in `vendor`, `node_modules` or another dependency folder, and no code files.
 - How Orc works: the hexbyte repo's plugin instructions are synced too, so she can look up what Orc does at each step. She reads Orc's Decisions table in an issue, its rules in `.orc/decisions/`, and its replies on pull requests.
 - What she knows is current within a minute or two of a change on GitHub, without me asking her to check.
@@ -69,7 +70,7 @@ Where this section is silent, follow Laravel and React best practice, `CLAUDE.md
 ### The GitHub App
 
 - **Permissions, all read-only:** Metadata, Contents, Issues, Pull requests, Checks, Commit statuses. Nothing else. Phase 5 adds write permissions, and Josh approves the change on GitHub when it does.
-- **Webhook events:** Installation and installation repositories, Repository, Push, Issues, Issue comment, Pull request, Pull request review, Pull request review comment, Check suite, Check run, Status.
+- **Webhook events:** Installation and installation repositories, Repository, Push, Milestone, Issues, Issue comment, Pull request, Pull request review, Pull request review comment, Check suite, Check run, Status.
 - **Webhook URL:** `https://{donna's host}/api/webhooks/github`, with the secret. Outside `/api/v1` because GitHub, not a Donna client, calls it.
 - **Who can install it:** an App that only its owner can install can't be installed on an org *(unverified)*, so the App is set to "Any account" and Donna only accepts installations on the accounts named in `DONNA_GITHUB_ACCOUNTS` (`joshevensen,ptrnformat`). An installation on any other account is recorded as ignored and never synced. Anyone could install a public App, so this check is what keeps a stranger's repos out.
 - **Tokens:** Donna signs a short JWT with the private key and exchanges it for an installation token (an hour long), cached and never stored or logged.
@@ -77,8 +78,10 @@ Where this section is silent, follow Laravel and React best practice, `CLAUDE.md
 ### Sync
 
 - **Backfill:** when an allowed installation arrives (or `donna:github --sync` runs), a queued job lists its repos and syncs each: repo, open and closed issues and pull requests, their comments, checks on each open pull request's head commit, and the docs.
-- **Webhooks:** the endpoint checks the `X-Hub-Signature-256` signature, records the delivery in `webhook_deliveries` (its `X-GitHub-Delivery` id makes a redelivery a no-op) and returns 202. A queued job applies it. A bad signature is a 401 and nothing is stored.
-- **Catch-up:** an hourly scheduled job asks GitHub for anything updated since the last successful sync per repo, so a missed webhook costs at most an hour.
+- **Webhooks:** the endpoint checks the `X-Hub-Signature-256` signature, records the delivery in `webhook_deliveries` (its `X-GitHub-Delivery` id makes a redelivery a no-op) and returns 202 straight away; a queued job applies it. A bad signature is a 401 and nothing is stored. The endpoint has **no rate limit**: GitHub doesn't redeliver a failed delivery on its own, so a 429 during a burst (a push storm, a backfill) would lose events until the catch-up. The signature check is what turns strangers away.
+- **Out-of-order events:** GitHub doesn't promise delivery order. An event changes a row only when its item's `updated_at` is at least the stored `external_updated_at`; an older one is recorded as processed and changes nothing, so a late "opened" can't undo a newer "closed". An event whose payload has no `updated_at` is used as a signal to fetch that item fresh from the API instead of being applied as it is.
+- **Deletions and transfers:** an issue or comment deleted on GitHub, or an issue transferred to a repo Donna doesn't sync, is marked `removed_at` and its chunks are deleted, so it leaves search, `recall` and the lists, and Donna stops citing it. Chunks are derived data, not memory, so deleting them doesn't break the rule that memories are never deleted. An issue transferred between two synced repos moves with it.
+- **Catch-up, the safety net:** an hourly scheduled job asks GitHub for anything updated since the last successful sync per repo, so a missed or rejected webhook costs at most an hour. A deletion doesn't show up as an update, so a weekly scheduled pass lists every issue and comment id per repo and marks any Donna has but GitHub no longer does.
 - **Which repos:** personal repos owned by Josh and all `ptrnformat` repos that aren't archived. Forks are skipped. A repo that is archived, removed from the installation or deleted is marked `archived_at` or `removed_at`, not deleted, and leaves Donna's lists; its synced rows stay.
 - **Rate limits:** an installation gets at least 5,000 requests an hour. The client reads `X-RateLimit-Remaining` and backs off before it runs out; a backfill that hits the limit resumes after the reset.
 - **Failure:** a sync that fails three times is logged, marked on the integration (`last_error`, `last_error_at`), and Donna is told in her context, so "is GitHub syncing?" gets a true answer. She never shows a stack trace.
@@ -106,11 +109,12 @@ New tables. Names say what a thing is in Donna's terms, not GitHub's, so another
 | `credentials` | `id`, `integration_id`, `name` (`app_id`, `private_key`, `webhook_secret`), `value` (encrypted cast), timestamps. Written only by `donna:github`. Never serialized, logged or sent to the model |
 | `webhook_deliveries` | `id`, `integration_id`, `external_id` (unique per integration), `event`, `payload` (jsonb), `processed_at`, `error`, `created_at`. Written by the webhook endpoint, updated by the job that applies it. Pruned after 30 days by a scheduled job: they're a delivery log, not memory |
 | `repositories` | `id`, `integration_id`, `external_id`, `owner`, `name`, `url`, `default_branch`, `description`, `private`, `project_id` (nullable), `pushed_at`, `archived_at`, `removed_at`, `synced_at`, timestamps. Written by the sync; `project_id` by the `link_repository` tool and when Josh agrees to a project Donna proposed for a repo |
-| `issues` | `id`, `repository_id`, `external_id`, `number`, `title`, `body`, `state` (`open`, `closed`), `author`, `labels` (jsonb), `url`, `opened_at`, `closed_at`, `external_updated_at`, timestamps. Written by the sync |
-| `pull_requests` | `id`, `repository_id`, `external_id`, `number`, `title`, `body`, `state` (`open`, `closed`, `merged`), `draft`, `author`, `head_branch`, `head_sha`, `base_branch`, `url`, `opened_at`, `closed_at`, `merged_at`, `external_updated_at`, timestamps. Written by the sync |
+| `milestones` | `id`, `repository_id`, `external_id`, `number`, `title`, `description`, `state` (`open`, `closed`), `due_on`, `url`, `closed_at`, `removed_at`, `external_updated_at`, timestamps. Written by the sync (the Milestone webhook event, added to the App's events) |
+| `issues` | `id`, `repository_id`, `external_id`, `number`, `title`, `body`, `state` (`open`, `closed`), `author`, `assignees` (jsonb, logins), `labels` (jsonb), `milestone_id` (nullable), `url`, `opened_at`, `closed_at`, `removed_at`, `external_updated_at`, timestamps. Written by the sync |
+| `pull_requests` | `id`, `repository_id`, `external_id`, `number`, `title`, `body`, `state` (`open`, `closed`, `merged`), `draft`, `author`, `head_branch`, `head_sha`, `base_branch`, `assignees` (jsonb), `milestone_id` (nullable), `url`, `opened_at`, `closed_at`, `merged_at`, `external_updated_at`, timestamps. Written by the sync |
 | `issue_pull_request` | `issue_id`, `pull_request_id`. A pull request that closes an issue (GitHub's "closing issues references", as GitHub reports them). Written by the sync; read for "has a PR linked" |
-| `comments` | `id`, `commentable_type`, `commentable_id` (an issue or a pull request), `external_id`, `kind` (`conversation`, `review`, `review_comment`), `author`, `body`, `path` and `line` (review comments), `url`, `posted_at`, `external_updated_at`, timestamps. Written by the sync |
-| `checks` | `id`, `pull_request_id`, `sha`, `name`, `status` (`queued`, `in_progress`, `completed`), `conclusion`, `url`, `completed_at`, timestamps. One row per check run or commit status on the head commit. Written by the sync. A pull request's CI (passing, failing, running, none) is worked out from these by code |
+| `comments` | `id`, `commentable_type`, `commentable_id` (an issue or a pull request), `external_id`, `kind` (`conversation`, `review`, `review_comment`), `author`, `body`, `path` and `line` (review comments), `url`, `posted_at`, `removed_at`, `external_updated_at`, timestamps. Written by the sync |
+| `checks` | `id`, `pull_request_id`, `sha`, `name`, `status` (`queued`, `in_progress`, `completed`), `conclusion`, `url`, `completed_at`, timestamps. One row per check run or commit status, kept per commit. Written by the sync. A pull request's CI (passing, failing, running, none) is worked out by code **only from checks whose `sha` is the PR's current `head_sha`**, taking the latest run of each check name, so a failure from before the last push, or a re-run that has since passed, can't make a PR look red |
 | `documents` | `id`, `repository_id`, `path`, `blob_sha`, `body`, `size_bytes`, `skipped_reason` (too large), `removed_at`, timestamps. Written by the docs sync |
 | `source_chunks` | `id`, `chunkable_type`, `chunkable_id` (a document, issue, pull request or comment), `position`, `heading_path`, `body`, `content_hash`, `embedding` (vector 1024), `search` (tsvector, generated), timestamps. Written by an indexing job when a synced row's text changes, embedded by the existing `EmbedMissing` |
 
@@ -137,8 +141,8 @@ Read-only, all in one bundle (`app/Ai/Bundles/GitHubBundle.php`), wrapped in `To
 
 | Tool | What it does |
 |---|---|
-| `project_status` | The line per project, or one project in full: open issues with whether a PR is linked, open pull requests with CI. Built by code; the same function as `/projects` |
-| `find_work` | Search issues and pull requests by repo or project, state, label, author and text. Returns numbers, titles, states and links |
+| `project_status` | The line per project, or one project in full: open issues with whether a PR is linked, open pull requests with CI, and open milestones with their due dates and how many issues are left in each. Built by code; the same function as `/projects` |
+| `find_work` | Search issues and pull requests by repo or project, state, label, milestone (by name or due date), assignee, author and text. Returns numbers, titles, states and links |
 | `read_issue` | One issue or pull request with its comments, linked PRs or issues, CI and, when Orc wrote one, its Decisions table pulled out by `Orc` |
 | `read_doc` | One synced doc by repo and path, cut to a size limit with a note when it's long |
 | `list_repositories` | Repos, with their project, last push and whether they're linked |
@@ -176,7 +180,7 @@ All under `/api/v1`, JSON, `auth:sanctum`, read-only.
 | `GET /issues/{id}`, `GET /pull-requests/{id}` | The item with comments, links and CI. A PR's checks are listed |
 | `GET /documents/{id}` | One doc's body |
 | `GET /lookup` | `?command=issue&repo=…&number=…` or `?command=doc&repo=…&q=…`: the matching rows for `/issue` and `/doc`, so the matching rules live in PHP once |
-| `POST /api/webhooks/github` | Outside `/api/v1` and outside Sanctum; signature-checked, throttled |
+| `POST /api/webhooks/github` | Outside `/api/v1` and outside Sanctum; signature-checked, not throttled (see Sync) |
 
 ### Security
 
@@ -223,10 +227,10 @@ Updated in the build PR:
 
 Protect the stories and invariants, not coverage:
 
-- **Webhook:** a bad signature stores nothing; a redelivery applies once; an event for an account that isn't allowed is ignored.
-- **Sync:** a backfill from recorded payloads fills repos, issues, PRs, comments, checks and links; forks are skipped; archiving and removing mark the repo and it leaves the lists; the catch-up applies a change a webhook missed.
+- **Webhook:** a bad signature stores nothing; a redelivery applies once; an event for an account that isn't allowed is ignored; an event older than the stored row changes nothing (a late "opened" after "closed").
+- **Sync:** a backfill from recorded payloads fills repos, issues, PRs, comments, checks and links; forks are skipped; archiving and removing mark the repo and it leaves the lists; the catch-up applies a change a webhook missed; a deleted comment or issue, by webhook or found by the weekly pass, leaves search and the lists; milestones and assignees are filled.
 - **Docs:** the path rules as one dataset (READMEs, `doc`/`docs`, `.orc/decisions`, a marketplace repo's plugins, vendored folders, the size limit); a push updates only changed blobs.
-- **CI result:** passing, failing, running and none, from checks and statuses, as one dataset (unit: real branching).
+- **CI result:** passing, failing, running and none, from checks and statuses, as one dataset (unit: real branching), including a failure on an old head commit and a failed run re-run to green.
 - **Project lines:** a project with two repos counts both; an issue with a closing PR shows as linked.
 - **Commands:** `/issue` and `/doc` matching (by repo, by project alias, several matches, none) through `GET /lookup`; in Vitest, `parseCommand` with arguments.
 - **Tools:** `read_issue` wraps text in delimiters and escapes closing tags; `link_repository` sets the link; the bundle is passed inside `ToolSearch`.
@@ -240,7 +244,8 @@ Protect the stories and invariants, not coverage:
 1. **`ToolSearch` with Anthropic in `laravel/ai` 1.4.2:** deferred tools, prompt caching and the existing `Donna::fake()` tests together. If it doesn't hold up, the fallback is code choosing the bundle per message (a project, repo or `#number` named, or a GitHub word), with `withTools`, and the doc is updated.
 2. **Installing a personal App on an org:** confirm on GitHub whether "Only on this account" blocks installing on `ptrnformat`. If an org install is possible without making the App public, keep it private and drop the allow-list's role to a second guard.
 3. **Closing references:** confirm which API gives an issue's linked pull requests (GraphQL `closingIssuesReferences`, or the timeline). REST alone may not have it.
-4. **The size of the backfill:** about 30 repos today. Check how many requests a full backfill takes against the hourly limit.
+4. **The size of the backfill:** about 30 repos today. Check how many requests a full backfill and the weekly pass take against the hourly limit.
+5. **Milestones in Fibermade:** check whether its issues use milestones or due dates at all. If they don't, "what's left before January 25?" needs Josh to start using them, which is worth telling him rather than guessing from titles.
 
 ### Open questions
 
