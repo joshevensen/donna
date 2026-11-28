@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\V1\PersonController;
 use App\Http\Controllers\Api\V1\PresenceController;
 use App\Http\Controllers\Api\V1\ProjectController;
 use App\Http\Controllers\Api\V1\PushSubscriptionController;
+use App\Http\Controllers\Webhooks\GitHubWebhookController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->name('api.v1.')->group(function () {
@@ -75,3 +76,18 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::get('costs', [CostController::class, 'index'])->name('costs.index');
     });
 });
+
+/*
+|--------------------------------------------------------------------------
+| Webhooks
+|--------------------------------------------------------------------------
+|
+| Called by outside services, not by Donna's clients, so they sit outside
+| /api/v1 and outside sign-in. Each checks its sender's signature. There is
+| deliberately no rate limit: GitHub doesn't redeliver a refused delivery on
+| its own, so a 429 during a burst would lose events until the hourly
+| catch-up.
+|
+*/
+
+Route::post('webhooks/github', GitHubWebhookController::class)->name('webhooks.github');

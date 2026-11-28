@@ -1,0 +1,117 @@
+{
+  "action": "synchronize",
+  "number": 51,
+  "pull_request": {
+    "url": "https://api.github.com/repos/joshevensen/fibermade-app/pulls/51",
+    "id": 6600051,
+    "node_id": "PR_kwDO6600051",
+    "html_url": "https://github.com/joshevensen/fibermade-app/pull/51",
+    "number": 51,
+    "state": "open",
+    "locked": false,
+    "title": "Wholesale order form for shops",
+    "user": {
+      "login": "claude[bot]",
+      "id": 209825114,
+      "node_id": "MDQ6VXNlcn209825114",
+      "avatar_url": "https://avatars.githubusercontent.com/u/209825114?v=4",
+      "html_url": "https://github.com/claude[bot]",
+      "type": "Bot",
+      "site_admin": false
+    },
+    "body": "Closes #44",
+    "created_at": "2026-11-27T20:00:00Z",
+    "updated_at": "2026-11-28T18:20:00Z",
+    "closed_at": null,
+    "merged_at": null,
+    "assignees": [],
+    "requested_reviewers": [],
+    "labels": [],
+    "milestone": null,
+    "draft": false,
+    "head": {
+      "label": "joshevensen:claude/wholesale-form",
+      "ref": "claude/wholesale-form",
+      "sha": "bb22cc33dd44ee55ff6677889900aabbccddee11",
+      "user": {
+        "login": "joshevensen",
+        "id": 583231,
+        "node_id": "MDQ6VXNlcn583231",
+        "avatar_url": "https://avatars.githubusercontent.com/u/583231?v=4",
+        "html_url": "https://github.com/joshevensen",
+        "type": "User",
+        "site_admin": false
+      },
+      "repo": {
+        "id": 880001,
+        "name": "fibermade-app",
+        "full_name": "joshevensen/fibermade-app"
+      }
+    },
+    "base": {
+      "label": "joshevensen:main",
+      "ref": "main",
+      "sha": "0000000000000000000000000000000000000001",
+      "user": {
+        "login": "joshevensen",
+        "id": 583231,
+        "node_id": "MDQ6VXNlcn583231",
+        "avatar_url": "https://avatars.githubusercontent.com/u/583231?v=4",
+        "html_url": "https://github.com/joshevensen",
+        "type": "User",
+        "site_admin": false
+      },
+      "repo": {
+        "id": 880001,
+        "name": "fibermade-app",
+        "full_name": "joshevensen/fibermade-app"
+      }
+    },
+    "author_association": "CONTRIBUTOR"
+  },
+  "before": "aa11bb22cc33dd44ee55ff6677889900aabbccdd",
+  "after": "bb22cc33dd44ee55ff6677889900aabbccddee11",
+  "repository": {
+    "id": 880001,
+    "node_id": "R_kgDO880001",
+    "name": "fibermade-app",
+    "full_name": "joshevensen/fibermade-app",
+    "private": true,
+    "owner": {
+      "login": "joshevensen",
+      "id": 583231,
+      "node_id": "MDQ6VXNlcn583231",
+      "avatar_url": "https://avatars.githubusercontent.com/u/583231?v=4",
+      "html_url": "https://github.com/joshevensen",
+      "type": "User",
+      "site_admin": false
+    },
+    "html_url": "https://github.com/joshevensen/fibermade-app",
+    "description": "The Fibermade marketplace app",
+    "fork": false,
+    "url": "https://api.github.com/repos/joshevensen/fibermade-app",
+    "created_at": "2026-03-02T15:20:00Z",
+    "updated_at": "2026-11-27T02:11:09Z",
+    "pushed_at": "2026-11-28T18:05:11Z",
+    "default_branch": "main",
+    "archived": false,
+    "disabled": false,
+    "visibility": "private",
+    "open_issues_count": 0,
+    "language": "PHP",
+    "topics": []
+  },
+  "sender": {
+    "login": "joshevensen",
+    "id": 583231,
+    "node_id": "MDQ6VXNlcn583231",
+    "avatar_url": "https://avatars.githubusercontent.com/u/583231?v=4",
+    "html_url": "https://github.com/joshevensen",
+    "type": "User",
+    "site_admin": false
+  },
+  "installation": {
+    "id": 1001,
+    "node_id": "MDIzOkludGVncmF0aW9uSW5zdGFsbGF0aW9uMTAwMQ=="
+  }
+}

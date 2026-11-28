@@ -1,0 +1,83 @@
+{
+  "url": "https://api.github.com/repos/joshevensen/fibermade-app/issues/42",
+  "repository_url": "https://api.github.com/repos/joshevensen/fibermade-app",
+  "html_url": "https://github.com/joshevensen/fibermade-app/issues/42",
+  "id": 5500042,
+  "node_id": "I_kwDO5500042",
+  "number": 42,
+  "title": "Migrate a Shopify store's products and stock",
+  "user": {
+    "login": "joshevensen",
+    "id": 583231,
+    "node_id": "MDQ6VXNlcn583231",
+    "avatar_url": "https://avatars.githubusercontent.com/u/583231?v=4",
+    "html_url": "https://github.com/joshevensen",
+    "type": "User",
+    "site_admin": false
+  },
+  "labels": [
+    {
+      "id": 31,
+      "node_id": "LA_31",
+      "url": "https://api.github.com/repos/joshevensen/fibermade-app/labels/migration",
+      "name": "migration",
+      "color": "ededed",
+      "default": false,
+      "description": null
+    }
+  ],
+  "state": "open",
+  "locked": false,
+  "assignee": {
+    "login": "joshevensen",
+    "id": 583231,
+    "node_id": "MDQ6VXNlcn583231",
+    "avatar_url": "https://avatars.githubusercontent.com/u/583231?v=4",
+    "html_url": "https://github.com/joshevensen",
+    "type": "User",
+    "site_admin": false
+  },
+  "assignees": [
+    {
+      "login": "joshevensen",
+      "id": 583231,
+      "node_id": "MDQ6VXNlcn583231",
+      "avatar_url": "https://avatars.githubusercontent.com/u/583231?v=4",
+      "html_url": "https://github.com/joshevensen",
+      "type": "User",
+      "site_admin": false
+    }
+  ],
+  "milestone": {
+    "url": "https://api.github.com/repos/joshevensen/fibermade-app/milestones/1",
+    "html_url": "https://github.com/joshevensen/fibermade-app/milestone/1",
+    "id": 7700001,
+    "node_id": "MI_kwDO7700001",
+    "number": 1,
+    "title": "Launch",
+    "description": "Everything a dyer needs on day one.",
+    "creator": {
+      "login": "joshevensen",
+      "id": 583231,
+      "node_id": "MDQ6VXNlcn583231",
+      "avatar_url": "https://avatars.githubusercontent.com/u/583231?v=4",
+      "html_url": "https://github.com/joshevensen",
+      "type": "User",
+      "site_admin": false
+    },
+    "open_issues": 2,
+    "closed_issues": 1,
+    "state": "open",
+    "created_at": "2026-11-01T16:00:00Z",
+    "updated_at": "2026-11-26T16:00:00Z",
+    "due_on": "2027-01-25T08:00:00Z",
+    "closed_at": null
+  },
+  "comments": 2,
+  "created_at": "2026-11-20T15:00:00Z",
+  "updated_at": "2026-11-27T19:30:00Z",
+  "closed_at": null,
+  "author_association": "OWNER",
+  "body": "<!-- orc:issue -->\n\n## Goal\nA dyer moving from Shopify brings their products, colorways and stock with them, so they can open on Fibermade the same day.\n\n## Behavior\nThe dyer uploads a Shopify product export. Each product becomes a Fibermade product, each variant a colorway, and stock carries over.\n\n## Scope\n**In:** CSV import, colorways as variants, stock levels\n**Out:** orders, customers, images hosted on Shopify's CDN\n\n## Acceptance criteria\n- [ ] Import from a Shopify product export (CSV) \u2014 check: `php artisan test --filter=ShopifyImport`\n- [ ] Colorways become variants; stock carries over \u2014 check: `ShopifyImportTest`\n- [ ] A row that can't be read is listed, not skipped \u2014 check: the import summary names the row\n\n## Tier\n**Standard** \u2014 one new job and a form; no data is changed outside the dyer's own shop.\n\n## Decisions\n| # | Where | Decision | Options | Chose | Confidence | Why |\n|---|---|---|---|---|---|---|\n| 1 | `app/Jobs/ImportShopifyProducts.php:40` | Where the import runs | request \\| queue | queue | high | Exports run to thousands of rows (`app/Jobs/SyncStock.php:22` does the same) |\n| 2 | `resources/js/pages/Import.tsx` | Unreadable rows | fail the file \u00b7 list them | list them | low | A dyer would rather fix three rows than re-export; would fail the file if partial imports confuse stock |\n\n## Assumptions\n- Shopify's export format is the 2026 one.\n",
+  "state_reason": null
+}

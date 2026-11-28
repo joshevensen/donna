@@ -1,0 +1,55 @@
+<?php
+
+use App\Integrations\GitHub\Orc;
+
+/**
+ * A build-ready issue body as Orc writes it (hexbyte's templates/issue.md).
+ */
+function orcIssueBody(): string
+{
+    return json_decode(file_get_contents(__DIR__.'/../../../Fixtures/github/issue-42.json'), true)['body'];
+}
+
+// Story: she reads Orc's Decisions table in an issue, and its replies on pull requests.
+it('pulls the Decisions table out of an issue Orc made build-ready', function () {
+    $decisions = Orc::decisions(orcIssueBody());
+
+    expect($decisions)->toHaveCount(2)
+        ->and($decisions[0])->toMatchArray([
+            'where' => '`app/Jobs/ImportShopifyProducts.php:40`',
+            'decision' => 'Where the import runs',
+            // A pipe inside a cell is written \| and is not a column break.
+            'options' => 'request | queue',
+            'chose' => 'queue',
+            'confidence' => 'high',
+        ])
+        ->and($decisions[1]['confidence'])->toBe('low')
+        ->and(Orc::decisionsTable(orcIssueBody()))
+        ->toStartWith('| # | Where | Decision | Options | Chose | Confidence | Why |')
+        ->not->toContain('## Assumptions');
+});
+
+it('finds no decisions where there are none', function (?string $body) {
+    expect(Orc::decisions($body))->toBe([])->and(Orc::decisionsTable($body))->toBeNull();
+})->with([
+    'no body' => null,
+    'an issue a person wrote' => "Searching `DK` and `dk` give different results.\n\n| a | b |\n|---|---|\n| 1 | 2 |",
+    'a Decisions table with no rows yet' => "## Decisions\n| # | Where | Decision | Options | Chose | Confidence | Why |\n|---|---|---|---|---|---|---|\n\n## Assumptions\n- none",
+]);
+
+it('knows what Orc wrote from its marker', function (string $text, ?string $kind, ?string $repliesTo) {
+    expect(Orc::kind($text))->toBe($kind)
+        ->and(Orc::wrote($text))->toBe($kind !== null)
+        ->and(Orc::repliesTo($text))->toBe($repliesTo);
+})->with([
+    'a build-ready issue' => ["<!-- orc:issue -->\n\n## Goal", 'issue', null],
+    'a pull request' => ["<!-- orc:pr -->\nCloses #42", 'pr', null],
+    'a reply to a comment' => ["<!-- orc:reply 9003 -->\nYes: a variant without a SKU gets one.", 'reply', '9003'],
+    'a note' => ["<!-- orc:note -->\nOpened #48.", 'note', null],
+    'a person' => ['Does this handle variants without a SKU?', null, null],
+    'a person quoting the marker further down' => ["Look:\n<!-- orc:reply 1 -->", null, null],
+]);
+
+it('gives Orc\'s words without the marker', function () {
+    expect(Orc::withoutMarker("<!-- orc:reply 9003 -->\nYes."))->toBe('Yes.');
+});

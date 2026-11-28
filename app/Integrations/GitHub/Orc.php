@@ -1,0 +1,141 @@
+<?php
+
+namespace App\Integrations\GitHub;
+
+/**
+ * Everything Donna knows about how Orc (the hexbyte plugin that takes an
+ * issue to a merged pull request) writes on GitHub. It lives in this one
+ * class because Orc may change, and only this should have to follow.
+ *
+ * What it relies on, from Orc's own templates:
+ *
+ * - Everything Orc posts starts with a marker in an HTML comment:
+ *   `<!-- orc:issue -->` on an issue body it has made build-ready,
+ *   `<!-- orc:pr -->` on a pull request it opened, `<!-- orc:reply 123 -->`
+ *   on its answer to comment 123, and `orc:parent`, `orc:idea`, `orc:stop`,
+ *   `orc:summary`, `orc:note` for the rest.
+ * - A build-ready issue keeps its record of choices as a markdown table
+ *   under a `## Decisions` heading:
+ *   `| # | Where | Decision | Options | Chose | Confidence | Why |`.
+ */
+class Orc
+{
+    private const string MARKER = '/^\s*<!--\s*orc:([a-z-]+)(?:\s+([^\s>-][^>]*?))?\s*-->/';
+
+    /**
+     * Whether Orc wrote this text.
+     */
+    public static function wrote(?string $text): bool
+    {
+        return self::kind($text) !== null;
+    }
+
+    /**
+     * What kind of thing Orc wrote: "issue", "pr", "reply", "summary"…, or
+     * null when it wasn't Orc.
+     */
+    public static function kind(?string $text): ?string
+    {
+        return preg_match(self::MARKER, (string) $text, $match) === 1 ? $match[1] : null;
+    }
+
+    /**
+     * The ID of the comment a reply of Orc's answers.
+     */
+    public static function repliesTo(?string $text): ?string
+    {
+        return preg_match(self::MARKER, (string) $text, $match) === 1 && $match[1] === 'reply' && isset($match[2])
+            ? trim($match[2])
+            : null;
+    }
+
+    /**
+     * The text without Orc's marker.
+     */
+    public static function withoutMarker(?string $text): string
+    {
+        return ltrim(preg_replace(self::MARKER, '', (string) $text, 1) ?? '');
+    }
+
+    /**
+     * The Decisions table from an issue body, as markdown, or null when the
+     * issue has none or it has no rows yet.
+     */
+    public static function decisionsTable(?string $body): ?string
+    {
+        $rows = self::tableLines($body);
+
+        // A header and its rule alone is a table nobody has decided anything in.
+        return count($rows) > 2 ? implode("\n", $rows) : null;
+    }
+
+    /**
+     * The decisions as rows keyed by column, for code that wants them one at a time.
+     *
+     * @return list<array<string, string>>
+     */
+    public static function decisions(?string $body): array
+    {
+        $rows = self::tableLines($body);
+
+        if (count($rows) <= 2) {
+            return [];
+        }
+
+        $columns = array_map(fn (string $name): string => strtolower($name), self::cells($rows[0]));
+
+        return array_values(array_map(function (string $row) use ($columns): array {
+            $cells = self::cells($row);
+
+            return array_combine($columns, array_pad(array_slice($cells, 0, count($columns)), count($columns), ''));
+        }, array_slice($rows, 2)));
+    }
+
+    /**
+     * The lines of the table under the "## Decisions" heading.
+     *
+     * @return list<string>
+     */
+    private static function tableLines(?string $body): array
+    {
+        $lines = preg_split('/\R/', (string) $body) ?: [];
+        $rows = [];
+        $inside = false;
+
+        foreach ($lines as $line) {
+            if (preg_match('/^#{1,6}\s+(.*?)\s*#*\s*$/', $line, $heading) === 1) {
+                if ($inside) {
+                    break;
+                }
+
+                $inside = strcasecmp($heading[1], 'Decisions') === 0;
+
+                continue;
+            }
+
+            if (! $inside) {
+                continue;
+            }
+
+            if (str_starts_with(ltrim($line), '|')) {
+                $rows[] = trim($line);
+            } elseif ($rows !== [] && trim($line) !== '') {
+                break;
+            }
+        }
+
+        return $rows;
+    }
+
+    /**
+     * One table row's cells. A literal pipe inside a cell is written `\|`.
+     *
+     * @return list<string>
+     */
+    private static function cells(string $row): array
+    {
+        $cells = preg_split('/(?<!\\\\)\|/', trim(trim($row), '|')) ?: [];
+
+        return array_map(fn (string $cell): string => str_replace('\|', '|', trim($cell)), $cells);
+    }
+}
