@@ -65,7 +65,7 @@ it('gives each project its line across all of its repos, and counts the repos in
     Check::factory()->for($failing)->failed()->create();
     PullRequest::factory()->for($app)->merged()->create();
     Repository::factory()->named('dotfiles')->create();
-    Repository::factory()->named('proposed-for')->create(['project_id' => Project::factory()->proposed()->create()->id]);
+    Repository::factory()->named('proposed-for')->create(['project_id' => Project::factory()->proposed()->create(['name' => 'Sandbox'])->id]);
     Repository::factory()->named('archived')->archived()->create();
 
     getJson('/api/v1/projects')
