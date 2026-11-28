@@ -123,7 +123,7 @@ class Lookup
         $documents = Document::query()
             ->present()
             ->whereIn('repository_id', $repositories->modelKeys())
-            ->orderBy('path')
+            ->byPath()
             ->get()
             ->each(fn (Document $document) => $document->setRelation('repository', $byId[$document->repository_id]))
             ->sortBy(fn (Document $document): string => $document->repository->name.'/'.$document->path)
@@ -155,7 +155,7 @@ class Lookup
         return Document::query()
             ->present()
             ->whereIn('repository_id', $this->repositories->named($repo)->modelKeys())
-            ->orderBy('path')
+            ->byPath()
             ->pluck('path');
     }
 

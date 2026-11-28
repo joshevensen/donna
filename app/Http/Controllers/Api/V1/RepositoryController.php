@@ -69,7 +69,7 @@ class RepositoryController extends Controller
         }
 
         return (new RepositoryResource($repository))->withContents(
-            documents: $repository->documents()->present()->orderBy('path')->get(['id', 'path', 'skipped_reason']),
+            documents: $repository->documents()->present()->byPath()->get(['id', 'path', 'skipped_reason']),
             issues: $repository->issues()->open()->with(['milestone', 'pullRequests.checks'])->orderBy('number')->get(),
             pullRequests: $repository->pullRequests()->open()->with('checks')->orderBy('number')->get(),
             closed: $closed,

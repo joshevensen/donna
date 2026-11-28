@@ -26,7 +26,7 @@ class ListRepositories implements Tool
 
     public function handle(Request $request): string
     {
-        $repositories = Repository::query()->active()->with('project')->orderBy('name')->get();
+        $repositories = Repository::query()->active()->with('project')->byName()->get();
 
         if ($repositories->isEmpty()) {
             return 'No repos are synced from GitHub yet.';

@@ -72,7 +72,7 @@ it('fills repos, milestones, issues, pull requests, comments, checks, links and 
         ->and($failing->comments()->where('kind', CommentKind::Review)->pluck('body')->all())->toBe(['Close. One thing on the minimum.']);
 
     // READMEs, docs and Orc's rules; never vendored files or code. A doc too large to store is listed with the reason.
-    expect($app->documents()->orderBy('path')->pluck('skipped_reason', 'path')->all())->toBe([
+    expect($app->documents()->byPath()->pluck('skipped_reason', 'path')->all())->toBe([
         '.orc/decisions/resolved.md' => null,
         'README.md' => null,
         'docs/brand-book.md' => 'too_large',

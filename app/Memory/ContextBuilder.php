@@ -234,7 +234,7 @@ class ContextBuilder
             ->active()
             ->whereNull('project_id')
             ->where('pushed_at', '>=', now()->subDays(config('donna.github.unlinked_repo_days')))
-            ->orderBy('name')
+            ->byName()
             ->get();
     }
 

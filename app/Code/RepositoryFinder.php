@@ -27,7 +27,7 @@ class RepositoryFinder
             return new Collection;
         }
 
-        $repositories = Repository::query()->active()->with('project')->orderBy('name')->get();
+        $repositories = Repository::query()->active()->with('project')->byName()->get();
 
         $own = $repositories->filter(fn (Repository $repository): bool => NameMatcher::same($name, $repository->name)
             || NameMatcher::same($name, $repository->fullName()));

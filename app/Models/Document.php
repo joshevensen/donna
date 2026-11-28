@@ -50,6 +50,18 @@ class Document extends Model
     }
 
     /**
+     * By path, in the order git lists a tree: byte order, the same on every
+     * server whatever the database's own collation.
+     *
+     * @param  Builder<Document>  $query
+     */
+    #[Scope]
+    protected function byPath(Builder $query): void
+    {
+        $query->orderByRaw('documents.path collate "C"');
+    }
+
+    /**
      * The file's name without its folder or extension: "vision" for docs/vision.md.
      */
     public function name(): string

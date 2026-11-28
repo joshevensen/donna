@@ -48,7 +48,7 @@ class ProjectLines
         return Repository::query()
             ->active()
             ->with('project')
-            ->orderBy('name')
+            ->byName()
             ->get()
             ->reject(fn (Repository $repository): bool => $repository->isInProject())
             ->values();
@@ -60,7 +60,7 @@ class ProjectLines
      */
     private function lines(Collection $projects): Collection
     {
-        $repositories = Repository::query()->active()->whereIn('project_id', $projects->modelKeys())->orderBy('name')->get();
+        $repositories = Repository::query()->active()->whereIn('project_id', $projects->modelKeys())->byName()->get();
 
         $issues = Issue::query()
             ->open()

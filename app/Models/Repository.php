@@ -94,6 +94,18 @@ class Repository extends Model
         $query->whereNull('repositories.archived_at')->whereNull('repositories.removed_at');
     }
 
+    /**
+     * By name, in the same order on every server: byte order, whatever the
+     * database's own collation makes of hyphens and capitals.
+     *
+     * @param  Builder<Repository>  $query
+     */
+    #[Scope]
+    protected function byName(Builder $query): void
+    {
+        $query->orderByRaw('repositories.name collate "C"')->orderBy('repositories.id');
+    }
+
     public function isActive(): bool
     {
         return $this->archived_at === null && $this->removed_at === null;
