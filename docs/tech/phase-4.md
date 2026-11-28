@@ -2,7 +2,7 @@
 
 Donna can see Josh's code projects. His GitHub repos are synced into her database, so she can discuss any project with him, and he can read an issue or a project doc in the chat without spending tokens. This is Donna's first integration with an outside service, so it also sets the pattern every later one follows: a credential, a sync into Donna's own tables, and a bundle of tools that loads only when it's needed. Nothing is written to GitHub, so trust doesn't have to exist yet. Scope is in [`phases.md`](../phases.md); concepts in [`domain.md`](../domain.md); look and feel in [`design.md`](../design.md); the viewer this reuses is [`phase-3.md`](phase-3.md).
 
-**Status:** draft, written 2026-11-28 from an interview with Josh; awaiting his approval.
+**Status:** approved by Josh on 2026-11-28, with the mockup; not built yet.
 
 **Mockup:** seven phone screens on one canvas, [open the artifact](https://claude.ai/artifact/2NfHnD2wCQiRTtot8vbAaK) (private to Josh). The source is kept in [`phase-4/mockup/`](phase-4/mockup/) so the design survives if the link doesn't. They are static drawings of: `/projects` with a line per project, `/repos` grouped by project, `/doc` with two matches and the command list with arguments, a repo's Issues tab grouped by milestone, an issue with its linked PR, a pull request with its CI, and a repo doc. Where the mockup and this doc disagree, the doc wins.
 
@@ -165,7 +165,7 @@ The mockup draws each of these on the phone; from 768px the viewer is the right-
 
 - **`/projects`** keeps its place in the command list and gains each project's line: open issues (how many, how many with a PR), open PRs and a CI mark per PR (passing, failing, running). Tapping a project opens its repos.
 - **`/repos`** is a new command: repos grouped by project, unlinked repos last under "Not in a project".
-- **A repo** opens in the Phase 3 viewer, read-only, with three tabs: Docs (by path), Issues (open first), Pull requests (open first).
+- **A repo** opens in the Phase 3 viewer, read-only, with three tabs: Docs (by path), Issues (open first, grouped by milestone, soonest due date first, with "No milestone" last; each issue shows its labels and its linked PR with that PR's CI), Pull requests (open first).
 - **An issue or pull request** shows its title, state, labels, body (markdown, rendered) and comments in order, with the linked PR or issue and CI at the top, and "Open on GitHub". Orc's own comments (marked `<!-- orc:`) are shown in a quieter style.
 - **A doc** is rendered markdown, with its path and "Open on GitHub".
 - **`/issue {repo} {number}` and `/doc {repo} {path or name}`** take arguments, which commands didn't before. `parseCommand` grows to parse them in the app; they never reach the model. `{repo}` matches a repo's name, then a project's name or alias when the project has one repo; `{path or name}` matches a doc's path, then its file name without `.md`. More than one match shows a short list to choose from; none says so. The command list shows them with their arguments as hints.
