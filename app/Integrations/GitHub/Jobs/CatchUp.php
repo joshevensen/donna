@@ -28,9 +28,7 @@ class CatchUp implements ShouldQueue
         $installations = new Installations($integration);
 
         // An installation whose own webhook never arrived is found here.
-        foreach ($github->installations() as $installation) {
-            $installations->record((int) $installation['id'], $installation['account']['login']);
-        }
+        $installations->reconcile($github->installations());
 
         foreach (array_keys($installations->allowed()) as $installationId) {
             SyncInstallation::dispatch($installationId);

@@ -135,9 +135,7 @@ class DonnaGitHub extends Command
 
         $installations = new Installations($integration);
 
-        foreach ($github->installations() as $installation) {
-            $installations->record((int) $installation['id'], $installation['account']['login']);
-        }
+        $installations->reconcile($github->installations());
 
         $allowed = $installations->allowed();
 

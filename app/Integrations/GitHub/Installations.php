@@ -35,7 +35,27 @@ class Installations
     }
 
     /**
-     * The App was uninstalled from the account.
+     * Bring the list in line with what GitHub says the App is installed on.
+     * A suspended installation can't be read, so it counts as gone until it
+     * is unsuspended.
+     *
+     * @param  iterable<array<string, mixed>>  $installations  As `GET /app/installations` lists them.
+     */
+    public function reconcile(iterable $installations): void
+    {
+        foreach ($installations as $installation) {
+            if (($installation['suspended_at'] ?? null) !== null) {
+                $this->remove((int) $installation['id']);
+
+                continue;
+            }
+
+            $this->record((int) $installation['id'], $installation['account']['login']);
+        }
+    }
+
+    /**
+     * The App was uninstalled from the account, or suspended on it.
      */
     public function remove(int $id): void
     {
