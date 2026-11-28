@@ -38,6 +38,26 @@ After Phase 3 is deployed and [storage.md](storage.md)'s check has printed `ok`:
 - `/files` lists kept files, then recent ones, without her.
 - Ask "what did you cost me today?" after keeping a long file: the number includes embedding it.
 
+## GitHub
+
+After Phase 4 is deployed and [github-app.md](github-app.md) has been followed. None of these has been run against real GitHub yet: the build could only test against copies of GitHub's payloads.
+
+- **The first sync finished.** `php8.4 artisan donna:github --status` on the server shows `connected`, both accounts `allowed`, no repos "not read yet", and nothing "waiting to be embedded".
+- **`/repos` lists your repos**, and an archived repo isn't among them. A fork isn't either.
+- **Put a repo in a project.** Tell her "fibermade-app and fibermade-website are part of Fibermade". `/repos` then groups them under Fibermade, and `/projects` shows Fibermade's line: its open issues, how many have a pull request, and a mark per open pull request for its CI. Check the counts against GitHub.
+- **A test push shows up within a minute.** Edit a line of a README or a doc on a repo's default branch on GitHub and commit it. Within a minute or two, `/doc {repo} readme` shows the new text.
+  - If it takes up to an hour, webhooks aren't arriving and only the hourly catch-up is: see the table at the end of [github-app.md](github-app.md).
+- **An issue, as written.** `/issue {repo} {number}` for an issue Orc built: its body with the Decisions table drawn as a table, its comments in order with Orc's in the quieter style, and the linked pull request with its CI at the top. Compare it with the same issue on GitHub. **GitHub**, at the top right, opens it there.
+- **A pull request's CI.** Open a pull request with a failed check from the repo's Pull requests tab. The CI section names each check. Push a fix: once the new run finishes, it turns to passing without you doing anything, and the old failure is gone.
+- **Close an issue on GitHub.** Within a minute or two it has left the repo's Issues tab and the project's count.
+- **Delete a comment on GitHub.** Open that issue again: the comment is gone.
+- **Ask her.** "What's the state of my projects?", then "what's left on #42?" for a real issue, then "what did we decide about storage in the vision?". Each answer should match GitHub, and **sources** on a reply lists the repo text she was given; tapping one opens it.
+- **Ask her how Orc does something** ("what does Orc do when CI fails?"). She should read it from the hexbyte repo's docs, not guess.
+- **A repo with no project.** If one has been pushed to in the last 90 days, she should propose a project for it when it fits the conversation, once.
+- **Milestones.** "What's left before {a milestone's due date}?" only has an answer if the issues are in a milestone with that due date. Fibermade's issues may not use milestones yet *(unverified)*; if they don't, she will say there is nothing, which is true.
+- **It costs nothing to look.** `/issue`, `/doc`, `/repos` and `/projects` don't move the spend line under the input. Asking her does.
+- **Is it syncing?** Ask her "is GitHub syncing?". She only brings it up herself when it is failing.
+
 ## On the iPhone
 
 These can only be checked on the phone itself:
@@ -46,6 +66,9 @@ These can only be checked on the phone itself:
 - **The viewer.** It covers the whole screen, the chat behind it can't be scrolled or tapped, and a long file scrolls inside it.
 - **Edit mode.** Tapping the text raises the keyboard, the text area shrinks to sit above it, **Cancel** and **Save** stay visible, and the page doesn't zoom.
 - **A PDF's "Open original"**, in Safari and in the installed app. In the installed app, check it opens without asking you to sign in and that there is a way back.
+- **A repo, an issue, a pull request and a doc in the viewer.** `/repos`, tap a repo, tap an issue, tap its pull request. Each covers the whole screen; the back arrow at the top left goes back one step and the cross closes it. The three tabs are easy to hit. A wide table in an issue (Orc's Decisions) scrolls sideways inside itself without moving the page.
+- **`/issue` and `/doc` from the command list.** Tap `/`, tap `/issue`: it goes into the field followed by a space and the keyboard stays up for the repo and number. When it opens the viewer, the keyboard drops.
+- **"GitHub"** at the top right of the viewer opens the issue or doc on GitHub, in Safari or the GitHub app, and there is a way back to Donna from the installed app.
 
 - **The keyboard, in the installed app and in a Safari tab.** Tap the input: it opens three lines tall and sits directly above the keyboard, with the newest message still visible above it. Type until it grows to six lines, then scrolls. Send: the keyboard stays up. Tap the thread or swipe the keyboard away: the input drops back to the bottom as a slim bar, with no gap under it and nothing cut off. The page behind never scrolls or bounces.
 - **The top of the screen** in the installed app: messages scroll up to the status bar and stop under it; the clock stays readable.

@@ -23,7 +23,7 @@ Donna is a personal tool, not a product. One user, self-hosted, built for exactl
 - **AI where necessary, not by default** — use code and algorithms when AI adds no value
 - **Concise by default** — never pad, never repeat, expand only when the task requires it
 - **Honest over confident** — search before guessing, admit when unknown rather than hallucinate
-- **Standards over inventions** — Agent Skills for skills, plain APIs for integrations; borrow from the ecosystem instead of rebuilding it
+- **Standards over inventions** — plain APIs for integrations, Agent Skills for the skills she learns; borrow from the ecosystem instead of rebuilding it
 - **Josh owns the data** — self-hosted, nothing stored by third parties; the most private data (texts) is processed at home and never leaves raw
 - **Build what models won't bring** — models get smarter on their own; Donna invests in the data, senses, trust, and surfaces no model ships with (see Building for Future Models)
 
@@ -58,7 +58,7 @@ Five types of memory work together to build context for every message:
 - **Personal Memory** — accumulated facts, patterns, and understanding about Josh. Preferences, businesses, goals, decisions, and how he thinks. Grows and improves over time.
 - **Social Memory** — everyone in Josh's orbit — family, colleagues, customers, vendors, collaborators. Donna builds context on each person from conversations — who they are, Josh's history with them, where things stand. When a name comes up, Donna already knows who they are.
 - **Archive Memory** — Josh's files indexed as vectors. When a topic comes up, Donna retrieves relevant files automatically and reasons over them. Past work becomes living context, not dead documents.
-- **Skill Memory** — procedural memory: how to do things. See Skills.
+- **Skill Memory** — procedural memory: how to do things. Later; see Skills.
 
 When Donna responds to any message, the context she works with is:
 - The current message and the current date
@@ -66,7 +66,7 @@ When Donna responds to any message, the context she works with is:
 - Related facts about Josh (Personal Memory)
 - Related people and their context (Social Memory)
 - Related files (Archive Memory)
-- Relevant skills (Skill Memory)
+- Relevant skills (Skill Memory), once she has them
 
 The conversation history alone is never the context. The full memory is.
 
@@ -297,15 +297,16 @@ This is not a general-purpose agent harness. Orchestration exists to serve one p
 
 ### Code Work
 
-Donna doesn't write code herself — she runs Claude Code, which does, using the Orc plugin (hexbyte-plugins) for issue-to-PR work. Rebuilding a coding agent in Laravel would mean spending a year recreating something Anthropic ships and improves constantly. Same principle as Orc itself: orchestrate existing coding agents, don't replace them.
+Donna doesn't write code herself — she runs Claude Code, which does, using the Orc plugin (in the `hexbyte` repo) for issue-to-merged-code work. Rebuilding a coding agent in Laravel would mean spending a year recreating something Anthropic ships and improves constantly. Same principle as Orc itself: orchestrate existing coding agents, don't replace them.
 
-- **Josh triggers, Donna tends** — Donna tracks which issues are specced and ready, preps context, and nudges: "#42 is specced — start the build." Josh runs interactive Orc steps (plan, build, walkthru) in Claude Code himself, on his Max subscription.
-- **Unattended runs** — when Josh is away, Donna can run Claude Code headless on a droplet with Orc installed. Orc's gates become Donna questions; the run resumes on Josh's answer.
-- **Donna watches GitHub** — PR status, CI, review comments, and Orc's decision records come back through the GitHub integration and are reported in her voice.
-- **Merge stays human** — matches Orc's own rule: Donna never merges, she asks.
+- **What Orc is today** — three skills. `ship` takes an idea, or an issue, to merged code in one session: a short interview, build-ready issues, mockups Josh approves, then it builds, checks and squash-merges on its own once CI is green, stopping only when the scope grew or it can't make progress. `idea` files an idea as an issue for later. `discuss` talks something through and changes nothing. It never deploys. Orc may change; Phase 6 decides how Donna uses it.
+- **Josh triggers, Donna tends** — Donna tracks which issues are ready and where each one stands, preps context, and nudges: "#42 is ready to ship." Josh runs Orc in Claude Code himself, on his Max subscription.
+- **Unattended runs** — when Josh is away, Donna can run Claude Code headless on a droplet with Orc installed. Where Orc would stop and ask (the interview, a mockup to approve, a scope that grew), that becomes a Donna question; the run resumes on Josh's answer.
+- **Donna watches GitHub** — PR status, CI, review comments, and Orc's decision records come back through the GitHub integration and are reported in her voice. She knows how Orc works because its own instructions are among the docs she syncs.
+- **Donna never merges** — Orc merges its own pull requests, by its own rules, inside a session Josh started. Donna herself never merges anything: when a merge is hers to bring about, she asks.
 - **No workarounds** — automated runs use only the headless channels Anthropic permits (the subscription's Agent SDK credit, or an API key). Donna never drives the interactive Claude Code interface to make automated use look interactive.
 
-**End goal:** Josh stops using Claude directly and works only through Donna — including the interactive Orc steps. The open problem is token economics: interactive Claude Code draws from the Max subscription pool, while anything Donna drives draws from the headless credit or the API. Revisit with real usage data, and as Anthropic's terms evolve.
+**End goal:** Josh stops using Claude directly and works only through Donna — including the parts of an Orc run that need him. The open problem is token economics: interactive Claude Code draws from the Max subscription pool, while anything Donna drives draws from the headless credit or the API. Revisit with real usage data, and as Anthropic's terms evolve.
 
 ---
 
@@ -346,17 +347,19 @@ If keeping everything at home ever outweighs uptime, the node can host the whole
 
 ---
 
-## Skills
+## Integrations and Skills
 
-Skills are everything Donna can do — the procedures she's learned and the outside services she can reach. Memory is what Donna knows; skills are what Donna knows how to do.
+What Donna can do comes in two kinds. **Integrations** are the outside services she can reach: built in code, a bundle of tools each. **Skills** are the procedures she learns and writes down herself. Memory is what Donna knows; these are what Donna knows how to do.
 
-### Format
+Integrations come first, because they are what gives her senses. Skills she writes herself come later (see [`phases.md`](phases.md)): GitHub, the first integration, showed that reaching a service needs tools and a sync, not a `SKILL.md`.
 
-Skills follow the open **Agent Skills** standard (agentskills.io) — a folder containing a `SKILL.md` (YAML frontmatter with name and description, then instructions) plus optional scripts and reference files. Only names and descriptions load up front; the full skill loads when relevant, so hundreds of skills cost almost nothing until used.
+### Skill format (later)
+
+When skills arrive they follow the open **Agent Skills** standard (agentskills.io) — a folder containing a `SKILL.md` (YAML frontmatter with name and description, then instructions) plus optional scripts and reference files. Only names and descriptions load up front; the full skill loads when relevant, so hundreds of skills cost almost nothing until used.
 
 Following the standard means skills are portable: skills written for Claude Code, Hermes Agent, and the wider ecosystem can be imported into Donna, and Donna's skills work elsewhere. Josh's existing Claude skills come with him.
 
-### Learning on the Job
+### Learning on the Job (later)
 
 - **Skill creation** — after Donna completes a complex or novel task, she writes down how she did it as a new skill
 - **Skill refinement** — when a skill is used and something goes wrong or Josh corrects the result, Donna updates the skill
@@ -365,9 +368,11 @@ Following the standard means skills are portable: skills written for Claude Code
 - **Earned trust** — a newly learned skill starts under confirm-first autonomy, the same as any new kind of action, and earns independence through successful use
 - **Curation** — skills that are never used or keep failing are flagged for retirement, so bad habits don't entrench
 
-### Integration Skills
+### Integrations
 
-Donna reaches into Josh's world — Gmail, Google Calendar, GitHub, Stripe, Shopify, Notion, whatever comes next — through integration skills: a `SKILL.md` describing what's possible, plus Laravel tool classes that call the service's API directly. An integration is just a skill that happens to talk to an outside service. No MCP servers by default — Josh knows exactly what each integration does, what it costs, and how it fails.
+Donna reaches into Josh's world — GitHub first, then Gmail, Google Calendar, Stripe, Shopify, Notion, whatever comes next — through integrations. Each is the same four things: a **credential**, encrypted on Josh's server; a **sync** that copies what matters into Donna's own tables, by webhooks where the service has them, with no model involved; a **bundle of tools**, Laravel classes that read those tables (and, once trust exists, act through the service's API); and a short note in her instructions saying the tools exist. An integration is not an Agent Skill and has no `SKILL.md`. No MCP servers by default — Josh knows exactly what each integration does, what it costs, and how it fails.
+
+Because the data is synced, reading it is instant and free: Donna answers from her own database, the web app shows an issue or a doc without a model call, and synced text is searched like any other memory.
 
 Apple-side integrations (Messages, Reminders, Shortcuts) are the same idea, executed on the Home Node instead of the cloud.
 
@@ -375,7 +380,7 @@ Not every service has a door. TCGplayer stopped granting new API keys, so Mythic
 
 **Why APIs, not MCP**
 
-- **Less token bloat** — MCP loads every tool definition into context up front. Integration skills load only when relevant: a one-line description until Donna needs the service, the full skill only when she uses it.
+- **Less token bloat** — MCP loads every tool definition into context up front. A bundle's tools are deferred: the model is told they can be searched for, and a tool's definition loads only when it looks for it. A message that has nothing to do with GitHub pays nothing for the GitHub tools.
 - **Control** — retries, rate limits, pagination, error handling, and auth are written in Laravel, with predictable behavior. No third-party server in the middle.
 - **Code before LLM** — integrations return exactly the data Donna needs, already filtered and shaped. Deterministic work (fetching, filtering, syncing, totaling) runs as code and never touches the model; tokens are spent only when judgment is needed.
 - **Programmatic tool calling** — multi-step API work (fetch → filter → act) runs as one code step instead of a chain of tool calls.
@@ -387,14 +392,14 @@ Not every service has a door. TCGplayer stopped granting new API keys, so Mythic
 - **Built on demand** — when Josh needs a new service, Donna proposes the integration and Claude Code builds it (see Code Work)
 - **Autonomy applies** — what Donna may do with write access without asking is governed by Graduated Autonomy; read-only is the default for financial data
 - **Credentials stay home** — API keys and OAuth tokens live encrypted on the self-hosted Laravel server; credentials never leave Josh's infrastructure, and access can be revoked anytime
-- **Presence runs on integrations** — calendar and email awareness are integration skills like any other
+- **Presence runs on integrations** — calendar and email awareness are integrations like any other
 - **MCP as an escape hatch** — for a rare service with a good remote MCP server and a painful API, Donna can use Laravel's MCP client. The exception, never the foundation.
 
-### Starter Skills
+### Starter Skills (later)
 
-Donna starts with a handful of seed skills and grows the rest from use:
+When skills arrive, Donna starts with a handful of seed skills and grows the rest from use:
 
-- **Correspondence** — emails, messages, and follow-ups drafted in Josh's voice with full context of who they're for; sent via integration skills under Graduated Autonomy
+- **Correspondence** — emails, messages, and follow-ups drafted in Josh's voice with full context of who they're for; sent via integrations under Graduated Autonomy
 - **Research** — deep research and synthesis into cited, actionable conclusions; checks Archive Memory before going external
 - **Briefing** — "here's everything worth knowing before your call with X," drawn from Social Memory, Archive, and the web
 - **Travel** — planning and logistics around Josh's calendar and preferences
@@ -459,7 +464,7 @@ Text is the primary interface. Josh types better than he talks and is usually ar
 
 Push notifications are required for Presence — Donna coming to Josh is the whole point. The web app can receive Web Push once it's installed to the iPhone's Home Screen (iOS 16.4+), which is enough for the first nudges and finished jobs; APNs with the native app adds actionable buttons and the reliability Presence needs.
 
-- Reminders, nudges, accountability check-ins, finished background jobs, and Orc gate questions deliver as push notifications
+- Reminders, nudges, accountability check-ins, finished background jobs, and the questions an Orc run stops on deliver as push notifications
 - Notifications are actionable — approve, dismiss, snooze, or open Donna directly
 - Notification content is concise — Donna doesn't pad notifications any more than she pads responses
 - Timing follows Presence rules — held while driving or in focused work, delivered at transitions
@@ -474,7 +479,7 @@ Donna is paid for out of Josh's pocket, so cost discipline is a feature, not an 
 - **Model routing** — Haiku for simple tasks and workers doing retrieval, formatting, and simple tool calls; Sonnet for conversation and orchestration; Opus sparingly, only when deep reasoning is genuinely needed. Orc builds on small, low-risk issues run on Sonnet.
 - **On-device triage is free** — high-volume classification on the Home Node runs on Apple's on-device model at no per-call cost
 - **Batch API** — passive memory extraction and other non-urgent background work run through Anthropic's batch API
-- **Prompt caching** — stable context (personality, profile, tool and skill definitions) is cached; tool definitions are most of an agent's input tokens
+- **Prompt caching** — stable context (personality, profile, tool definitions) is cached; tool definitions are most of an agent's input tokens, which is why an integration's tools are only loaded when asked for
 - **Lean context** — only relevant memory chunks and skills are retrieved per message; the last stretch of conversation goes in as written, and anything older comes in only if it's relevant
 - **Code before LLM** — deterministic steps run as code, never as model calls
 - **Cost tracking** — every LLM call records one row in the `costs` table: model, tokens in, tokens out, cost in USD, which capability or job triggered it. Every orchestrated job tracks its total across all workers.
@@ -510,7 +515,7 @@ No future model arrives with these. They are the durable assets, and they compou
 
 ### Design rules
 
-- **Provider-agnostic core** — one internal interface for "think," "speak," and "listen." Anthropic stays the default brain, but swapping or mixing providers never touches memory, skills, or integrations. The Laravel AI SDK already abstracts providers.
+- **Provider-agnostic core** — one internal interface for "think," "speak," and "listen." Anthropic stays the default brain, but swapping or mixing providers never touches memory, skills, or integrations (deferring an integration's tools uses the provider's tool search where it has one, and sends them plainly where it doesn't). The Laravel AI SDK already abstracts providers.
 - **Prefer context over code for judgment** — as models improve, give them more memory, tools, and latitude rather than hand-writing decision logic. Keep code for deterministic work.
 - **Ratchet autonomy with capability** — when a new model generation lands, rerun the eval set and loosen confirm-first defaults where it has earned it.
 - **Revisit this section every model generation** — move items from "own" to "absorb" as the platforms catch up.
