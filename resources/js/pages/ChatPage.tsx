@@ -1,29 +1,42 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { api } from '../api/client';
-import type { Me, Source } from '../api/types';
+import { api, ApiError } from '../api/client';
+import type { Me, ProjectSummary, Source } from '../api/types';
 import { Composer } from '../components/Composer';
+import { DocViewer } from '../components/DocViewer';
 import { FileViewer } from '../components/FileViewer';
 import { AlertIcon, OfflineIcon } from '../components/icons';
+import { RepoViewer } from '../components/RepoViewer';
 import { SettingsSheet } from '../components/SettingsSheet';
 import { SourcesSheet } from '../components/SourcesSheet';
 import { Thread, type ThreadHandle } from '../components/Thread';
+import { WorkViewer } from '../components/WorkViewer';
 import { useAppActions } from '../hooks/useAppActions';
 import { useKeyboardViewport } from '../hooks/useKeyboardViewport';
 import { useMessages } from '../hooks/useMessages';
 import type { AttachedFile } from '../lib/attachments';
-import { ANSWER_FAILED, formatCosts, formatPeople, formatProjects } from '../lib/answers';
-import { type CommandName, parseCommand } from '../lib/commands';
+import { ANSWER_FAILED, formatCosts, formatPeople } from '../lib/answers';
+import { COMMANDS, type ParsedCommand, parseCommand } from '../lib/commands';
 import { buildRows } from '../lib/timeline';
+import { type ViewEntry, type ViewTarget, viewKey } from '../lib/viewing';
 
 /** Wide enough for the file to sit beside the chat instead of over it. The same line the stylesheet draws. */
 const WIDE = '(min-width: 768px)';
 
 /** The commands that answer in words, each from one read-only endpoint, formatted here. */
-const ANSWERS: Record<Exclude<CommandName, 'settings' | 'files'>, () => Promise<string>> = {
+const ANSWERS = {
     cost: () => api.costs().then(formatCosts),
     people: () => api.people().then(formatPeople),
-    projects: () => api.projects().then(formatProjects),
-};
+} satisfies Partial<Record<ParsedCommand['name'], () => Promise<string>>>;
+
+/** What `/issue` and `/doc` say when what was typed after them doesn't fit. */
+/** What to say when the server refused a command's arguments: its first reason, or how the command is used. */
+function refusal(error: ApiError, fallback: string): string {
+    return Object.values(error.errors)[0]?.[0] ?? fallback;
+}
+
+function usage(name: ParsedCommand['name']): string {
+    return COMMANDS.find((command) => command.name === name)?.usage ?? ANSWER_FAILED;
+}
 
 function useWide(): boolean {
     const [wide, setWide] = useState(() => window.matchMedia(WIDE).matches);
@@ -42,7 +55,8 @@ function useWide(): boolean {
 
 /**
  * The whole app: one conversation and an input, and beside them (or over
- * them, on a phone) whichever file is open. No header, no menu.
+ * them, on a phone) whatever is open in the viewer: a file, or a repo and
+ * the issue, pull request or doc opened from it. No header, no menu.
  */
 export function ChatPage({ me }: { me: Me }) {
     const shell = useRef<HTMLDivElement>(null);
@@ -51,10 +65,11 @@ export function ChatPage({ me }: { me: Me }) {
     const { run, subscribed } = useAppActions();
     const [sheet, setSheet] = useState<Source[] | null>(null);
     const [settings, setSettings] = useState(false);
-    const [openFile, setOpenFile] = useState<number | null>(null);
+    // What the viewer holds. The last entry is the one on show; the ones under it wait for Back.
+    const [viewing, setViewing] = useState<ViewEntry[]>([]);
     const wide = useWide();
 
-    // What was pressed to open the file, so closing it puts the keyboard's place back there.
+    // What was pressed to open the viewer, so closing it puts the keyboard's place back there.
     const opener = useRef<HTMLElement | null>(null);
 
     // The shell is what rides above the keyboard: the chat's input, and the file's editor too.
@@ -67,13 +82,122 @@ export function ChatPage({ me }: { me: Me }) {
         [items, me.timezone, typing, fileStates],
     );
 
+    /** Open something from the chat: it replaces whatever the viewer held. */
+    const openViewer = useCallback((target: ViewTarget) => {
+        const pressed = document.activeElement;
+
+        // Only a button goes back into focus afterwards: focusing the message field would raise the keyboard.
+        opener.current = pressed instanceof HTMLButtonElement ? pressed : null;
+
+        setSheet(null);
+        setViewing([{ target, from: null }]);
+    }, []);
+
+    const openFile = useCallback((id: number) => openViewer({ kind: 'file', id }), [openViewer]);
+
+    /** Open something from inside the viewer, over what is there. `from` names what Back returns to. */
+    const openOver = useCallback((target: ViewTarget, from: string) => setViewing((stack) => [...stack, { target, from }]), []);
+
+    const goBack = useCallback(() => setViewing((stack) => stack.slice(0, -1)), []);
+
+    const closeViewer = useCallback(() => {
+        setViewing([]);
+
+        if (opener.current?.isConnected) {
+            opener.current.focus({ preventScroll: true });
+        }
+
+        opener.current = null;
+    }, []);
+
+    /** Answer a command on this device. The command and its answer are notes: gone on reload, never sent. */
+    const answer = useCallback(
+        (command: ParsedCommand) => {
+            const failed = () => addNote(ANSWER_FAILED);
+
+            switch (command.name) {
+                case 'settings':
+                    return;
+
+                case 'cost':
+                case 'people':
+                    ANSWERS[command.name]()
+                        .then((text) => addNote(text))
+                        .catch(failed);
+
+                    return;
+
+                case 'files':
+                    api.files()
+                        .then((list) => (list.length > 0 ? addNote('', 'donna', list) : addNote('No files yet.')))
+                        .catch(failed);
+
+                    return;
+
+                case 'projects':
+                    api.projects()
+                        .then((list) =>
+                            list.projects.length > 0
+                                ? addNote('', 'donna', undefined, { kind: 'projects', projects: list.projects, unlinked: list.unlinked_repositories })
+                                : addNote('No projects yet.'),
+                        )
+                        .catch(failed);
+
+                    return;
+
+                case 'repos':
+                    api.repositories()
+                        .then((repos) => (repos.length > 0 ? addNote('', 'donna', undefined, { kind: 'repos', repos }) : addNote('No repos yet. Connect GitHub first.')))
+                        .catch(failed);
+
+                    return;
+
+                case 'issue':
+                case 'doc': {
+                    const [repo, rest] = command.args;
+
+                    // Missing or malformed: say how it is used. Nothing is looked up.
+                    if (repo === undefined || rest === undefined) {
+                        addNote(usage(command.name));
+
+                        return;
+                    }
+
+                    api.lookup(command.name === 'issue' ? { command: 'issue', repo, number: Number(rest) } : { command: 'doc', repo, q: rest })
+                        .then((found) => {
+                            const [only, ...others] = found.matches;
+
+                            if (only === undefined) {
+                                addNote(found.message ?? "I couldn't find that.");
+
+                                return;
+                            }
+
+                            // One match opens at once, and leaves its card behind so it can be opened again.
+                            if (others.length === 0) {
+                                openViewer({ kind: only.type, id: only.id });
+                            }
+
+                            addNote(others.length === 0 ? '' : (found.message ?? 'More than one matches. Which one?'), 'donna', undefined, {
+                                kind: 'matches',
+                                matches: found.matches,
+                            });
+                        })
+                        // The server refused what was typed (a 422): say what it said, or how the command is used.
+                        .catch((error) => (error instanceof ApiError && error.status === 422 ? addNote(refusal(error, usage(command.name))) : failed()));
+                }
+            }
+        },
+        [addNote, openViewer],
+    );
+
     const onSend = useCallback(
         (text: string, files: AttachedFile[] = []) => {
             // A message with files is always for Donna, whatever its text starts with.
             const command = files.length > 0 ? null : parseCommand(text);
 
             // Slash commands are answered here. They never reach Donna and cost nothing.
-            if (command === 'settings') {
+            if (command?.name === 'settings') {
                 setSettings(true);
 
                 return;
@@ -87,51 +211,50 @@ export function ChatPage({ me }: { me: Me }) {
                 return;
             }
 
-            // The command and its answer are notes on this device only: gone on reload, never sent.
             addNote(text, 'josh');
+            answer(command);
+        },
+        [addNote, answer, send],
+    );
 
-            if (command === 'files') {
-                api.files()
-                    .then((list) => (list.length > 0 ? addNote('', 'donna', list) : addNote('No files yet.')))
-                    .catch(() => addNote(ANSWER_FAILED));
+    /** A command named in an answer was tapped: run it as if he had typed it. */
+    const runCommand = useCallback((text: string) => onSend(text), [onSend]);
+
+    /** A project in the answer to /projects was tapped: its one repo opens; several are listed to choose from. */
+    const openProject = useCallback(
+        (project: ProjectSummary) => {
+            const [only, ...others] = project.repositories;
+
+            if (only === undefined) {
+                return;
+            }
+
+            if (others.length === 0) {
+                openViewer({ kind: 'repo', id: only.id });
 
                 return;
             }
 
-            ANSWERS[command]()
-                .then((answer) => addNote(answer))
+            thread.current?.scrollToBottom();
+
+            const ids = new Set(project.repositories.map((repo) => repo.id));
+
+            api.repositories()
+                .then((repos) => addNote('', 'donna', undefined, { kind: 'repos', repos: repos.filter((repo) => ids.has(repo.id)) }))
                 .catch(() => addNote(ANSWER_FAILED));
         },
-        [addNote, send],
+        [addNote, openViewer],
     );
 
     const closeSheet = useCallback(() => setSheet(null), []);
     const closeSettings = useCallback(() => setSettings(false), []);
 
-    const openViewer = useCallback((id: number) => {
-        const pressed = document.activeElement;
-
-        // Only a button goes back into focus afterwards: focusing the message field would raise the keyboard.
-        opener.current = pressed instanceof HTMLButtonElement ? pressed : null;
-
-        setSheet(null);
-        setOpenFile(id);
-    }, []);
-
-    const closeViewer = useCallback(() => {
-        setOpenFile(null);
-
-        if (opener.current?.isConnected) {
-            opener.current.focus({ preventScroll: true });
-        }
-
-        opener.current = null;
-    }, []);
+    const open = viewing.length > 0;
 
     return (
-        <div className="shell" ref={shell} data-keyboard="closed" data-file={openFile !== null}>
-            {/* On a phone the file covers the chat, so the chat is out of reach of the keyboard and screen readers until it closes. */}
-            <div className="pane" inert={openFile !== null && !wide}>
+        <div className="shell" ref={shell} data-keyboard="closed" data-file={open}>
+            {/* On a phone the viewer covers the chat, so the chat is out of reach of the keyboard and screen readers until it closes. */}
+            <div className="pane" inert={open && !wide}>
                 <div className="chat">
                     <div className="chat__status-bar" />
 
@@ -146,7 +269,10 @@ export function ChatPage({ me }: { me: Me }) {
                         onDiscardSend={conversation.discardSend}
                         onRetryReply={conversation.retryReply}
                         onShowSources={setSheet}
-                        onOpenFile={openViewer}
+                        onOpenFile={openFile}
+                        onOpen={openViewer}
+                        onProject={openProject}
+                        onCommand={runCommand}
                         runAction={run}
                     />
 
@@ -170,14 +296,31 @@ export function ChatPage({ me }: { me: Me }) {
 
                     <Composer onSend={onSend} costs={conversation.costs} />
 
-                    {sheet !== null && <SourcesSheet sources={sheet} onClose={closeSheet} onOpenFile={openViewer} />}
+                    {sheet !== null && <SourcesSheet sources={sheet} onClose={closeSheet} onOpen={openViewer} />}
 
                     {settings && <SettingsSheet run={run} subscribed={subscribed} onClose={closeSettings} />}
                 </div>
             </div>
 
-            {/* Keyed by file, so opening another one starts clean instead of showing the last one's text for a moment. */}
-            {openFile !== null && <FileViewer key={openFile} id={openFile} busy={typing} timeZone={me.timezone} onClose={closeViewer} onFile={noteFile} />}
+            {/* Keyed by what each shows, so opening another starts clean instead of showing the last one's text for a moment.
+                Everything under the top one stays mounted and hidden, so Back finds it where it was left. */}
+            {viewing.map((entry, depth) => {
+                const { kind, id } = entry.target;
+                const key = viewKey(entry, depth);
+                const view = { id, active: depth === viewing.length - 1, back: entry.from, timeZone: me.timezone, onBack: goBack, onClose: closeViewer };
+
+                switch (kind) {
+                    case 'file':
+                        return <FileViewer key={key} id={id} busy={typing} timeZone={me.timezone} onClose={closeViewer} onFile={noteFile} />;
+                    case 'repo':
+                        return <RepoViewer key={key} {...view} onOpen={openOver} />;
+                    case 'issue':
+                    case 'pull_request':
+                        return <WorkViewer key={key} kind={kind} {...view} onOpen={openOver} />;
+                    case 'document':
+                        return <DocViewer key={key} {...view} />;
+                }
+            })}
         </div>
     );
 }

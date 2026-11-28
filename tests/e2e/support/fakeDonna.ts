@@ -16,7 +16,7 @@ export interface FakeMessage {
     in_reply_to_id: number | null;
     error: string | null;
     citations: unknown[];
-    sources: { type: string; label: string; url?: string }[];
+    sources: { type: string; label: string; url?: string; file_id?: number; open?: { type: 'issue' | 'pull_request' | 'document'; id: number } }[];
     actions: { type: string; label: string }[];
     files: FakeMessageFile[];
     client_key: string | null;
@@ -89,6 +89,111 @@ export interface FakeCostReport {
     by_purpose: Record<string, { usd: string; calls: number }>;
 }
 
+type Ci = 'passing' | 'failing' | 'running' | 'none';
+
+/** A project as GET /projects sends it, with what its line says. */
+export interface FakeProject {
+    id: number;
+    name: string;
+    tier: 'main' | 'secondary' | 'fun' | null;
+    status: 'active' | 'parked' | 'proposed';
+    owner: string | null;
+    repositories: { id: number; name: string }[];
+    open_issues: number;
+    open_issues_with_pr: number;
+    pull_requests: { id: number; number: number; title: string; state: 'open' | 'closed' | 'merged'; draft: boolean; ci: Ci; repository: { id: number; name: string } }[];
+}
+
+export interface FakeMilestone {
+    id: number;
+    title: string;
+    due_on: string | null;
+}
+
+export interface FakeComment {
+    id: number;
+    kind: 'conversation' | 'review' | 'review_comment';
+    author: string;
+    body: string;
+    orc: boolean;
+    path: string | null;
+    line: number | null;
+    url: string | null;
+    posted_at: string;
+}
+
+/** An issue as GET /issues/{id} sends it. */
+export interface FakeIssue {
+    id: number;
+    type: 'issue';
+    number: number;
+    title: string;
+    body: string;
+    state: 'open' | 'closed';
+    labels: string[];
+    author: string | null;
+    assignees: string[];
+    milestone: FakeMilestone | null;
+    url: string;
+    opened_at: string | null;
+    closed_at: string | null;
+    repository: { id: number; name: string };
+    pull_requests: FakeProject['pull_requests'];
+    comments: FakeComment[];
+}
+
+/** A pull request as GET /pull-requests/{id} sends it. */
+export interface FakePullRequest {
+    id: number;
+    type: 'pull_request';
+    number: number;
+    title: string;
+    body: string;
+    state: 'open' | 'closed' | 'merged';
+    draft: boolean;
+    author: string | null;
+    assignees: string[];
+    milestone: FakeMilestone | null;
+    head_branch: string;
+    base_branch: string;
+    head_sha: string;
+    url: string;
+    opened_at: string | null;
+    closed_at: string | null;
+    merged_at: string | null;
+    repository: { id: number; name: string };
+    issues: { id: number; number: number; title: string; state: 'open' | 'closed'; repository: { id: number; name: string } }[];
+    ci: Ci;
+    checks: { name: string; state: 'passed' | 'failed' | 'running' | 'skipped'; url: string | null; seconds: number | null }[];
+    comments: FakeComment[];
+}
+
+/** A doc as GET /documents/{id} sends it. */
+export interface FakeDocument {
+    id: number;
+    path: string;
+    body: string | null;
+    skipped_reason: string | null;
+    truncated: boolean;
+    size_bytes: number;
+    url: string;
+    updated_at: string;
+    repository: { id: number; name: string };
+}
+
+/** A repo as GET /repositories lists it. What its tabs hold is worked out from the issues, pull requests and docs above. */
+export interface FakeRepository {
+    id: number;
+    name: string;
+    owner: string;
+    private: boolean;
+    description: string | null;
+    url: string;
+    pushed_at: string | null;
+    project: { id: number; name: string; status: 'active' | 'parked' | 'proposed' | 'dropped' } | null;
+    default_branch: string;
+}
+
 export class FakeDonna {
     signedIn = true;
     messages: FakeMessage[] = [];
@@ -118,10 +223,22 @@ export class FakeDonna {
     codeRequests = 0;
 
     /** What /projects answers from: the projects that aren't dropped, as the API sends them. */
-    projects: { id: number; name: string; tier: 'main' | 'secondary' | 'fun' | null; status: 'active' | 'parked' | 'proposed'; owner: string | null }[] = [
-        { id: 1, name: 'Donna', tier: 'main', status: 'active', owner: null },
-        { id: 2, name: 'Kitchen remodel', tier: 'secondary', status: 'active', owner: 'Kristen' },
+    projects: FakeProject[] = [
+        { id: 1, name: 'Donna', tier: 'main', status: 'active', owner: null, repositories: [], open_issues: 0, open_issues_with_pr: 0, pull_requests: [] },
+        { id: 2, name: 'Kitchen remodel', tier: 'secondary', status: 'active', owner: 'Kristen', repositories: [], open_issues: 0, open_issues_with_pr: 0, pull_requests: [] },
     ];
+
+    /** What /repos, the viewer, `/issue` and `/doc` answer from: nothing, until `seedRepos()` syncs some. */
+    repositories: FakeRepository[] = [];
+    issues: FakeIssue[] = [];
+    pullRequests: FakePullRequest[] = [];
+    documents: FakeDocument[] = [];
+
+    /** How many repos GET /projects says are in no project. */
+    unlinkedRepositories = 0;
+
+    /** Every lookup `/issue` and `/doc` made, as the query it sent. */
+    lookups: Record<string, string>[] = [];
 
     /** What /people answers from: everyone but Josh and Donna. */
     people: { id: number; name: string; relationship: string | null }[] = [
@@ -194,6 +311,185 @@ export class FakeDonna {
         this.files.push(file);
 
         return file;
+    }
+
+    /**
+     * Josh's code projects as the sync would have left them: Fibermade with
+     * two repos, Donna with one, and a repo in no project. Issue #42 in
+     * fibermade-app has a passing pull request; #44's is failing.
+     */
+    seedRepos(): void {
+        const now = Date.now();
+        const ago = (minutes: number) => new Date(now - minutes * 60_000).toISOString();
+        const github = 'https://github.com/joshevensen';
+
+        const app = { id: 1, name: 'fibermade-app' };
+        const website = { id: 2, name: 'fibermade-website' };
+        const donna = { id: 3, name: 'donna' };
+        const fibermade = { id: 10, name: 'Fibermade', status: 'active' as const };
+
+        this.repositories = [
+            { ...app, owner: 'joshevensen', private: true, description: 'The Fibermade app', url: `${github}/fibermade-app`, pushed_at: ago(120), project: fibermade, default_branch: 'main' },
+            { ...website, owner: 'joshevensen', private: false, description: null, url: `${github}/fibermade-website`, pushed_at: ago(60 * 24 * 7), project: fibermade, default_branch: 'main' },
+            { ...donna, owner: 'joshevensen', private: true, description: null, url: `${github}/donna`, pushed_at: ago(20), project: { id: 11, name: 'Donna', status: 'active' }, default_branch: 'main' },
+            {
+                id: 4,
+                name: 'ptrnformat/pattern-parser',
+                owner: 'ptrnformat',
+                private: false,
+                description: null,
+                url: 'https://github.com/ptrnformat/pattern-parser',
+                pushed_at: ago(60 * 24 * 16),
+                project: null,
+                default_branch: 'main',
+            },
+        ];
+
+        const launch: FakeMilestone = { id: 1, title: 'Launch', due_on: `${new Date(now).getUTCFullYear() + 1}-01-25` };
+
+        const shopify: FakePullRequest = {
+            id: 48,
+            type: 'pull_request',
+            number: 48,
+            title: 'Shopify product import',
+            body: 'Imports a Shopify product export, one job per file.',
+            state: 'open',
+            draft: false,
+            author: 'joshevensen',
+            assignees: [],
+            milestone: null,
+            head_branch: 'claude/shopify-import',
+            base_branch: 'main',
+            head_sha: '9a1b2c3d4e5f60718293a4b5c6d7e8f901234567',
+            url: `${github}/fibermade-app/pull/48`,
+            opened_at: ago(60 * 26),
+            closed_at: null,
+            merged_at: null,
+            repository: app,
+            issues: [{ id: 42, number: 42, title: "Migrate a Shopify store's products and stock", state: 'open', repository: app }],
+            ci: 'passing',
+            checks: [{ name: 'Tests', state: 'passed', url: `${github}/fibermade-app/actions/runs/1`, seconds: 131 }],
+            comments: [],
+        };
+
+        const wholesale: FakePullRequest = {
+            ...shopify,
+            id: 51,
+            number: 51,
+            title: 'Wholesale order form for shops',
+            body: 'Shops pick colorways and quantities on one page and send the order to the dyer by email. Prices come from the wholesale tier.',
+            head_branch: 'claude/wholesale-form',
+            head_sha: '3f9c2a1d4e5f60718293a4b5c6d7e8f901234567',
+            url: `${github}/fibermade-app/pull/51`,
+            issues: [{ id: 44, number: 44, title: 'Wholesale order form for shops', state: 'open', repository: app }],
+            ci: 'failing',
+            checks: [
+                { name: 'Tests', state: 'failed', url: `${github}/fibermade-app/actions/runs/2`, seconds: 120 },
+                { name: 'Pint', state: 'passed', url: `${github}/fibermade-app/actions/runs/3`, seconds: 18 },
+                { name: 'Build', state: 'passed', url: `${github}/fibermade-app/actions/runs/4`, seconds: 41 },
+            ],
+            comments: [
+                {
+                    id: 1,
+                    kind: 'review_comment',
+                    author: 'joshevensen',
+                    body: 'The minimum should be per colorway, not per order.',
+                    orc: false,
+                    path: 'OrderForm.tsx',
+                    line: 88,
+                    url: null,
+                    posted_at: ago(60 * 5),
+                },
+                {
+                    id: 2,
+                    kind: 'review_comment',
+                    author: 'joshevensen',
+                    body: '<!-- orc:reply 1 -->\nFixed: the minimum is checked per colorway, with a test.',
+                    orc: true,
+                    path: 'OrderForm.tsx',
+                    line: 88,
+                    url: null,
+                    posted_at: ago(60 * 4),
+                },
+            ],
+        };
+
+        this.pullRequests = [shopify, wholesale];
+
+        const ref = (pull: FakePullRequest) => ({ id: pull.id, number: pull.number, title: pull.title, state: pull.state, draft: pull.draft, ci: pull.ci, repository: pull.repository });
+
+        const issue = (number: number, title: string, extra: Partial<FakeIssue> = {}): FakeIssue => ({
+            id: number,
+            type: 'issue',
+            number,
+            title,
+            body: '',
+            state: 'open',
+            labels: [],
+            author: 'joshevensen',
+            assignees: [],
+            milestone: launch,
+            url: `${github}/fibermade-app/issues/${number}`,
+            opened_at: ago(60 * 24 * 3),
+            closed_at: null,
+            repository: app,
+            pull_requests: [],
+            comments: [],
+            ...extra,
+        });
+
+        this.issues = [
+            issue(42, "Migrate a Shopify store's products and stock", {
+                labels: ['migration'],
+                pull_requests: [ref(shopify)],
+                body: [
+                    '<!-- orc:issue -->',
+                    'A dyer moving from Shopify brings their products, colorways and stock with them, so they can open on Fibermade the same day.',
+                    '',
+                    '## Acceptance criteria',
+                    '- [ ] Import from a Shopify product export (CSV)',
+                    '- [x] Colorways become variants; stock carries over',
+                    '',
+                    '## Decisions',
+                    '| # | Where | Decision | Options | Chose | Confidence | Why |',
+                    '|---|---|---|---|---|---|---|',
+                    '| 1 | `app/Jobs/Import.php:40` | Queue the import | job · inline | job | high | Exports run to thousands of rows |',
+                ].join('\n'),
+                comments: [
+                    { id: 11, kind: 'conversation', author: 'joshevensen', body: 'Studio two goes first. Their export has 180 products.', orc: false, path: null, line: null, url: null, posted_at: ago(60 * 48) },
+                    { id: 12, kind: 'conversation', author: 'joshevensen', body: '<!-- orc:note -->\nOpened #48. Standard tier.', orc: true, path: null, line: null, url: null, posted_at: ago(60 * 26) },
+                ],
+            }),
+            issue(44, 'Wholesale order form for shops', { pull_requests: [ref(wholesale)] }),
+            issue(45, 'Dyer onboarding checklist'),
+            issue(39, 'Yarn weight filter is case-sensitive', { labels: ['bug'], milestone: null }),
+            issue(31, 'Old launch banner', { state: 'closed', closed_at: ago(60 * 24 * 9), milestone: null }),
+        ];
+
+        this.documents = [
+            { id: 1, path: 'README.md', body: '# Fibermade\n\nThe marketplace for indie dyers.', skipped_reason: null, truncated: false, size_bytes: 48, url: `${github}/fibermade-app/blob/main/README.md`, updated_at: ago(60 * 24), repository: app },
+            { id: 2, path: 'docs/launch.md', body: '# Launch\n\nSix dyers live by the end of the festival.', skipped_reason: null, truncated: false, size_bytes: 52, url: `${github}/fibermade-app/blob/main/docs/launch.md`, updated_at: ago(60 * 3), repository: app },
+            { id: 3, path: 'docs/launch.md', body: '# Website launch\n\n- [ ] DNS', skipped_reason: null, truncated: false, size_bytes: 30, url: `${github}/fibermade-website/blob/main/docs/launch.md`, updated_at: ago(60 * 24 * 7), repository: website },
+            {
+                id: 4,
+                path: 'docs/vision.md',
+                body: '# Donna\n\nOne place. One context pool. One continuous conversation.\n\n## Principles\n\n- **Anything, anytime**: one continuous conversation',
+                skipped_reason: null,
+                truncated: false,
+                size_bytes: 38_000,
+                url: `${github}/donna/blob/main/docs/vision.md`,
+                updated_at: ago(20),
+                repository: donna,
+            },
+        ];
+
+        this.projects = [
+            { id: 10, name: 'Fibermade', tier: 'main', status: 'active', owner: null, repositories: [app, website], open_issues: 4, open_issues_with_pr: 2, pull_requests: [ref(shopify), ref(wholesale)] },
+            { id: 11, name: 'Donna', tier: 'main', status: 'active', owner: null, repositories: [donna], open_issues: 0, open_issues_with_pr: 0, pull_requests: [] },
+            { id: 2, name: 'Kitchen remodel', tier: 'secondary', status: 'active', owner: 'Kristen', repositories: [], open_issues: 0, open_issues_with_pr: 0, pull_requests: [] },
+        ];
+
+        this.unlinkedRepositories = 1;
     }
 
     /** Donna changes a file, as one of her tools would: a new version that a save based on the old one collides with. */
@@ -297,7 +593,32 @@ export class FakeDonna {
         }
 
         if (path === '/projects' && method === 'GET') {
-            return json(200, { data: this.projects });
+            return json(200, { data: this.projects, meta: { unlinked_repositories: this.unlinkedRepositories } });
+        }
+
+        if (path === '/repositories' && method === 'GET') {
+            return json(200, { data: this.repositories.map(({ default_branch, ...summary }) => summary) });
+        }
+
+        const repository = /^\/repositories\/(\d+)$/.exec(path);
+
+        if (repository && method === 'GET') {
+            const detail = this.repository(Number(repository[1]), url.searchParams.has('closed'));
+
+            return detail ? json(200, { data: detail }) : json(404, { message: 'Not found.' });
+        }
+
+        const work = /^\/(issues|pull-requests|documents)\/(\d+)$/.exec(path);
+
+        if (work && method === 'GET') {
+            const id = Number(work[2]);
+            const found = (work[1] === 'issues' ? this.issues : work[1] === 'pull-requests' ? this.pullRequests : this.documents).find((candidate) => candidate.id === id);
+
+            return found ? json(200, { data: found }) : json(404, { message: 'Not found.' });
+        }
+
+        if (path === '/lookup' && method === 'GET') {
+            return json(200, { data: this.lookup(url.searchParams) });
         }
 
         if (path === '/people' && method === 'GET') {
@@ -403,6 +724,97 @@ export class FakeDonna {
         }
 
         return json(404, { message: `The fake API has no ${method} ${path}.` });
+    }
+
+    /** One repo with what its tabs list: docs by path, open issues grouped by milestone, open pull requests. */
+    private repository(id: number, closed: boolean) {
+        const repo = this.repositories.find((candidate) => candidate.id === id);
+
+        if (!repo) {
+            return null;
+        }
+
+        const listed = (issue: FakeIssue) => ({
+            id: issue.id,
+            number: issue.number,
+            title: issue.title,
+            state: issue.state,
+            labels: issue.labels,
+            milestone: issue.milestone,
+            pull_requests: issue.pull_requests.map(({ id, number, state, ci }) => ({ id, number, state, ci })),
+        });
+
+        const pull = ({ id, number, title, state, draft, ci }: FakePullRequest) => ({ id, number, title, state, draft, ci });
+        const issues = this.issues.filter((issue) => issue.repository.id === id);
+        const pulls = this.pullRequests.filter((candidate) => candidate.repository.id === id);
+        const open = issues.filter((issue) => issue.state === 'open');
+        const milestones = [...new Map(open.filter((issue) => issue.milestone !== null).map((issue) => [issue.milestone!.id, issue.milestone!])).values()];
+
+        return {
+            ...repo,
+            documents: this.documents
+                .filter((doc) => doc.repository.id === id)
+                .map((doc) => ({ id: doc.id, path: doc.path, skipped: doc.skipped_reason !== null }))
+                .sort((one, other) => one.path.localeCompare(other.path)),
+            issue_groups: [...milestones, null]
+                .map((milestone) => ({ milestone, issues: open.filter((issue) => (issue.milestone?.id ?? null) === (milestone?.id ?? null)).map(listed) }))
+                .filter((group) => group.issues.length > 0),
+            pull_requests: pulls.filter((candidate) => candidate.state === 'open').map(pull),
+            ...(closed
+                ? {
+                      closed: {
+                          issues: issues.filter((issue) => issue.state === 'closed').map(listed),
+                          pull_requests: pulls.filter((candidate) => candidate.state !== 'open').map(pull),
+                          next_page: null,
+                      },
+                  }
+                : {}),
+        };
+    }
+
+    /**
+     * `/issue` and `/doc`, matched roughly the way the server does: the repo
+     * by name, or every repo of the project by that name; then the number, or
+     * the doc by path, by file name, or by a part of its path.
+     */
+    private lookup(query: URLSearchParams) {
+        this.lookups.push(Object.fromEntries(query));
+
+        const named = (query.get('repo') ?? '').toLowerCase();
+        const repos = this.repositories.filter(
+            (repo) => repo.name.toLowerCase() === named || (repo.project !== null && repo.project.name.toLowerCase() === named),
+        );
+        const ids = new Set(repos.map((repo) => repo.id));
+
+        if (repos.length === 0) {
+            return { matches: [], message: `I don't have a repo or project called "${query.get('repo')}". /repos lists them.` };
+        }
+
+        if (query.get('command') === 'issue') {
+            const number = Number(query.get('number'));
+
+            const matches = [
+                ...this.issues.filter((issue) => ids.has(issue.repository.id) && issue.number === number).map((issue) => ({ type: 'issue', id: issue.id, title: `#${issue.number} ${issue.title}`, repository: issue.repository.name })),
+                ...this.pullRequests.filter((pull) => ids.has(pull.repository.id) && pull.number === number).map((pull) => ({ type: 'pull_request', id: pull.id, title: `#${pull.number} ${pull.title}`, repository: pull.repository.name })),
+            ];
+
+            const latest = Math.max(0, ...this.issues.filter((issue) => ids.has(issue.repository.id)).map((issue) => issue.number), ...this.pullRequests.filter((pull) => ids.has(pull.repository.id)).map((pull) => pull.number));
+            const none = `There's no #${number} in ${repos.map((repo) => repo.name).join(' or ')}.${latest > 0 ? ` The latest is #${latest}.` : ''}`;
+
+            return { matches, message: matches.length === 0 ? none : matches.length > 1 ? `#${number} is in two repos. Which one?` : null };
+        }
+
+        const wanted = (query.get('q') ?? '').toLowerCase();
+        const docs = this.documents.filter((doc) => ids.has(doc.repository.id));
+        const name = (path: string) => path.split('/').pop()!.replace(/\.md$/i, '').toLowerCase();
+
+        const found = [docs.filter((doc) => doc.path.toLowerCase() === wanted), docs.filter((doc) => name(doc.path) === wanted), docs.filter((doc) => doc.path.toLowerCase().includes(wanted))].find(
+            (tier) => tier.length > 0,
+        );
+
+        const matches = (found ?? []).map((doc) => ({ type: 'document', id: doc.id, title: doc.path, repository: doc.repository.name }));
+
+        return { matches, message: matches.length === 0 ? `There's no doc called "${query.get('q')}" in ${repos[0]!.name}.` : matches.length > 1 ? `${matches.length === 2 ? 'Two' : matches.length} docs match. Which one?` : null };
     }
 
     private me() {

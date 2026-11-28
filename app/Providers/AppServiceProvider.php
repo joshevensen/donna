@@ -9,11 +9,17 @@ use App\Files\Pdf\ParserExtractor;
 use App\Files\Pdf\PdfTextExtractor;
 use App\Files\Pdf\PopplerExtractor;
 use App\Files\ReplyAttempt;
+use App\Models\Comment;
+use App\Models\Document;
 use App\Models\ExtractionRun;
 use App\Models\File;
+use App\Models\Integration;
+use App\Models\Issue;
 use App\Models\Message;
 use App\Models\Person;
 use App\Models\Project;
+use App\Models\PullRequest;
+use App\Models\Repository;
 use App\Models\Topic;
 use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -52,7 +58,8 @@ class AppServiceProvider extends ServiceProvider
     {
         Model::shouldBeStrict(! $this->app->isProduction());
 
-        // What a Fact can be about, what a Cost can be triggered by, and who owns a token.
+        // What a Fact can be about, what a Cost can be triggered by, who owns a token,
+        // and what a synced comment or chunk belongs to.
         Relation::enforceMorphMap([
             'user' => User::class,
             'person' => Person::class,
@@ -61,6 +68,12 @@ class AppServiceProvider extends ServiceProvider
             'message' => Message::class,
             'file' => File::class,
             'extraction_run' => ExtractionRun::class,
+            'integration' => Integration::class,
+            'repository' => Repository::class,
+            'issue' => Issue::class,
+            'pull_request' => PullRequest::class,
+            'comment' => Comment::class,
+            'document' => Document::class,
         ]);
 
         // The push package reads its own config; Donna's is the one place the keys are set.

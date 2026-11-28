@@ -25,7 +25,7 @@ Open the site's **Processes** tab, then **Background processes**, and create a n
 Leave the rest as they are: `--backoff` 0, `--rest` 0, `--memory` 128 MB, `--env` blank, `--force` off. Forge shows a preview of the command; it should contain `--queue=replies,default`, `--sleep=1`, `--timeout=630` and `--tries=1`.
 
 - **One process is deliberate.** Donna answers one message at a time, because each reply needs the one before it.
-- **Both queues are needed.** Replies are on `replies`; notifications, memory indexing and the daily extraction are on `default`. Listing `replies` first means an answer never waits behind the rest.
+- **Both queues are needed.** Replies are on `replies`; notifications, memory indexing, the daily extraction and the GitHub sync are on `default`. Listing `replies` first means an answer is always the next thing started. It can still wait for the job already running to finish, which only shows during the first GitHub sync ([github-app.md](github-app.md)).
 - **The timeout must be raised.** Forge's default of 60 seconds would cut a reply off mid-thought.
 - **The three time limits nest.** A single reply is cut off after 600 seconds (`job_timeout` in `config/donna.php`). The worker's timeout is 630, and an unfinished job is handed to another worker after 660 (`DB_QUEUE_RETRY_AFTER`). If you raise one, raise the ones above it.
 - **A shorter sleep makes her quicker.** An idle worker checks for work every `--sleep` seconds, so at the default a new message could wait up to 3 seconds before she starts on it.
@@ -55,7 +55,7 @@ Open the site's **Processes** tab, then **Scheduler**, and create a new schedule
 
 Forge fills in the command with the path to `artisan` for this site. If what it shows differs from the path above, keep Forge's path and make sure the command ends in `artisan schedule:run`.
 
-That drives the daily memory extraction (03:00 in `DONNA_TIMEZONE`), the check for its results every ten minutes, and the hourly job that gives any memory saved while embeddings were down its vector.
+That drives the daily memory extraction (03:00 in `DONNA_TIMEZONE`), the check for its results every ten minutes, the hourly job that gives any memory saved while embeddings were down its vector, the hourly GitHub catch-up and the weekly check for things deleted on GitHub (both do nothing until [github-app.md](github-app.md) has been followed), and the daily clear-out of old traces and webhook deliveries.
 
 ### Check it
 
@@ -65,7 +65,7 @@ On the server, list the jobs Laravel will run:
 php8.4 /home/forge/donna.joshevensen.com/current/artisan schedule:list
 ```
 
-It should list three: `StartExtraction`, `PollExtractions` and `EmbedMissing`. To see the line Forge installed:
+It should list six: `StartExtraction`, `PollExtractions`, `EmbedMissing`, `CatchUp`, `SweepDeletions` and `model:prune`. To see the line Forge installed:
 
 ```bash
 crontab -l

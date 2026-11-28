@@ -1,5 +1,6 @@
-import { Children, isValidElement, memo, type ReactElement, type ReactNode, useEffect, useRef, useState } from 'react';
+import { Children, isValidElement, memo, type ReactElement, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import ReactMarkdown, { type Components } from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import { CopyIcon } from './icons';
 
 /*
@@ -57,10 +58,84 @@ const components: Components = {
     },
 };
 
-export const Markdown = memo(function Markdown({ text }: { text: string }) {
+const GFM = [remarkGfm];
+
+/**
+ * Where a link in synced text really points. A doc's `[phases](phases.md)` or
+ * `#anchor` is written against the page it sits on at GitHub, so it is
+ * resolved against that page's address; left as it is, it would open Donna.
+ * Null when it can't be made into an http(s) address: the link is then drawn
+ * as its words alone.
+ */
+export function resolveLink(href: string | undefined, base: string | undefined): string | null {
+    if (href === undefined || href === '') {
+        return null;
+    }
+
+    try {
+        // An absolute address needs no base; anything else does, and throws without one.
+        const resolved = base === undefined ? new URL(href) : new URL(href, base);
+
+        return resolved.protocol === 'http:' || resolved.protocol === 'https:' ? resolved.href : null;
+    } catch {
+        return null;
+    }
+}
+
+/**
+ * What synced text is drawn with. A table gets a box of its own to scroll
+ * sideways in, so a wide one never widens the page, and a link goes where it
+ * goes on GitHub.
+ */
+function gfmComponents(base: string | undefined): Components {
+    return {
+        ...components,
+
+        a({ href, children }) {
+            const address = resolveLink(href, base);
+
+            return address === null ? (
+                <span>{children}</span>
+            ) : (
+                <a href={address} target="_blank" rel="noopener noreferrer">
+                    {children}
+                </a>
+            );
+        },
+
+        table({ children }) {
+            return (
+                <div className="markdown__table">
+                    <table>{children}</table>
+                </div>
+            );
+        },
+    };
+}
+
+/**
+ * `gfm` adds what GitHub's markdown has and a chat reply doesn't need:
+ * tables, task lists, strikethrough. It is for text synced from a repo (a
+ * doc, an issue, a comment), where Orc's Decisions table and an issue's
+ * checklist have to read as written. Its links are resolved against `base`
+ * (see `resolveLink`). Either way raw HTML is dropped, so an HTML comment
+ * never shows, and images are never loaded.
+ */
+export const Markdown = memo(function Markdown({
+    text,
+    gfm = false,
+    base,
+}: {
+    text: string;
+    gfm?: boolean;
+    /** With `gfm`: the text's own address on GitHub, which its relative links are written against. */
+    base?: string | null;
+}) {
+    const synced = useMemo(() => gfmComponents(base ?? undefined), [base]);
+
     return (
-        <div className="markdown">
-            <ReactMarkdown components={components} disallowedElements={['img']} skipHtml>
+        <div className="markdown" data-gfm={gfm}>
+            <ReactMarkdown components={gfm ? synced : components} disallowedElements={['img']} skipHtml remarkPlugins={gfm ? GFM : undefined}>
                 {text}
             </ReactMarkdown>
         </div>

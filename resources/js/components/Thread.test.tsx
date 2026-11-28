@@ -58,6 +58,9 @@ function show(items: TimelineItem[]) {
     const onOpenFile = vi.fn();
     const onRetrySend = vi.fn();
     const onDiscardSend = vi.fn();
+    const onOpen = vi.fn();
+    const onProject = vi.fn();
+    const onCommand = vi.fn();
 
     render(
         <Thread
@@ -71,11 +74,14 @@ function show(items: TimelineItem[]) {
             onRetryReply={vi.fn()}
             onShowSources={vi.fn()}
             onOpenFile={onOpenFile}
+            onOpen={onOpen}
+            onProject={onProject}
+            onCommand={onCommand}
             runAction={vi.fn()}
         />,
     );
 
-    return { onOpenFile, onRetrySend, onDiscardSend };
+    return { onOpenFile, onRetrySend, onDiscardSend, onOpen, onProject, onCommand };
 }
 
 describe('file cards in the thread', () => {
@@ -141,6 +147,68 @@ describe('file cards in the thread', () => {
         await user.click(within(kept).getByRole('button', { name: 'Open houston-logistics.pdf, kept' }));
 
         expect(onOpenFile).toHaveBeenCalledExactlyOnceWith(2);
+    });
+});
+
+describe('command answers drawn as cards', () => {
+    const pull = (number: number, ci: 'passing' | 'failing' | 'running' | 'none') => ({ id: number, number, title: 'A pull request', state: 'open' as const, draft: false, ci, repository: { id: 1, name: 'fibermade-app' } });
+
+    const fibermade = {
+        id: 10,
+        name: 'Fibermade',
+        tier: 'main' as const,
+        status: 'active' as const,
+        owner: null,
+        repositories: [{ id: 1, name: 'fibermade-app' }],
+        open_issues: 7,
+        open_issues_with_pr: 3,
+        pull_requests: [pull(48, 'passing'), pull(51, 'failing'), pull(12, 'none')],
+    };
+
+    // CI is never a color alone: a failing pull request says so.
+    it('answers /projects with a line per project and each pull request’s CI in words, and tapping a project asks for its repos', async () => {
+        const user = userEvent.setup();
+        const kitchen = { ...fibermade, id: 2, name: 'Kitchen remodel', tier: 'secondary' as const, owner: 'Kristen', repositories: [], open_issues: 0, open_issues_with_pr: 0, pull_requests: [] };
+        const cards = { kind: 'projects' as const, projects: [fibermade, kitchen], unlinked: 2 };
+
+        const { onProject, onCommand } = show([{ kind: 'note', note: { id: 'n1', who: 'donna', text: '', cards, createdAt: '2026-11-27T20:10:00Z' } }]);
+
+        const card = screen.getByRole('button', { name: 'Open project Fibermade' });
+
+        expect(within(card).getByText('7 open issues, 3 with a PR')).toBeTruthy();
+        expect(within(card).getByText('#48 Passing')).toBeTruthy();
+        expect(within(card).getByText('#51 Failing').closest('.ci-chip')?.getAttribute('data-ci')).toBe('failing');
+        expect(within(card).getByText('#12 No CI')).toBeTruthy();
+
+        // A project with no repo is only its name: nothing to open.
+        expect(screen.getByText('Kitchen remodel')).toBeTruthy();
+        expect(screen.queryByRole('button', { name: 'Open project Kitchen remodel' })).toBeNull();
+
+        await user.click(card);
+        expect(onProject).toHaveBeenCalledExactlyOnceWith(fibermade);
+
+        expect(screen.getByText("2 repos aren't in a project.")).toBeTruthy();
+        await user.click(screen.getByRole('button', { name: '/repos' }));
+        expect(onCommand).toHaveBeenCalledExactlyOnceWith('/repos');
+    });
+
+    it('offers each thing a lookup found, under what Donna asked, and opens the one tapped', async () => {
+        const user = userEvent.setup();
+        const cards = {
+            kind: 'matches' as const,
+            matches: [
+                { type: 'document' as const, id: 2, title: 'docs/launch.md', repository: 'fibermade-app' },
+                { type: 'document' as const, id: 3, title: 'docs/launch-checklist.md', repository: 'fibermade-website' },
+            ],
+        };
+
+        const { onOpen } = show([{ kind: 'note', note: { id: 'n1', who: 'donna', text: 'Two docs match. Which one?', cards, createdAt: '2026-11-27T20:10:00Z' } }]);
+
+        expect(screen.getByText('Two docs match. Which one?')).toBeTruthy();
+
+        await user.click(screen.getByRole('button', { name: 'Open doc docs/launch-checklist.md in fibermade-website' }));
+
+        expect(onOpen).toHaveBeenCalledExactlyOnceWith({ kind: 'document', id: 3 });
     });
 });
 

@@ -1,0 +1,49 @@
+<?php
+
+namespace App\Integrations\GitHub\Jobs;
+
+use App\Integrations\GitHub\GitHub;
+use App\Integrations\GitHub\Installations;
+use App\Models\Integration;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Queue\Queueable;
+
+/**
+ * The safety net under the webhooks. Every hour it asks GitHub for anything
+ * that changed since each repo's last sync, so a webhook that was missed or
+ * turned away costs at most an hour. GitHub doesn't redeliver on its own.
+ */
+class CatchUp implements ShouldQueue
+{
+    use Queueable, SyncsGitHub;
+
+    public function handle(GitHub $github): void
+    {
+        $integration = Integration::github();
+
+        if ($integration === null) {
+            return;
+        }
+
+        $installations = new Installations($integration);
+
+        // An installation whose own webhook never arrived is found here.
+        $installations->reconcile($github->installations());
+
+        $this->healthy();
+
+        foreach (array_keys($installations->allowed()) as $installationId) {
+            SyncInstallation::dispatch($installationId);
+        }
+    }
+
+    protected function failureKey(): string
+    {
+        return 'catch-up';
+    }
+
+    protected function failureLabel(): string
+    {
+        return 'The hourly catch-up failed';
+    }
+}

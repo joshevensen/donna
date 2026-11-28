@@ -1,9 +1,12 @@
 <?php
 
+use App\Integrations\GitHub\Jobs\CatchUp;
+use App\Integrations\GitHub\Jobs\SweepDeletions;
 use App\Jobs\EmbedMissing;
 use App\Jobs\PollExtractions;
 use App\Jobs\StartExtraction;
 use App\Models\Trace;
+use App\Models\WebhookDelivery;
 use Illuminate\Support\Facades\Schedule;
 
 /*
@@ -37,11 +40,28 @@ Schedule::job(new EmbedMissing)->hourly();
 
 /*
 |--------------------------------------------------------------------------
-| Housekeeping
+| GitHub
 |--------------------------------------------------------------------------
 |
-| Traces hold whole prompts; anything past the retention window goes.
+| Webhooks keep Donna's copy of the repos current. The hourly catch-up is
+| the net under them: GitHub doesn't redeliver a webhook that was missed.
+| A deletion doesn't show up as an update, so once a week everything is
+| compared. Both do nothing until `donna:github` has been run.
 |
 */
 
-Schedule::command('model:prune', ['--model' => [Trace::class]])->daily();
+Schedule::job(new CatchUp)->hourlyAt(17);
+
+Schedule::job(new SweepDeletions)->weeklyOn(0, '04:30')->timezone(config('donna.timezone'));
+
+/*
+|--------------------------------------------------------------------------
+| Housekeeping
+|--------------------------------------------------------------------------
+|
+| Traces hold whole prompts, and webhook deliveries are a log, not memory;
+| anything past its retention window goes.
+|
+*/
+
+Schedule::command('model:prune', ['--model' => [Trace::class, WebhookDelivery::class]])->daily();

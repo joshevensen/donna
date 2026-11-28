@@ -8,7 +8,9 @@ use App\Files\Pdf\PdfTextExtractor;
 use App\Jobs\EmbedMessage;
 use App\Jobs\GenerateReply;
 use App\Jobs\TagTopics;
+use App\Memory\Context\ReplyContext;
 use App\Models\CharacterProfile;
+use App\Models\Integration;
 use App\Models\Message;
 use App\Models\Person;
 use App\Models\User;
@@ -24,10 +26,12 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Sleep;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Laravel\Ai\Embeddings;
 use Laravel\Ai\Events\ToolFailed;
 use Laravel\Ai\Events\ToolInvoked;
+use Laravel\Ai\Prompts\AgentPrompt;
 use Laravel\Ai\Prompts\EmbeddingsPrompt;
 use Laravel\Ai\Responses\Data\ToolCall;
 use Minishlink\WebPush\MessageSentReport;
@@ -36,6 +40,7 @@ use Minishlink\WebPush\WebPush;
 use NotificationChannels\WebPush\WebPushChannel;
 use Symfony\Component\Mime\Email;
 use Tests\Fakes\FakeBatchClient;
+use Tests\Fakes\FakeGitHub;
 use Tests\TestCase;
 
 /*
@@ -275,4 +280,63 @@ function fakePushServices(array $statuses = []): Collection
 function fakeBatches(): FakeBatchClient
 {
     return tap(new FakeBatchClient, fn (FakeBatchClient $fake) => app()->instance(BatchClient::class, $fake));
+}
+
+/**
+ * GitHub as it is after `donna:github`: the App's three secrets stored, and
+ * the App installed on Josh's account.
+ */
+function githubConnected(): Integration
+{
+    return Integration::factory()->installed()->withCredentials()->create();
+}
+
+/**
+ * Answer GitHub's API from tests/Fixtures/github.
+ */
+function fakeGitHub(): FakeGitHub
+{
+    return new FakeGitHub;
+}
+
+/**
+ * Deliver a webhook the way GitHub does: the raw body, signed with the secret.
+ *
+ * @param  array<string, mixed>|string  $payload  A payload, or the name of an event fixture ("issues.closed").
+ */
+function githubDelivers(string $event, array|string $payload, ?string $deliveryId = null, string $secret = 'webhook-secret'): TestResponse
+{
+    $body = json_encode(is_string($payload) ? FakeGitHub::fixture("event-{$payload}") : $payload, JSON_THROW_ON_ERROR);
+
+    return test()->call('POST', '/api/webhooks/github', server: [
+        'CONTENT_TYPE' => 'application/json',
+        'HTTP_ACCEPT' => 'application/json',
+        'HTTP_X_GITHUB_EVENT' => $event,
+        'HTTP_X_GITHUB_DELIVERY' => $deliveryId ?? (string) Str::uuid(),
+        'HTTP_X_HUB_SIGNATURE_256' => 'sha256='.hash_hmac('sha256', $body, $secret),
+    ], content: $body);
+}
+
+/**
+ * Have Donna answer, and return her reply and the context she was given.
+ *
+ * @return array{0: Message, 1: ReplyContext}
+ */
+function answerTo(string $body): array
+{
+    Donna::fake(['Okay.']);
+
+    $reply = pendingReplyTo($body);
+
+    GenerateReply::dispatchSync($reply);
+
+    $context = null;
+
+    Donna::assertNotPrompted(function (AgentPrompt $prompt) use (&$context): bool {
+        $context = $prompt->agent->context;
+
+        return false;
+    });
+
+    return [$reply->refresh(), $context];
 }

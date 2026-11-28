@@ -6,9 +6,14 @@ use App\Enums\MessageStatus;
 use App\Memory\Context\RelatedChunk;
 use App\Memory\Context\RelatedExchange;
 use App\Memory\Context\RelatedFact;
+use App\Memory\Context\RelatedSource;
+use App\Models\Comment;
+use App\Models\Document;
 use App\Models\Fact;
 use App\Models\FileChunk;
 use App\Models\Message;
+use App\Models\SourceChunk;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -83,6 +88,28 @@ class Recollection
             ->with('file')
             ->findMany(array_keys($scores))
             ->map(fn (FileChunk $chunk): RelatedChunk => new RelatedChunk($chunk, $scores[$chunk->id], $why[$chunk->id] ?? []))
+            ->sortByDesc('score')
+            ->values();
+    }
+
+    /**
+     * Each chunk of synced repo text with its repo and what it is a piece of.
+     *
+     * @param  array<int, float>  $scores  Keyed by chunk ID.
+     * @param  array<int, list<string>>  $why  How each was found, keyed the same way.
+     * @return Collection<int, RelatedSource>
+     */
+    public function sources(array $scores, int $limit, array $why = []): Collection
+    {
+        $scores = array_slice($scores, 0, $limit, preserve_keys: true);
+
+        return SourceChunk::query()
+            ->with(['repository', 'chunkable' => fn (MorphTo $source) => $source->morphWith([
+                Document::class => ['repository'],
+                Comment::class => ['commentable'],
+            ])])
+            ->findMany(array_keys($scores))
+            ->map(fn (SourceChunk $chunk): RelatedSource => new RelatedSource($chunk, $scores[$chunk->id], $why[$chunk->id] ?? []))
             ->sortByDesc('score')
             ->values();
     }

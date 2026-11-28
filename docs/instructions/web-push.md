@@ -82,7 +82,7 @@ Nothing arrives while the app is open and on screen: you are already looking at 
 - Signing a device out turns its notifications off.
 - A lost phone: sign out everywhere ([operating.md](operating.md#a-lost-or-stolen-device)). That removes every device's notifications along with every sign-in.
 
-Next: [verify-setup.md](verify-setup.md).
+Next: [github-app.md](github-app.md).
 
 ---
 

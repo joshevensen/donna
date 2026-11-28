@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
 
 #[Fillable(['name', 'aliases', 'owner_person_id', 'tier', 'status', 'summary', 'status_changed_at'])]
@@ -50,6 +51,24 @@ class Project extends Model
     public function facts(): MorphToMany
     {
         return $this->morphToMany(Fact::class, 'subject', 'fact_subjects');
+    }
+
+    /**
+     * The code repositories that are part of this project.
+     *
+     * @return HasMany<Repository, $this>
+     */
+    public function repositories(): HasMany
+    {
+        return $this->hasMany(Repository::class);
+    }
+
+    /**
+     * Whether Josh has agreed to track it and has not dropped it.
+     */
+    public function isTracked(): bool
+    {
+        return in_array($this->status, [ProjectStatus::Active, ProjectStatus::Parked], true);
     }
 
     /**

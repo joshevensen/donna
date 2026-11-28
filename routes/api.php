@@ -3,16 +3,22 @@
 use App\Http\Controllers\Api\V1\Auth\LoginCodeController;
 use App\Http\Controllers\Api\V1\Auth\SessionController;
 use App\Http\Controllers\Api\V1\CostController;
+use App\Http\Controllers\Api\V1\DocumentController;
 use App\Http\Controllers\Api\V1\FileBodyController;
 use App\Http\Controllers\Api\V1\FileContentController;
 use App\Http\Controllers\Api\V1\FileController;
+use App\Http\Controllers\Api\V1\IssueController;
+use App\Http\Controllers\Api\V1\LookupController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\MessageController;
 use App\Http\Controllers\Api\V1\MessageRetryController;
 use App\Http\Controllers\Api\V1\PersonController;
 use App\Http\Controllers\Api\V1\PresenceController;
 use App\Http\Controllers\Api\V1\ProjectController;
+use App\Http\Controllers\Api\V1\PullRequestController;
 use App\Http\Controllers\Api\V1\PushSubscriptionController;
+use App\Http\Controllers\Api\V1\RepositoryController;
+use App\Http\Controllers\Webhooks\GitHubWebhookController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->name('api.v1.')->group(function () {
@@ -73,5 +79,29 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::get('projects', [ProjectController::class, 'index'])->name('projects.index');
         Route::get('people', [PersonController::class, 'index'])->name('people.index');
         Route::get('costs', [CostController::class, 'index'])->name('costs.index');
+
+        // Josh's repos as Donna has them synced, for /repos, /issue, /doc and the viewer.
+        // Read-only: they read her own tables, never GitHub.
+        Route::get('repositories', [RepositoryController::class, 'index'])->name('repositories.index');
+        Route::get('repositories/{repository}', [RepositoryController::class, 'show'])->name('repositories.show');
+        Route::get('issues/{issue}', [IssueController::class, 'show'])->name('issues.show');
+        Route::get('pull-requests/{pullRequest}', [PullRequestController::class, 'show'])->name('pull-requests.show');
+        Route::get('documents/{document}', [DocumentController::class, 'show'])->name('documents.show');
+        Route::get('lookup', LookupController::class)->name('lookup');
     });
 });
+
+/*
+|--------------------------------------------------------------------------
+| Webhooks
+|--------------------------------------------------------------------------
+|
+| Called by outside services, not by Donna's clients, so they sit outside
+| /api/v1 and outside sign-in. Each checks its sender's signature. There is
+| deliberately no rate limit: GitHub doesn't redeliver a refused delivery on
+| its own, so a 429 during a burst would lose events until the hourly
+| catch-up.
+|
+*/
+
+Route::post('webhooks/github', GitHubWebhookController::class)->name('webhooks.github');

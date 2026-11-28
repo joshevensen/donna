@@ -1,0 +1,68 @@
+{
+  "url": "https://api.github.com/repos/joshevensen/fibermade-app/pulls/48",
+  "id": 6600048,
+  "node_id": "PR_kwDO6600048",
+  "html_url": "https://github.com/joshevensen/fibermade-app/pull/48",
+  "number": 48,
+  "state": "open",
+  "locked": false,
+  "title": "Shopify product import",
+  "user": {
+    "login": "claude[bot]",
+    "id": 209825114,
+    "node_id": "MDQ6VXNlcn209825114",
+    "avatar_url": "https://avatars.githubusercontent.com/u/209825114?v=4",
+    "html_url": "https://github.com/claude[bot]",
+    "type": "Bot",
+    "site_admin": false
+  },
+  "body": "<!-- orc:pr -->\nCloses #42\n\nImports a Shopify product export as Fibermade products.\n\n## Risk tier\n**Standard** \u2014 one new job.",
+  "created_at": "2026-11-27T20:00:00Z",
+  "updated_at": "2026-11-28T17:00:00Z",
+  "closed_at": null,
+  "merged_at": null,
+  "assignees": [],
+  "requested_reviewers": [],
+  "labels": [],
+  "milestone": null,
+  "draft": false,
+  "head": {
+    "label": "joshevensen:claude/shopify-import",
+    "ref": "claude/shopify-import",
+    "sha": "3f9c2a1b6d7e8f90123456789abcdef012345678",
+    "user": {
+      "login": "joshevensen",
+      "id": 583231,
+      "node_id": "MDQ6VXNlcn583231",
+      "avatar_url": "https://avatars.githubusercontent.com/u/583231?v=4",
+      "html_url": "https://github.com/joshevensen",
+      "type": "User",
+      "site_admin": false
+    },
+    "repo": {
+      "id": 880001,
+      "name": "fibermade-app",
+      "full_name": "joshevensen/fibermade-app"
+    }
+  },
+  "base": {
+    "label": "joshevensen:main",
+    "ref": "main",
+    "sha": "0000000000000000000000000000000000000001",
+    "user": {
+      "login": "joshevensen",
+      "id": 583231,
+      "node_id": "MDQ6VXNlcn583231",
+      "avatar_url": "https://avatars.githubusercontent.com/u/583231?v=4",
+      "html_url": "https://github.com/joshevensen",
+      "type": "User",
+      "site_admin": false
+    },
+    "repo": {
+      "id": 880001,
+      "name": "fibermade-app",
+      "full_name": "joshevensen/fibermade-app"
+    }
+  },
+  "author_association": "CONTRIBUTOR"
+}

@@ -87,6 +87,8 @@ Moved ahead of the code-project phases because Josh wants files sooner: code pro
 
 Donna learns what is going on in Josh's code projects, read-only. Nothing is changed, so trust doesn't have to exist yet. It's the first integration, so it sets the pattern the later ones follow. Doc: [`tech/phase-4.md`](tech/phase-4.md).
 
+**Status:** built; awaiting daily use. Nothing has been run against real GitHub yet: the App has to be created and installed first ([`instructions/github-app.md`](instructions/github-app.md)), and the sync was only tested against copies of GitHub's payloads. The viewer for repos, issues, pull requests and docs still needs checking on Josh's iPhone.
+
 - A GitHub App, read-only, installed on Josh's account and the `ptrnformat` org; its credentials encrypted on the server
 - Repos, issues, pull requests, comments, CI and docs (READMEs, `doc`/`docs` markdown, Orc's rules and plugin docs) synced into Postgres by webhooks, with no model calls
 - Projects tied to repos (a project can have several), so "what's the state of my projects?" has a real answer; Donna proposes a project for a repo that has none
@@ -110,9 +112,9 @@ Donna runs the work, not just watches it.
 
 - Jobs and scoped Workers on durable workflows, parallel by default. Durable workflows are introduced here
 - Per-job budgets and cost totals — including the declined attempts of refusal fallbacks, which Phase 1 doesn't record yet
-- Checkpoints — jobs pause for confirmation and resume. Orc's gates become Donna questions in the web chat
+- Checkpoints — jobs pause for confirmation and resume. Where an Orc run stops and asks (its interview, a mockup to approve, a scope that grew), that becomes a Donna question in the web chat
 - "What are you working on?"
-- Headless Claude Code runs with Orc on a droplet, when Josh is away; Donna watches the PR and CI and reports. Merge stays human
+- Headless Claude Code runs with Orc on a droplet, when Josh is away; Donna watches the PR and CI and reports. Donna herself never merges; how that fits Orc, which merges its own pull requests once CI is green, is decided here
 - The token-economics question (Max subscription vs. headless credit or API) gets answered with real usage data
 
 **Done when:** Josh can hand Donna a specced issue and come back to a PR.

@@ -202,7 +202,9 @@ return [
 
         // A chunk further than this from the message (cosine distance) isn't
         // a match by meaning. Loosen it if she misses files she should find.
+        // Synced repo text (docs, issues, pull requests, comments) uses the same floor.
         'chunk_max_distance' => 0.6,
+        'related_sources' => 4,
     ],
 
     /*
@@ -276,6 +278,54 @@ return [
         'chunk_tokens' => 800,
         'csv_chunk_rows' => 2000,
         'embed_batch' => 32,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | GitHub
+    |--------------------------------------------------------------------------
+    |
+    | Donna reads Josh's repos through a GitHub App whose ID, private key and
+    | webhook secret are stored encrypted in the database by `donna:github`,
+    | never here. Anyone can install a public App, so `accounts` is what
+    | keeps a stranger's repos out: an installation on any other account is
+    | recorded as ignored and never synced. Josh's own account comes first;
+    | its repos are shown by their bare name.
+    |
+    */
+
+    'github' => [
+        'accounts' => array_values(array_filter(array_map(trim(...), explode(',', (string) env('DONNA_GITHUB_ACCOUNTS', 'joshevensen,ptrnformat'))))),
+
+        'api' => 'https://api.github.com',
+        'timeout' => 30,
+
+        // Stop asking when this few requests are left in the hour, and carry
+        // on after the reset. An installation gets at least 5,000 an hour.
+        'rate_limit_floor' => 100,
+
+        // The hourly catch-up asks for everything updated since the last
+        // sync, less this, so nothing falls between two runs.
+        'catch_up_overlap_minutes' => 10,
+
+        // A doc larger than this is listed with a note and not stored.
+        'document_max_bytes' => 500_000,
+
+        // Webhook deliveries are a log, not memory.
+        'keep_deliveries_days' => 30,
+
+        // A repo with no project is worth proposing one for only while it is being worked on.
+        'unlinked_repo_days' => 90,
+
+        // What the tools and the web app show at once.
+        'closed_per_page' => 50,
+        'find_limit' => 30,
+        'find_limit_max' => 100,
+        'read_tokens' => 6000,
+        'comment_tokens' => 600,
+
+        // How many source chunks one embedding run fills, in batches of `files.embed_batch`.
+        'embed_batches_per_run' => 20,
     ],
 
     /*

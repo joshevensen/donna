@@ -2,6 +2,7 @@
 
 namespace App\Ai\Agents;
 
+use App\Ai\Bundles\GitHubBundle;
 use App\Ai\Contracts\TracksCost;
 use App\Ai\Middleware\AnswerOnFinalStep;
 use App\Ai\Tools\AppAction;
@@ -41,6 +42,7 @@ use Laravel\Ai\Contracts\HasProviderOptions;
 use Laravel\Ai\Contracts\HasTools;
 use Laravel\Ai\Enums\Lab;
 use Laravel\Ai\Promptable;
+use Laravel\Ai\Providers\Tools\ToolSearch;
 use Laravel\Ai\Providers\Tools\WebFetch;
 use Laravel\Ai\Providers\Tools\WebSearch;
 
@@ -78,11 +80,20 @@ class Donna implements Agent, Conversational, HasMiddleware, HasProviderOptions,
 
     /**
      * Everything Donna can do mid-reply. Each tool's work is plain code.
+     *
+     * Her core tools are always sent. An integration's tools come as a
+     * bundle and are deferred: the model is told they can be searched for,
+     * and a tool's definition is only loaded when it looks for it. Tool
+     * definitions are most of her input tokens, and most messages have
+     * nothing to do with GitHub.
      */
     public function tools(): iterable
     {
         $about = ['message' => $this->message];
         $writing = ['reply' => $this->reply];
+
+        // One search covers every bundle: the API allows a single tool search per request.
+        $bundled = [...GitHubBundle::tools()];
 
         return [
             resolve(Remember::class, $about),
@@ -114,6 +125,7 @@ class Donna implements Agent, Conversational, HasMiddleware, HasProviderOptions,
             (new WebSearch)->max(config('donna.web_search.max_uses')),
             (new WebFetch)->max(config('donna.web_fetch.max_uses'))
                 ->withProviderOptions(['max_content_tokens' => config('donna.web_fetch.max_content_tokens')]),
+            ...($bundled === [] ? [] : [new ToolSearch($bundled)]),
         ];
     }
 

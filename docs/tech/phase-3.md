@@ -2,7 +2,7 @@
 
 Josh attaches files in the chat as context for Donna: text, CSV, PDF and images. He reads them in a viewer and edits markdown files together with her. Donna works out which files are worth keeping, and those become something she finds on her own. Scope is in [`phases.md`](../phases.md); concepts in [`domain.md`](../domain.md); look and feel in [`design.md`](../design.md); the chat this builds on is [`phase-2.md`](phase-2.md).
 
-**Status:** built; awaiting daily use. Where the build had to depart from this doc, the text below has been corrected and the change is listed under [What changed while building](#what-changed-while-building). The pickers, edit mode's keyboard, the viewer and "Open original" have not been checked on a real iPhone, and PDF text has not been tried on Josh's real Stripe and Shopify files. The open question at the end (skills' store) is deferred to Phase 4.
+**Status:** built; awaiting daily use. Where the build had to depart from this doc, the text below has been corrected and the change is listed under [What changed while building](#what-changed-while-building). The pickers, edit mode's keyboard, the viewer and "Open original" have not been checked on a real iPhone, and PDF text has not been tried on Josh's real Stripe and Shopify files. The open question at the end (skills' store) was closed by Phase 4: skills are Later.
 
 **Mockup:** eight screens on one canvas, [open the artifact](https://claude.ai/artifact/4R8ZFyMEguk2GUAeidqBj3) (private to Josh). The source is kept in [`phase-3/mockup/`](phase-3/mockup/) so the design survives if the link doesn't. They are static drawings of: the attach sheet, the upload chips (uploading, ready, refused), file cards in the thread with `/files`, the viewer for a kept markdown file, its edit mode with the save conflict, a CSV that isn't kept, a PDF, and the Mac layout with the chat and the file side by side. Where the mockup and this doc disagree, the doc wins. Boards 1, 2, 3 and 8 draw the input as it was before the full-width input with its bottom bar (spend line, small send button); the plus belongs in that bar's left column.
 
@@ -55,7 +55,7 @@ Josh attaches files in the chat as context for Donna: text, CSV, PDF and images.
 - A history screen. Versions are kept and Donna can undo, but there's no UI to browse them.
 - Editing anything but markdown and plain text: CSVs, PDFs and images are read, not changed. Word, Excel and zip files, and OCR as a feature.
 - Sharing files outside Donna, and exporting everything at once. A single file can be downloaded.
-- Skills, which are also files but arrive with the skills loader (Phase 4).
+- Skills, which are also files but arrive with the skills loader (Later; see the open question at the end).
 - Deleting forever, and any automatic deletion. See the open questions.
 
 ---
@@ -305,4 +305,4 @@ Small things the build added or changed, each for a reason found in the code. Th
 
 Settled in the discussion: any text file is accepted but only markdown is edited; Josh doesn't use Word, Excel or Pages, and rarely Google Docs, so there are no extractors for them (a Google Doc is attached as PDF or markdown); Donna decides what to keep and says so; originals live in Spaces; provenance is when and which message, not who; **nothing is deleted automatically and working files don't expire**, so deleting unneeded files is left for a later phase; no lock on files, the preserved original is enough; PDFs are shown as extracted text plus "Open original" for now; images aren't searchable.
 
-1. **Skills (Phase 4) are files too.** I've assumed they get their own store, not this one.
+1. ~~**Skills (Phase 4) are files too.** I've assumed they get their own store, not this one.~~ **Closed by [Phase 4](phase-4.md):** skills are not part of Phase 4. Integrations turned out to be tool bundles, not Agent Skills, so nothing in Phase 4 stores a skill. The `SKILL.md` format, the loader and the question of where skills live move to Later in [`phases.md`](../phases.md), and are decided when that is built.

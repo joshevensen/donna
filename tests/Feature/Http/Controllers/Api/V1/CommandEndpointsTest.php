@@ -39,14 +39,20 @@ it('lists the projects that are not dropped, by name, with the owner only when i
     $kitchen = Project::factory()->create(['name' => 'Kitchen remodel', 'tier' => ProjectTier::Secondary, 'owner_person_id' => $kristen->id]);
     Project::factory()->dropped()->create(['name' => 'Abandoned app']);
 
+    // A project with no repo has no line: its code fields are empty.
+    $noCode = ['repositories' => [], 'open_issues' => 0, 'open_issues_with_pr' => 0, 'pull_requests' => []];
+
     getJson('/api/v1/projects')
         ->assertOk()
-        ->assertExactJson(['data' => [
-            ['id' => $fibermade->id, 'name' => 'fibermade', 'tier' => 'main', 'status' => 'active', 'owner' => null],
-            ['id' => $garage->id, 'name' => 'Garage gym', 'tier' => null, 'status' => 'proposed', 'owner' => 'Kristen'],
-            ['id' => $kitchen->id, 'name' => 'Kitchen remodel', 'tier' => 'secondary', 'status' => 'active', 'owner' => 'Kristen'],
-            ['id' => $storyrift->id, 'name' => 'Storyrift', 'tier' => 'fun', 'status' => 'parked', 'owner' => null],
-        ]]);
+        ->assertExactJson([
+            'data' => [
+                ['id' => $fibermade->id, 'name' => 'fibermade', 'tier' => 'main', 'status' => 'active', 'owner' => null, ...$noCode],
+                ['id' => $garage->id, 'name' => 'Garage gym', 'tier' => null, 'status' => 'proposed', 'owner' => 'Kristen', ...$noCode],
+                ['id' => $kitchen->id, 'name' => 'Kitchen remodel', 'tier' => 'secondary', 'status' => 'active', 'owner' => 'Kristen', ...$noCode],
+                ['id' => $storyrift->id, 'name' => 'Storyrift', 'tier' => 'fun', 'status' => 'parked', 'owner' => null, ...$noCode],
+            ],
+            'meta' => ['unlinked_repositories' => 0],
+        ]);
 });
 
 it('lists the people Donna knows, by name, leaving out Josh and Donna herself', function () {

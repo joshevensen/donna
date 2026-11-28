@@ -2,25 +2,21 @@
 
 namespace App\Http\Controllers\Api\V1;
 
-use App\Enums\ProjectStatus;
+use App\Code\ProjectLines;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\ProjectResource;
-use App\Models\Project;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class ProjectController extends Controller
 {
     /**
-     * Every project that hasn't been dropped, by name, for `/projects`.
+     * Every project that hasn't been dropped, by name, each with its line,
+     * for `/projects`. Answered by queries: no model is asked.
      */
-    public function index(): AnonymousResourceCollection
+    public function index(ProjectLines $lines): AnonymousResourceCollection
     {
-        $projects = Project::query()
-            ->with('owner')
-            ->whereNot('status', ProjectStatus::Dropped)
-            ->orderByRaw('lower(name)')
-            ->get();
-
-        return ProjectResource::collection($projects);
+        return ProjectResource::collection($lines->all())->additional([
+            'meta' => ['unlinked_repositories' => $lines->unlinked()->count()],
+        ]);
     }
 }

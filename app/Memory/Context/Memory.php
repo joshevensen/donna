@@ -5,6 +5,7 @@ namespace App\Memory\Context;
 use App\Models\CharacterProfile;
 use App\Models\InterviewArea;
 use App\Models\Project;
+use App\Models\Repository;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
@@ -27,6 +28,9 @@ final class Memory
      * @param  Collection<int, RelatedChunk>  $chunks  The best-matching parts of kept files (Archive Memory).
      * @param  Collection<int, FileInPlay>  $files  Files attached or touched lately.
      * @param  array{kept: int, working: int}  $fileCounts
+     * @param  Collection<int, RelatedSource>  $sources  The best-matching parts of synced repo text: docs, issues, pull requests, comments.
+     * @param  Collection<int, Repository>  $unlinkedRepositories  Repos worked on lately that are in no project and have had none proposed.
+     * @param  string|null  $syncProblem  What to tell her when the repo sync is failing.
      */
     public function __construct(
         public CarbonImmutable $now,
@@ -44,5 +48,8 @@ final class Memory
         public Collection $chunks = new Collection,
         public Collection $files = new Collection,
         public array $fileCounts = ['kept' => 0, 'working' => 0],
+        public Collection $sources = new Collection,
+        public Collection $unlinkedRepositories = new Collection,
+        public ?string $syncProblem = null,
     ) {}
 }

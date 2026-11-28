@@ -378,6 +378,155 @@ button:disabled {
     text-transform: uppercase;
 }
 
+/*
+ | The answers to /projects and /repos, and what a lookup found: cards inside
+ | one of Donna's bubbles, on the same dark wash as a file card there.
+ */
+
+.project-card,
+.repo-card {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--donna-canvas-45);
+    color: var(--donna-shirt);
+    font-size: 1rem;
+    line-height: 1.4;
+    text-align: left;
+    white-space: normal;
+}
+
+.project-card {
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px 12px;
+}
+
+/* Everything a project card says, in one box, so a screen reader can be pointed at it as the card's description. */
+.project-card__described {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 100%;
+    min-width: 0;
+}
+
+.project-card__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 8px;
+    min-width: 0;
+}
+
+.project-card__name {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.project-card__tagline,
+.repo-card__line {
+    color: rgb(244 235 225 / 80%);
+    font-size: 0.75rem;
+    overflow-wrap: anywhere;
+}
+
+.project-card__line {
+    color: rgb(244 235 225 / 85%);
+    font-size: 0.8125rem;
+}
+
+.project-card__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+/*
+ | A pull request's CI: its mark and its word, on Inset. Failing is outlined
+ | in Error with an Error cross, and still says so in words.
+ */
+.ci-chip {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 8px 3px 6px;
+    border-radius: 999px;
+    background: var(--donna-inset);
+    color: var(--donna-shirt);
+    font-size: 0.75rem;
+    font-weight: 400;
+    line-height: 1.4;
+    white-space: nowrap;
+}
+
+.ci-chip[data-ci="failing"] {
+    box-shadow: inset 0 0 0 1px var(--donna-error);
+}
+
+.ci-chip[data-ci="failing"] svg {
+    color: var(--donna-error);
+}
+
+/* No mark to make room for. */
+.ci-chip[data-ci="none"] {
+    padding-left: 8px;
+}
+
+.repo-card {
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px 8px 10px;
+}
+
+.repo-card__icon,
+.repo-card__chevron {
+    display: flex;
+    flex-shrink: 0;
+}
+
+.repo-card__chevron {
+    color: rgb(244 235 225 / 80%);
+}
+
+.repo-card__text {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.repo-card__name {
+    font-size: 0.875rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.repo-card__name[data-mono="true"] {
+    font-family: var(--font-mono);
+}
+
+/* Under the projects: how many repos are in none of them, and the command that lists them. */
+.listing-note {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 6px;
+    margin: 0;
+    padding: 0 4px;
+    color: rgb(244 235 225 / 85%);
+    font-size: 0.8125rem;
+}
+
+.listing-note__command {
+    font-family: var(--font-mono);
+}
+
 .row__info {
     display: flex;
     flex-wrap: wrap;
@@ -862,6 +1011,11 @@ a.button {
 .picker__description {
     color: var(--donna-shirt-65);
     font-size: 0.8125rem;
+}
+
+/* What a command takes after its name, as a hint: "/issue repo number". */
+.picker__args {
+    color: var(--donna-shirt-65);
 }
 
 /* Why send is waiting on the attached files. */
@@ -1667,6 +1821,609 @@ a.button {
     padding: 0 8px;
     border-radius: 12px;
     font-size: 0.875rem;
+}
+
+/*
+ | The repo, issue, pull request and doc views. They share the viewer's
+ | panel and are read-only: no keep switch, no edit mode. One opened from
+ | another sits over it; the one underneath stays in the page, hidden, so
+ | Back finds it where it was left.
+ */
+
+.viewer[hidden] {
+    display: none;
+}
+
+/* The same thing on GitHub: the one outlined link in the header. */
+.viewer__github {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 14px;
+    box-shadow: inset 0 0 0 1px var(--donna-hover);
+    color: var(--donna-shirt);
+    font-size: 0.9375rem;
+    text-decoration: none;
+}
+
+.viewer__sub {
+    margin: 0;
+    padding: 0 4px 0 12px;
+    color: var(--donna-shirt-65);
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
+}
+
+/* A doc is named by its path. */
+.viewer__name--path {
+    font-family: var(--font-mono);
+    font-size: 1rem;
+}
+
+/* Above an issue's title: the repo and the number. */
+.viewer__crumb {
+    flex: 1 1 0;
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    color: var(--donna-shirt-65);
+    font-size: 0.9375rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.viewer__crumb-number {
+    color: var(--donna-shirt);
+}
+
+.viewer__headline {
+    margin: 0;
+    padding: 0 4px 0 12px;
+    font-size: 1.25rem;
+    font-weight: 600;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+/* State, labels, milestone, author: one wrapping row under the title. */
+.work-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 0 4px 0 12px;
+    font-size: 0.75rem;
+}
+
+.work-meta__quiet,
+.work-meta__branches {
+    color: var(--donna-shirt-65);
+    overflow-wrap: anywhere;
+}
+
+.work-meta__branches {
+    font-family: var(--font-mono);
+}
+
+.work-meta__link {
+    min-height: 32px;
+    color: rgb(244 235 225 / 80%);
+}
+
+@media (min-width: 768px) {
+    /* Back stays at the start; only Close moves to the far end. */
+    .viewer__back {
+        order: 0;
+    }
+
+    .viewer__sub,
+    .viewer__headline,
+    .work-meta {
+        padding: 0;
+    }
+}
+
+/* A label, outlined; a state, filled. */
+.pill {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    box-shadow: inset 0 0 0 1px var(--donna-hover);
+    color: rgb(244 235 225 / 80%);
+    font-size: 0.75rem;
+    font-weight: 400;
+    line-height: 1.4;
+}
+
+.pill--filled {
+    padding: 3px 8px 3px 6px;
+    background: var(--donna-raised);
+    box-shadow: none;
+    color: var(--donna-shirt);
+}
+
+/* On a card, which is Raised already. */
+.work-card .pill--filled {
+    padding: 2px 8px;
+    background: var(--donna-inset);
+}
+
+/* A repo's three tabs. The selected one is Shirt, heavier, and underlined. */
+.viewer__header--tabs {
+    padding-bottom: 0;
+}
+
+.tabs {
+    display: flex;
+    gap: 4px;
+    padding: 2px 4px 0 8px;
+    overflow-x: auto;
+}
+
+@media (min-width: 768px) {
+    .tabs {
+        padding: 2px 0 0;
+        margin-left: -12px;
+    }
+}
+
+.tab {
+    flex-shrink: 0;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 0;
+    background: transparent;
+    color: var(--donna-shirt-65);
+    font-size: 0.9375rem;
+    white-space: nowrap;
+}
+
+.tab:focus-visible {
+    outline-offset: -2px;
+}
+
+.tab[aria-selected="true"] {
+    box-shadow: inset 0 -2px 0 var(--donna-shirt);
+    color: var(--donna-shirt);
+    font-weight: 600;
+}
+
+.tab__count {
+    font-size: 0.8125rem;
+    font-weight: 400;
+}
+
+/* What a tab lists: groups of cards, or a repo's docs by path. */
+.viewer__body--list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 12px;
+}
+
+.viewer__body--list > *,
+.viewer__body--work > * {
+    flex-shrink: 0;
+    width: 100%;
+    max-width: 560px;
+    margin-right: auto;
+    margin-left: auto;
+}
+
+.work-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.work-group__title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 0 6px 2px;
+    color: var(--donna-shirt-65);
+    font-size: 0.8125rem;
+    font-weight: 400;
+}
+
+.work-group__title svg {
+    flex-shrink: 0;
+}
+
+/* An issue or a pull request in a list. */
+.work-card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--donna-raised);
+    color: var(--donna-shirt);
+    line-height: 1.4;
+    text-align: left;
+}
+
+.work-card:hover,
+.work-link:hover {
+    background: var(--donna-hover);
+}
+
+.work-card__head {
+    display: flex;
+    gap: 8px;
+    min-width: 0;
+}
+
+.work-card__number {
+    flex-shrink: 0;
+    color: var(--donna-shirt-65);
+    font-size: 0.875rem;
+    line-height: 1.5;
+}
+
+.work-card__title {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.work-card__marks {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.work-card__marks:empty {
+    display: none;
+}
+
+.work-card__none {
+    color: var(--donna-shirt-65);
+    font-size: 0.75rem;
+}
+
+.work-empty {
+    margin: 0;
+    padding: 8px 6px;
+    color: var(--donna-shirt-65);
+    font-size: 0.875rem;
+}
+
+/* "Show closed issues", then "Show more". */
+.work-more {
+    align-self: center;
+    width: auto;
+    min-height: 44px;
+    padding: 0 16px;
+    border: 0;
+    background: transparent;
+    color: var(--donna-shirt-65);
+    font-size: 0.875rem;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.viewer__body--list > .work-more {
+    width: auto;
+}
+
+.doc-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-top: 0;
+    margin-bottom: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.doc-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 10px;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--donna-shirt);
+    text-align: left;
+}
+
+button.doc-row:hover {
+    background: var(--donna-raised);
+}
+
+.doc-row svg {
+    flex-shrink: 0;
+    color: var(--donna-shirt-65);
+}
+
+.doc-row__path {
+    flex: 1 1 0;
+    min-width: 0;
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
+}
+
+.doc-row[data-skipped="true"] {
+    color: var(--donna-shirt-65);
+}
+
+.doc-row__note {
+    flex-shrink: 0;
+    font-size: 0.75rem;
+}
+
+/* An issue or a pull request: what it is linked to, its body, its comments. */
+.viewer__body--work {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 12px 16px 20px;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+}
+
+.viewer__article--work {
+    font-size: 0.9375rem;
+    line-height: 1.5;
+}
+
+.viewer__article--work .markdown {
+    gap: 8px;
+}
+
+.viewer__article--work .markdown :is(h1, h2, h3, h4, h5, h6) {
+    margin-top: 4px;
+    font-size: 1rem;
+}
+
+/* The pull request that closes this issue: tap it to read it. */
+.work-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--donna-raised);
+    color: var(--donna-shirt);
+    line-height: 1.4;
+    text-align: left;
+}
+
+.work-link > svg {
+    flex-shrink: 0;
+}
+
+/* The title, state and CI together: what a screen reader reads as the card's description. */
+.work-link__described {
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.work-link__text {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.work-link__title {
+    font-size: 0.875rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.work-link__line {
+    color: var(--donna-shirt-65);
+    font-size: 0.75rem;
+}
+
+/* A pull request's CI on its latest push, then each check. */
+.ci {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: var(--donna-raised);
+}
+
+.ci__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 8px;
+}
+
+.ci__mark {
+    display: flex;
+    flex-shrink: 0;
+}
+
+.ci[data-ci="failing"] .ci__mark {
+    color: var(--donna-error);
+}
+
+.ci__title {
+    flex: 1 1 auto;
+    margin: 0;
+    font-size: 0.9375rem;
+    font-weight: 600;
+}
+
+.ci__sha,
+.check__line {
+    flex-shrink: 0;
+    color: var(--donna-shirt-65);
+    font-size: 0.75rem;
+}
+
+.ci__none {
+    margin: 0;
+    color: var(--donna-shirt-65);
+    font-size: 0.875rem;
+}
+
+.ci__checks {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.875rem;
+}
+
+.check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+    color: var(--donna-shirt);
+    text-decoration: none;
+}
+
+.check__mark {
+    display: flex;
+    flex-shrink: 0;
+}
+
+.check[data-state="failed"] .check__mark {
+    color: var(--donna-error);
+}
+
+.check[data-state="skipped"] .check__mark {
+    color: var(--donna-shirt-65);
+}
+
+.check__name {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+/* Comments, in order. A person's is Raised; one of Orc's own is quieter, on Inset. */
+.comments {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 12px;
+    border-top: 1px solid var(--donna-inset);
+}
+
+.comments__title {
+    margin: 0;
+    color: var(--donna-shirt-65);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.comment {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: var(--donna-raised);
+    overflow-wrap: anywhere;
+}
+
+.comment__meta {
+    margin: 0;
+    color: var(--donna-shirt-65);
+    font-size: 0.75rem;
+}
+
+.comment__author {
+    color: var(--donna-shirt);
+    font-weight: 600;
+}
+
+.comment__path {
+    font-family: var(--font-mono);
+}
+
+.comment[data-orc="true"] {
+    background: var(--donna-inset);
+    color: rgb(244 235 225 / 80%);
+    font-size: 0.875rem;
+}
+
+.comment[data-orc="true"] .comment__author {
+    color: inherit;
+    font-weight: 400;
+}
+
+/*
+ | Text synced from a repo is GitHub's markdown: tables and task lists as
+ | well. A table is as wide as its columns need and scrolls sideways inside
+ | its own box, with an Inset header, so it never widens the page.
+ */
+.markdown__table {
+    max-width: 100%;
+    overflow-x: auto;
+    border-radius: 10px;
+    box-shadow: inset 0 0 0 1px var(--donna-inset);
+}
+
+.markdown[data-gfm="true"] table {
+    display: table;
+    width: max-content;
+    min-width: 100%;
+    font-size: 0.8125rem;
+    line-height: 1.4;
+}
+
+.markdown[data-gfm="true"] :is(th, td) {
+    max-width: 16rem;
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--donna-inset);
+    vertical-align: top;
+}
+
+.markdown[data-gfm="true"] th {
+    background: var(--donna-inset);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.markdown[data-gfm="true"] tr:last-child td {
+    border-bottom: 0;
+}
+
+.markdown[data-gfm="true"] .contains-task-list {
+    padding-left: 2px;
+    list-style: none;
+}
+
+.markdown[data-gfm="true"] .task-list-item input {
+    margin: 0 8px 0 0;
+    accent-color: var(--donna-shirt);
 }
 
 /* Signing in, and the two one-button pages that arrive from an email. */

@@ -6,7 +6,7 @@ import type { FileState } from '../lib/files';
 import { uuid } from '../lib/platform';
 import { RevealQueue } from '../lib/reveal';
 import { type OutboxItem, storage } from '../lib/storage';
-import type { Note, TimelineItem } from '../lib/timeline';
+import type { Note, NoteCards, TimelineItem } from '../lib/timeline';
 import { useOnline } from './useOnline';
 
 const PAGE = 30;
@@ -38,8 +38,8 @@ export interface Conversation {
     discardSend: (key: string) => void;
     retryReply: (id: number) => void;
     loadOlder: () => void;
-    /** Show something on this device only, as Donna's (the default) or as what Josh typed. With files, the answer to /files. */
-    addNote: (text: string, who?: Note['who'], files?: FileItem[]) => void;
+    /** Show something on this device only, as Donna's (the default) or as what Josh typed. With files, the answer to /files; with cards, a command's answer drawn as cards. */
+    addNote: (text: string, who?: Note['who'], files?: FileItem[], cards?: NoteCards) => void;
     /** Take in a file as the server just described it (the viewer saw it, or changed it). */
     noteFile: (file: FileState & { id: number }) => void;
 }
@@ -279,8 +279,8 @@ export function useMessages(): Conversation {
     }, [loadingOlder, merge, nextBefore, reach]);
 
     const addNote = useCallback(
-        (text: string, who: Note['who'] = 'donna', files?: FileItem[]) => {
-            setNotes((existing) => [...existing, { id: uuid(), who, text, ...(files ? { files } : {}), createdAt: new Date().toISOString() }]);
+        (text: string, who: Note['who'] = 'donna', files?: FileItem[], cards?: NoteCards) => {
+            setNotes((existing) => [...existing, { id: uuid(), who, text, ...(files ? { files } : {}), ...(cards ? { cards } : {}), createdAt: new Date().toISOString() }]);
             noteFiles(files ?? []);
         },
         [noteFiles],

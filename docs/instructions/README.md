@@ -19,7 +19,8 @@ Each file is one task. Do them in this order the first time. Afterwards they are
 | 7 | [`backups.md`](backups.md) | Droplet backups and database dumps to Spaces |
 | 8 | [`mail.md`](mail.md) | The email provider that delivers sign-in codes, its DNS records, and signing in without email |
 | 9 | [`web-push.md`](web-push.md) | Notification keys, installing Donna to the iPhone's Home Screen, and turning notifications on |
-| 10 | [`verify-setup.md`](verify-setup.md) | How to tell it all works |
+| 10 | [`github-app.md`](github-app.md) | Donna's GitHub App: creating it, its read-only permissions and events, storing its secrets with `donna:github`, installing it on your account and `ptrnformat`, and checking the first sync |
+| 11 | [`verify-setup.md`](verify-setup.md) | How to tell it all works |
 
 ## Optional and reference
 
@@ -30,7 +31,7 @@ Each file is one task. Do them in this order the first time. Afterwards they are
 
 ## Conventions
 
-- Forge, DigitalOcean, Anthropic and Resend rename their screens now and then. Where a label doesn't match what you see, the goal of the step is what matters.
+- Forge, DigitalOcean, Anthropic, Resend and GitHub rename their screens now and then. Where a label doesn't match what you see, the goal of the step is what matters.
 - A step marked *(unverified)* was written from documentation, not followed live. When you follow one and it differs, fix the file.
 - Commands assume the server's `forge` user and the site at `/home/forge/donna.joshevensen.com`. The app itself lives in `/home/forge/donna.joshevensen.com/current`, which is where the commands below run.
 - Never put a key in the repo, in a chat with Donna, or in a pull request.

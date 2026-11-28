@@ -1,0 +1,43 @@
+{
+  "id": 7001,
+  "name": "API (Pint + tests)",
+  "node_id": "CR_7001",
+  "head_sha": "3f9c2a1b6d7e8f90123456789abcdef012345678",
+  "external_id": "",
+  "url": "https://api.github.com/repos/joshevensen/fibermade-app/check-runs/7001",
+  "html_url": "https://github.com/joshevensen/fibermade-app/actions/runs/1/job/7001",
+  "details_url": "https://github.com/joshevensen/fibermade-app/actions/runs/1/job/7001",
+  "status": "completed",
+  "conclusion": "success",
+  "started_at": "2026-11-28T16:01:00Z",
+  "completed_at": "2026-11-28T16:03:00Z",
+  "output": {
+    "title": null,
+    "summary": null,
+    "text": null,
+    "annotations_count": 0
+  },
+  "check_suite": {
+    "id": 4401
+  },
+  "app": {
+    "id": 15368,
+    "slug": "github-actions",
+    "name": "GitHub Actions"
+  },
+  "pull_requests": [
+    {
+      "url": "https://api.github.com/repos/joshevensen/fibermade-app/pulls/48",
+      "id": 6600048,
+      "number": 48,
+      "head": {
+        "ref": "x",
+        "sha": "3f9c2a1b6d7e8f90123456789abcdef012345678"
+      },
+      "base": {
+        "ref": "main",
+        "sha": "0000000000000000000000000000000000000001"
+      }
+    }
+  ]
+}

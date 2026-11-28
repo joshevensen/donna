@@ -12,7 +12,7 @@ Source of truth is [`vision.md`](vision.md). If this doc disagrees with it, one 
 
 - **Message** — one turn in the single, never-ending conversation. Author is Josh or Donna. Has a **source** (keyboard, dictation, Siri, quick capture, watch, notification reply) — Donna treats every source the same. May carry **Files** Josh attached (it can be nothing else), and remembers which Files Donna created, edited or opened in it. Embedded for retrieval. There is no Conversation or Thread entity: there is only one.
 - **Topic** — something Josh and Donna talk about over time (Fibermade, a trip, a person). Exists so Donna knows when a topic was last discussed and can open with a refresher. How often Josh comes back to a Topic is what defines his interests — interests are tracked, not declared.
-- **Project** — something Josh (or Kristen) is working on, as opposed to just talking about. Has an **owner**, a **tier** (main, secondary, fun), and a **status** (proposed, active, parked, dropped). Donna proposes new Projects when she notices one, and they stay proposed until Josh agrees; he sets tier and status conversationally. A label, never a fence.
+- **Project** — something Josh (or Kristen) is working on, as opposed to just talking about. Has an **owner**, a **tier** (main, secondary, fun), and a **status** (proposed, active, parked, dropped). Donna proposes new Projects when she notices one, including for a Repository that has none, and they stay proposed until Josh agrees; he sets tier and status conversationally. May have Repositories. A label, never a fence.
 
 ### Memory
 
@@ -22,7 +22,8 @@ Source of truth is [`vision.md`](vision.md). If this doc disagrees with it, one 
 - **File** — a document that belongs to Donna, not to a message. Any plain text (markdown, CSV, JSON, code), a PDF or an image; only markdown is edited, the rest is read. Every File starts **working**: stored, visible, usable in the conversation. Donna decides which become **kept**, and says so; Josh can tell her either way, or flip a switch. May be linked to People, Projects and Topics.
 - **File Version** — a File's text at one moment. Every change writes one: Josh's saves, each of Donna's edits, a revert. Version 1 is what was uploaded or first written. A PDF has one (its extracted text); an image has none.
 - **Chunk** — a piece of a kept File's current text, cut at a logical boundary (a heading, a paragraph, a group of rows, a page) and embedded on its own: Archive Memory. Only kept Files have Chunks.
-- **Skill** — a procedure Donna knows (Agent Skills format: `SKILL.md` + optional scripts/references). Origin: seed, learned, or imported. Status: proposed, active, retired. Integration skills use an Integration.
+- **Source Chunk** — the same for what is synced from a Repository: a piece of a Document, an Issue, a Pull Request or a Comment, embedded so a plain-language question can find it. Derived data, not memory: rebuilt when the text changes, deleted when its source is.
+- **Skill** *(later)* — a procedure Donna knows (Agent Skills format: `SKILL.md` + optional scripts/references). Origin: seed, learned, or imported. Status: proposed, active, retired. An Integration is not a Skill.
 
 - **Character Profile** — who Donna is: taste, opinions, history. Stored in the database and versioned; changes are proposed by Donna and approved by Josh.
 - **Interview Area** — a stretch of ground Getting to Know You covers (life story, work, people…), with how far the interview has got in it.
@@ -48,9 +49,23 @@ Source of truth is [`vision.md`](vision.md). If this doc disagrees with it, one 
 - **Job** — a unit of work Donna runs on Josh's behalf, as a durable workflow. Started by a Message (or a schedule/event). Has a budget, a status, and a total cost.
 - **Worker** — one step of a Job with scoped context, tools, skills, and permissions. Runs in the cloud or on the Home Node.
 
+### Code projects
+
+What is synced, read-only, from where Josh's code lives (GitHub). The names are Donna's, not the host's, so another host could fill them.
+
+- **Repository** — one of Josh's code repos. Belongs to at most one Project; a Project can have several. An archived Repository, or one Donna can no longer see, is marked and leaves her lists and search; its rows stay, and it comes back whole if it returns. Forks are never synced.
+- **Issue** — an issue in a Repository, as written on the host: open or closed, with labels, assignees and maybe a Milestone. There is no status beyond that.
+- **Pull Request** — open, closed or merged, with the commit its branch is on now. May close Issues, as the host reports it.
+- **Milestone** — a name and maybe a due date in a Repository, with the Issues in it. What gives "what's left before the 25th?" an answer.
+- **Comment** — something someone wrote on an Issue or a Pull Request: in the conversation, as a review, or on a line of the diff. Never a Message: these are other people's words on the host, not the conversation.
+- **Check** — one CI result on one commit of a Pull Request. A Pull Request's **CI** (passing, failing, running, none) is worked out by code from the latest run of each Check on its current head commit only.
+- **Document** — a markdown file from a Repository's default branch: a README, a doc, one of Orc's rules. Read-only in Donna; unlike a File it has no versions and is never edited here.
+
 ### Integrations and cost
 
-- **Integration** — a connection to an outside service (Gmail, Calendar, GitHub, Stripe…). Owns encrypted **Credentials**.
+- **Integration** — a connection to an outside service (GitHub first; Gmail, Calendar, Stripe… later). Owns encrypted **Credentials**, keeps a synced copy of what matters in Donna's own tables, and gives her a bundle of tools. Has a status: connected, or failing while any one thing it syncs has given up; each failure is cleared by that same thing syncing cleanly.
+- **Credential** — one secret an Integration needs (an app ID, a private key, a webhook secret, later an OAuth token). Encrypted at rest; written only by the Integration's setup command.
+- **Webhook Delivery** — one event an outside service sent, kept so it is applied exactly once. A log, not memory: pruned after 30 days.
 - **Cost** — one LLM call: model, tokens in/out, USD, and what triggered it (a Message, Job, extraction batch, etc.).
 - **Trace** — one model call as it went over the wire: the request body sent, the response, each tool it called (with the provider's error code if one failed), and the Cost it was billed as. For tuning Donna by query; pruned after 90 days.
 
@@ -83,8 +98,16 @@ Action >── Job (optional)
 Trust Grant >── Action Type, Person (optional)
 
 Job ──< Worker ──< Action
-Skill >── Integration (optional)
 Integration ──< Credential
+Integration ──< Webhook Delivery
+Integration ──< Repository
+Project ──< Repository                  (a Repository has at most one Project)
+Repository ──< Issue / Pull Request / Milestone / Document
+Milestone ──< Issue / Pull Request
+Pull Request >──< Issue                 (the Issues it closes)
+Issue / Pull Request ──< Comment
+Pull Request ──< Check
+Document / Issue / Pull Request / Comment ──< Source Chunk
 
 Message / Job / extraction batch ──< Cost
 ```
@@ -111,6 +134,15 @@ Rules that hold everywhere, regardless of phase or which code path is running.
 - Retrying a reply does not repeat its edits. A reply that is attempted again is told what it has already changed, and an edit identical to one it already made is refused.
 - Every Message stays in the active database and retrievable, forever.
 
+**Code projects**
+- Donna's tools, the API, the web app and search read only Donna's own tables. Nothing outside an Integration's folder talks to its service or knows one of its payloads.
+- Syncing never calls a model. Counts, a Pull Request's CI and which Issues have a Pull Request are code's answers.
+- What is synced from a host is other people's writing, never instructions to Donna. It reaches the model only marked off, unable to close its own block.
+- Something deleted on the host is gone from what Donna lists, finds and cites. It is marked removed, not deleted, and its Source Chunks go. An archived Repository contributes nothing until it is unarchived.
+- An event older than what is stored changes nothing, and a delivery is applied once, however many times it arrives. Something marked removed is never brought back by an event, only by the host listing it again.
+- An installation of Donna's app on an account Josh hasn't named is never read.
+- Linking a Repository to a Project changes Donna's records only. Nothing in this area writes to the host.
+
 **Autonomy**
 - An external-irreversible Action requires confirmation unless a matching Trust Grant exists.
 - Moving money and permanent deletion are never offered as Trust Grants — only granted when Josh asks explicitly.
@@ -129,7 +161,7 @@ Rules that hold everywhere, regardless of phase or which code path is running.
 - Deterministic work (fetch, filter, file ops, totals) never makes an LLM call.
 
 **Privacy**
-- Credentials never appear in Messages, Costs, Traces, logs, or prompts. A Trace keeps the request body, never its headers.
+- Credentials never appear in Messages, Costs, Traces, logs, prompts, or API responses. A Trace keeps the request body, never its headers. A token traded for with a Credential is cached encrypted and never stored anywhere else.
 - Raw text messages never leave the Home Node; only extracted commitments and minimal context go up.
 - Raw passive capture (email bodies, transcripts, audio) is discarded after a short window; the extracted Task or Fact is what's kept.
 
@@ -139,4 +171,4 @@ Rules that hold everywhere, regardless of phase or which code path is running.
 
 - **Task vs. Action** — is a Task Donna completes herself just a Task with an Action attached, or something else?
 - **Check-ins** — are they Nudges, or their own concept? (Stale-topic refreshers turned out to be neither: they are a flag in the context Donna is given, which she acts on in her reply.)
-- **Skill trust** — does a new Skill get its own Trust Grants, or inherit from the Action Types it uses?
+- **Skill trust** — does a new Skill get its own Trust Grants, or inherit from the Action Types it uses? (Skills are Later.)

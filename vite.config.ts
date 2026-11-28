@@ -10,4 +10,9 @@ export default defineConfig({
         }),
         react(),
     ],
+    build: {
+        // One bundle on purpose: a second chunk that fails to load on a patchy phone connection
+        // would blank the app. It passed Vite's 500 kB note when the viewer gained GFM tables.
+        chunkSizeWarningLimit: 700,
+    },
 });

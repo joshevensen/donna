@@ -7,6 +7,7 @@ use App\Memory\Context\RelatedChunk;
 use App\Memory\Context\RelatedExchange;
 use App\Memory\Context\RelatedFact;
 use App\Memory\Context\RelatedPerson;
+use App\Memory\Context\RelatedSource;
 use App\Memory\Context\RelatedTopic;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Arr;
@@ -25,13 +26,15 @@ class ContextSources
      * people and topics have none, so a couple of places are kept for them.
      *
      * A part of a kept file is named "File name › Heading" and carries the
-     * file's ID, so tapping it opens the file.
+     * file's ID, so tapping it opens the file. A part of synced repo text is
+     * a `repo` source: "repo › doc or issue › heading", with its address on
+     * the host and what the app opens for it.
      *
      * Each also carries why it was picked: its retrieval score, if it has
      * one, and how it matched. That is for tuning by query; the API leaves
      * it out.
      *
-     * @return list<array{type: string, label: string, file_id?: int, why: array{score?: float, matched: list<string>}}>
+     * @return list<array{type: string, label: string, file_id?: int, url?: string, open?: array{type: string, id: int}, why: array{score?: float, matched: list<string>}}>
      */
     public function from(Memory $memory): array
     {
@@ -71,6 +74,14 @@ class ContextSources
                 'file_id' => $related->chunk->file_id,
                 'why' => $this->why($related->score, $related->why),
             ]),
+            ...$memory->sources->map(fn (RelatedSource $related): array => array_filter([
+                'score' => $related->score,
+                'type' => 'repo',
+                'label' => $related->label(),
+                'url' => $related->url(),
+                'open' => $related->opens(),
+                'why' => $this->why($related->score, $related->why),
+            ], fn (mixed $value): bool => $value !== null)),
         ])
             ->sortByDesc('score')
             ->take($limit - min($named->count(), config('donna.context.sources_named')))

@@ -1,0 +1,82 @@
+[
+  {
+    "url": "https://api.github.com/repos/joshevensen/fibermade-app/issues/comments/9001",
+    "html_url": "https://github.com/joshevensen/fibermade-app/issues/42#issuecomment-9001",
+    "issue_url": "https://api.github.com/repos/joshevensen/fibermade-app/issues/42",
+    "id": 9001,
+    "node_id": "IC_kwDO9001",
+    "user": {
+      "login": "joshevensen",
+      "id": 583231,
+      "node_id": "MDQ6VXNlcn583231",
+      "avatar_url": "https://avatars.githubusercontent.com/u/583231?v=4",
+      "html_url": "https://github.com/joshevensen",
+      "type": "User",
+      "site_admin": false
+    },
+    "created_at": "2026-11-26T15:00:00Z",
+    "updated_at": "2026-11-26T15:00:00Z",
+    "author_association": "OWNER",
+    "body": "Studio two goes first. Their export has 180 products."
+  },
+  {
+    "url": "https://api.github.com/repos/joshevensen/fibermade-app/issues/comments/9002",
+    "html_url": "https://github.com/joshevensen/fibermade-app/issues/42#issuecomment-9002",
+    "issue_url": "https://api.github.com/repos/joshevensen/fibermade-app/issues/42",
+    "id": 9002,
+    "node_id": "IC_kwDO9002",
+    "user": {
+      "login": "claude[bot]",
+      "id": 209825114,
+      "node_id": "MDQ6VXNlcn209825114",
+      "avatar_url": "https://avatars.githubusercontent.com/u/209825114?v=4",
+      "html_url": "https://github.com/claude[bot]",
+      "type": "Bot",
+      "site_admin": false
+    },
+    "created_at": "2026-11-27T20:01:00Z",
+    "updated_at": "2026-11-27T20:01:00Z",
+    "author_association": "OWNER",
+    "body": "<!-- orc:note -->\nOpened #48. Standard tier."
+  },
+  {
+    "url": "https://api.github.com/repos/joshevensen/fibermade-app/issues/comments/9003",
+    "html_url": "https://github.com/joshevensen/fibermade-app/issues/48#issuecomment-9003",
+    "issue_url": "https://api.github.com/repos/joshevensen/fibermade-app/issues/48",
+    "id": 9003,
+    "node_id": "IC_kwDO9003",
+    "user": {
+      "login": "joshevensen",
+      "id": 583231,
+      "node_id": "MDQ6VXNlcn583231",
+      "avatar_url": "https://avatars.githubusercontent.com/u/583231?v=4",
+      "html_url": "https://github.com/joshevensen",
+      "type": "User",
+      "site_admin": false
+    },
+    "created_at": "2026-11-28T09:00:00Z",
+    "updated_at": "2026-11-28T09:00:00Z",
+    "author_association": "OWNER",
+    "body": "Does this handle variants without a SKU?"
+  },
+  {
+    "url": "https://api.github.com/repos/joshevensen/fibermade-app/issues/comments/9004",
+    "html_url": "https://github.com/joshevensen/fibermade-app/issues/48#issuecomment-9004",
+    "issue_url": "https://api.github.com/repos/joshevensen/fibermade-app/issues/48",
+    "id": 9004,
+    "node_id": "IC_kwDO9004",
+    "user": {
+      "login": "claude[bot]",
+      "id": 209825114,
+      "node_id": "MDQ6VXNlcn209825114",
+      "avatar_url": "https://avatars.githubusercontent.com/u/209825114?v=4",
+      "html_url": "https://github.com/claude[bot]",
+      "type": "Bot",
+      "site_admin": false
+    },
+    "created_at": "2026-11-28T09:10:00Z",
+    "updated_at": "2026-11-28T09:10:00Z",
+    "author_association": "OWNER",
+    "body": "<!-- orc:reply 9003 -->\nYes: a variant without a SKU gets one from its colorway name. Covered by `ShopifyImportTest::it_names_skuless_variants`."
+  }
+]
