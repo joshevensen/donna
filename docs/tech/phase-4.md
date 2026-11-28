@@ -2,7 +2,9 @@
 
 Donna can see Josh's code projects. His GitHub repos are synced into her database, so she can discuss any project with him, and he can read an issue or a project doc in the chat without spending tokens. This is Donna's first integration with an outside service, so it also sets the pattern every later one follows: a credential, a sync into Donna's own tables, and a bundle of tools that loads only when it's needed. Nothing is written to GitHub, so trust doesn't have to exist yet. Scope is in [`phases.md`](../phases.md); concepts in [`domain.md`](../domain.md); look and feel in [`design.md`](../design.md); the viewer this reuses is [`phase-3.md`](phase-3.md).
 
-**Status:** draft, written 2026-11-28 from an interview with Josh; awaiting his approval. The mockup hasn't been drawn yet: the repo browser and the issue view need one before this is approved.
+**Status:** draft, written 2026-11-28 from an interview with Josh; awaiting his approval.
+
+**Mockup:** seven phone screens on one canvas, [open the artifact](https://claude.ai/artifact/2NfHnD2wCQiRTtot8vbAaK) (private to Josh). The source is kept in [`phase-4/mockup/`](phase-4/mockup/) so the design survives if the link doesn't. They are static drawings of: `/projects` with a line per project, `/repos` grouped by project, `/doc` with two matches and the command list with arguments, a repo's Issues tab grouped by milestone, an issue with its linked PR, a pull request with its CI, and a repo doc. Where the mockup and this doc disagree, the doc wins.
 
 ---
 
@@ -159,7 +161,7 @@ Read-only, all in one bundle (`app/Ai/Bundles/GitHubBundle.php`), wrapped in `To
 
 ### The web app
 
-**Mockup: to be drawn before this doc is approved.** It covers `/projects`, `/repos`, a repo's tabs, an issue and a pull request in the viewer, and a doc.
+The mockup draws each of these on the phone; from 768px the viewer is the right-hand side panel, as in Phase 3.
 
 - **`/projects`** keeps its place in the command list and gains each project's line: open issues (how many, how many with a PR), open PRs and a CI mark per PR (passing, failing, running). Tapping a project opens its repos.
 - **`/repos`** is a new command: repos grouped by project, unlinked repos last under "Not in a project".

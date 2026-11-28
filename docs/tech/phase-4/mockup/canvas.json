@@ -1,0 +1,30 @@
+{
+  "v": 3,
+  "createdOnFiles": { "v": 1, "at": "2026-11-28T22:30:00Z" },
+  "title": "Donna Phase 4 — GitHub mockups",
+  "launch": { "view": "canvas" },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": { "x": 0, "y": 0, "w": 390, "h": 844, "title": "1 · /projects: a line per project" },
+    "Repos.dc.html": { "x": 470, "y": 0, "w": 390, "h": 844, "title": "2 · /repos: grouped by project" },
+    "Lookup.dc.html": { "x": 940, "y": 0, "w": 390, "h": 844, "title": "3 · /issue and /doc, with several matches" },
+    "Repo.dc.html": { "x": 0, "y": 1200, "w": 390, "h": 844, "title": "4 · Viewer: a repo, Issues tab" },
+    "Issue.dc.html": { "x": 470, "y": 1200, "w": 390, "h": 844, "title": "5 · Viewer: an issue" },
+    "PullRequest.dc.html": { "x": 940, "y": 1200, "w": 390, "h": 844, "title": "6 · Viewer: a pull request and its CI" },
+    "Doc.dc.html": { "x": 1410, "y": 1200, "w": 390, "h": 844, "title": "7 · Viewer: a repo doc" }
+  },
+  "order": [
+    "Main.dc.html",
+    "Repos.dc.html",
+    "Lookup.dc.html",
+    "Repo.dc.html",
+    "Issue.dc.html",
+    "PullRequest.dc.html",
+    "Doc.dc.html"
+  ],
+  "notes": {
+    "t1": { "x": 0, "y": -260, "text": "Commands in the chat (phone)", "kind": "title1", "maxW": 1330 },
+    "t2": { "x": 0, "y": 977, "text": "Reading in the viewer (phone)", "kind": "title1", "maxW": 1800 }
+  },
+  "designSystems": []
+}
