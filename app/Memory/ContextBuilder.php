@@ -205,7 +205,7 @@ class ContextBuilder
         Collection $everyone,
         Mentions $mentions,
     ): Collection {
-        $scores = $this->search->chunks(
+        $matches = $this->search->chunks(
             $message->body,
             $embedding,
             exceptFileIds: $attached
@@ -214,6 +214,8 @@ class ContextBuilder
                 ->values()
                 ->all(),
         );
+
+        $scores = $matches->scores;
 
         if ($scores === []) {
             return new Collection;
@@ -239,7 +241,11 @@ class ContextBuilder
             ->pluck('file_chunks.id')
             ->all();
 
-        return $this->recollection->chunks($this->boost($scores, $boosted), config('donna.context.related_chunks'));
+        return $this->recollection->chunks(
+            $this->boost($scores, $boosted),
+            config('donna.context.related_chunks'),
+            $this->why($matches, $boosted, 'linked'),
+        );
     }
 
     /**
@@ -252,11 +258,12 @@ class ContextBuilder
      */
     private function relatedExchanges(Message $message, ?array $embedding, Collection $recent, Collection $relatedProjectIds): Collection
     {
-        $scores = $this->search->messages(
+        $matches = $this->search->messages(
             $message->body,
             $embedding,
             exceptIds: [...$recent->modelKeys(), $message->id],
         );
+        $scores = $matches->scores;
 
         $boosted = $relatedProjectIds->isEmpty() ? [] : DB::table('message_topic')
             ->join('project_topic', 'project_topic.topic_id', '=', 'message_topic.topic_id')
@@ -269,6 +276,7 @@ class ContextBuilder
         return $this->recollection->exchanges(
             $this->boost($scores, $boosted),
             config('donna.context.related_messages'),
+            $this->why($matches, $boosted, 'project'),
         );
     }
 
@@ -281,7 +289,8 @@ class ContextBuilder
      */
     private function relatedFacts(Message $message, ?array $embedding, Collection $relatedProjectIds): Collection
     {
-        $scores = $this->search->facts($message->body, $embedding);
+        $matches = $this->search->facts($message->body, $embedding);
+        $scores = $matches->scores;
 
         $boosted = $relatedProjectIds->isEmpty() ? [] : DB::table('fact_subjects')
             ->whereIn('fact_id', array_keys($scores))
@@ -303,6 +312,7 @@ class ContextBuilder
         return $this->recollection->facts(
             $this->boost($scores, $boosted),
             config('donna.context.related_facts'),
+            $this->why($matches, $boosted, 'project'),
         );
     }
 
@@ -322,12 +332,18 @@ class ContextBuilder
 
         return $everyone
             ->where('kind', PersonKind::Other)
-            ->filter(fn (Person $person): bool => $aboutIds->contains($person->id)
-                || in_array($person->id, $mentionedIds, true)
-                || NameMatcher::mentions($message->body, $person->names()))
             ->map(fn (Person $person): RelatedPerson => new RelatedPerson(
                 person: $person,
-                facts: $person->facts()
+                facts: new Collection,
+                why: array_values(array_filter([
+                    in_array($person->id, $mentionedIds, true) || NameMatcher::mentions($message->body, $person->names()) ? 'named' : null,
+                    $aboutIds->contains($person->id) ? 'fact' : null,
+                ])),
+            ))
+            ->filter(fn (RelatedPerson $related): bool => $related->why !== [])
+            ->map(fn (RelatedPerson $related): RelatedPerson => new RelatedPerson(
+                person: $related->person,
+                facts: $related->person->facts()
                     ->with(['people', 'projects', 'topics', 'predecessors'])
                     ->active()
                     ->whereKeyNot($shownFactIds)
@@ -335,6 +351,7 @@ class ContextBuilder
                     ->latest('facts.id')
                     ->limit(config('donna.context.people_top_facts'))
                     ->get(),
+                why: $related->why,
             ))
             ->values();
     }
@@ -369,13 +386,17 @@ class ContextBuilder
         $mentions = $this->mentionCounts($topics->modelKeys());
         $now = now();
 
-        return $topics->map(function (Topic $topic) use ($mentions, $now): RelatedTopic {
+        return $topics->map(function (Topic $topic) use ($mentions, $now, $named, $near): RelatedTopic {
             $daysIdle = $topic->last_discussed_at === null
                 ? null
                 : (int) $topic->last_discussed_at->diffInDays($now);
 
             return new RelatedTopic(
                 topic: $topic,
+                why: array_values(array_filter([
+                    in_array($topic->id, $named, true) ? 'named' : null,
+                    in_array($topic->id, $near, true) ? 'near' : null,
+                ])),
                 daysIdle: $daysIdle,
                 stale: $daysIdle !== null && $daysIdle >= config('donna.context.stale_topic_days'),
                 mentions: $mentions[$topic->id] ?? $this->noMentions(),
@@ -491,6 +512,24 @@ class ContextBuilder
         arsort($scores);
 
         return $scores;
+    }
+
+    /**
+     * How each match was found, plus the boost it got from a link to what
+     * the message is about, for "why" on its source.
+     *
+     * @param  list<int>  $boostedIds
+     * @return array<int, list<string>>
+     */
+    private function why(Matches $matches, array $boostedIds, string $boost): array
+    {
+        $why = [];
+
+        foreach (array_keys($matches->scores) as $id) {
+            $why[$id] = [...$matches->how($id), ...(in_array($id, $boostedIds) ? [$boost] : [])];
+        }
+
+        return $why;
     }
 
     private function previousMessageAt(Message $message): ?CarbonImmutable

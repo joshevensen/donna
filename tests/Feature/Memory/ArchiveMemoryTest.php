@@ -76,7 +76,10 @@ it('gives her the matching part of a kept file, with its file and heading, and l
             ."    Thirty days, unworn.\n"
             .'    Store credit after that.'
         )
-        ->and($reply->meta['sources'])->toBe([['type' => 'file', 'label' => 'handbook.md › Handbook › Returns', 'file_id' => $file->id]]);
+        ->and($reply->meta['sources'])->toEqual([[
+            'type' => 'file', 'label' => 'handbook.md › Handbook › Returns', 'file_id' => $file->id,
+            'why' => ['score' => 0.0328, 'matched' => ['meaning', 'words']],
+        ]]);
 });
 
 it('finds a kept file by its words alone when the message has no embedding', function () {

@@ -145,7 +145,7 @@ class ExtractionRequests
             ...$about('topic', $topicIds),
             ...$about('project', $projectIds),
             ...$about('person', $namedPersonIds),
-            ...array_keys($this->search->facts($text, null)),
+            ...array_keys($this->search->facts($text, null)->scores),
             ...$about('person', Person::query()->where('kind', '!=', PersonKind::Other)->pluck('id')->all()),
         ])->unique()->take($limit);
 

@@ -8,6 +8,7 @@ use App\Extraction\Contracts\BatchClient;
 use App\Extraction\ExtractionRequests;
 use App\Models\ExtractionRun;
 use App\Models\Message;
+use App\Traces\TraceRecorder;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Carbon;
@@ -27,7 +28,7 @@ class StartExtraction implements ShouldQueue
      */
     public array $backoff = [300, 1800];
 
-    public function handle(BatchClient $batches, ExtractionRequests $requests): void
+    public function handle(BatchClient $batches, ExtractionRequests $requests, TraceRecorder $traces): void
     {
         if (ExtractionRun::query()->where('status', ExtractionRunStatus::Submitted)->exists()) {
             return;
@@ -56,11 +57,15 @@ class StartExtraction implements ShouldQueue
             return;
         }
 
-        ExtractionRun::create([
+        $batch = $requests->for($messages);
+
+        $run = ExtractionRun::create([
             'window_start' => $since ?? $messages->first()->created_at,
             'window_end' => $until,
-            'batch_id' => $batches->submit($requests->for($messages)),
+            'batch_id' => $batches->submit($batch),
             'status' => ExtractionRunStatus::Submitted,
         ]);
+
+        $traces->batchSubmitted($run, config('donna.models.extraction.provider'), $batch);
     }
 }

@@ -153,6 +153,14 @@ return [
     ],
 
     /*
+    | Every model call is traced (request, response, tool calls) for tuning
+    | her by query. Traces hold whole prompts, so they are pruned after this.
+    */
+    'traces' => [
+        'keep_days' => 90,
+    ],
+
+    /*
     |--------------------------------------------------------------------------
     | Context Assembly
     |--------------------------------------------------------------------------

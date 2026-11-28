@@ -87,7 +87,7 @@ it('keeps the web sources Donna cited with her reply', function () {
     expect($reply->refresh()->meta['citations'])->toBe([['url' => 'https://example.com/ship', 'title' => 'Shipping']]);
 });
 
-it('records what the reply\'s context held, best match first, as what she looked at', function () {
+it('records what the reply\'s context held, best match first, as what she looked at, with why each was picked', function () {
     Queue::fake([EmbedMessage::class, TagTopics::class]);
     donnaExists();
     fakeEmbeddings(['checkout' => 1]);
@@ -109,10 +109,11 @@ it('records what the reply\'s context held, best match first, as what she looked
 
     GenerateReply::dispatchSync($reply);
 
-    expect($reply->refresh()->meta['sources'])->toBe([
-        ['type' => 'fact', 'label' => 'Guest checkout was kept over account-first. · Nov 3'],
-        ['type' => 'message', 'label' => 'You, Dec 30, 2025 — "Let\'s keep guest checkout."'],
-        ['type' => 'person', 'label' => 'Kristen — wife'],
+    // Stored as jsonb, which keeps no key order.
+    expect($reply->refresh()->meta['sources'])->toEqual([
+        ['type' => 'fact', 'label' => 'Guest checkout was kept over account-first. · Nov 3', 'why' => ['score' => 0.0328, 'matched' => ['meaning', 'words']]],
+        ['type' => 'message', 'label' => 'You, Dec 30, 2025 — "Let\'s keep guest checkout."', 'why' => ['score' => 0.0328, 'matched' => ['meaning', 'words']]],
+        ['type' => 'person', 'label' => 'Kristen — wife', 'why' => ['matched' => ['fact']]],
     ]);
 });
 

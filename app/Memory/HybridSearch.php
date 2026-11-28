@@ -26,9 +26,8 @@ class HybridSearch
      *
      * @param  list<float>|null  $embedding
      * @param  list<int>  $exceptIds
-     * @return array<int, float> Scores keyed by message ID, best first.
      */
-    public function messages(string $text, ?array $embedding, array $exceptIds = []): array
+    public function messages(string $text, ?array $embedding, array $exceptIds = []): Matches
     {
         return $this->search(Message::query()->complete()->whereKeyNot($exceptIds), $text, $embedding);
     }
@@ -37,9 +36,8 @@ class HybridSearch
      * Score active facts against the text.
      *
      * @param  list<float>|null  $embedding
-     * @return array<int, float> Scores keyed by fact ID, best first.
      */
-    public function facts(string $text, ?array $embedding): array
+    public function facts(string $text, ?array $embedding): Matches
     {
         return $this->search(Fact::query()->active(), $text, $embedding);
     }
@@ -58,9 +56,8 @@ class HybridSearch
      * @param  bool  $nearOnly  False for a search she asked for herself (`recall`), where anything matching is wanted.
      * @param  list<float>|null  $embedding
      * @param  list<int>  $exceptFileIds
-     * @return array<int, float> Scores keyed by chunk ID, best first.
      */
-    public function chunks(string $text, ?array $embedding, array $exceptFileIds = [], bool $nearOnly = true): array
+    public function chunks(string $text, ?array $embedding, array $exceptFileIds = [], bool $nearOnly = true): Matches
     {
         return $this->search(
             FileChunk::query()
@@ -76,9 +73,8 @@ class HybridSearch
      * @param  Builder<Message>|Builder<Fact>|Builder<FileChunk>  $query
      * @param  list<float>|null  $embedding
      * @param  float|null  $maxDistance  Leave out rows further than this by meaning, when there is a meaning to compare.
-     * @return array<int, float>
      */
-    private function search(Builder $query, string $text, ?array $embedding, ?float $maxDistance = null): array
+    private function search(Builder $query, string $text, ?array $embedding, ?float $maxDistance = null): Matches
     {
         $candidates = config('donna.context.search_candidates');
 
@@ -101,6 +97,6 @@ class HybridSearch
             ->pluck('id')
             ->all();
 
-        return RankFusion::fuse([$byMeaning, $byWords], config('donna.context.rrf_k'));
+        return new Matches(RankFusion::fuse([$byMeaning, $byWords], config('donna.context.rrf_k')), $byMeaning, $byWords);
     }
 }

@@ -181,7 +181,8 @@ describe('show', function () {
             'body' => "It ships Tuesday.\n---\nWant me to remind you?",
             'meta' => [
                 'citations' => [['url' => 'https://example.com/ship', 'title' => 'Shipping']],
-                'sources' => [['type' => 'fact', 'label' => 'The keyboard was ordered Nov 3 · Nov 3']],
+                // Why it was picked is kept for tuning, never sent to the app.
+                'sources' => [['type' => 'fact', 'label' => 'The keyboard was ordered Nov 3 · Nov 3', 'why' => ['score' => 0.03, 'matched' => ['meaning']]]],
                 'actions' => [['type' => 'enable_notifications', 'label' => 'Turn on notifications']],
             ],
         ]);

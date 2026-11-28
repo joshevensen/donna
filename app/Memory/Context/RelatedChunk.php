@@ -9,8 +9,12 @@ use App\Models\FileChunk;
  */
 final readonly class RelatedChunk
 {
+    /**
+     * @param  list<string>  $why  How retrieval found it: by meaning, by words, and whether a link boosted it.
+     */
     public function __construct(
         public FileChunk $chunk,
         public float $score,
+        public array $why = [],
     ) {}
 }

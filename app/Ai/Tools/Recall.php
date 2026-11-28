@@ -43,17 +43,17 @@ class Recall implements Tool
         $limit = config('donna.context.recall_limit');
 
         $exchanges = $this->recollection->exchanges(
-            $this->search->messages($input['query'], $embedding, exceptIds: [$this->message->id]),
+            $this->search->messages($input['query'], $embedding, exceptIds: [$this->message->id])->scores,
             $limit,
         );
 
-        $facts = $this->recollection->facts($this->search->facts($input['query'], $embedding), $limit);
+        $facts = $this->recollection->facts($this->search->facts($input['query'], $embedding)->scores, $limit);
 
         $this->recollection->markRetrieved($facts);
 
         // She asked, so anything that matches is wanted: no floor on how near it has to be.
         $chunks = $this->recollection->chunks(
-            $this->search->chunks($input['query'], $embedding, nearOnly: false),
+            $this->search->chunks($input['query'], $embedding, nearOnly: false)->scores,
             config('donna.context.related_chunks'),
         );
 
