@@ -16,14 +16,18 @@ use App\Memory\Context\RelatedChunk;
 use App\Memory\Context\RelatedExchange;
 use App\Memory\Context\RelatedFact;
 use App\Memory\Context\RelatedPerson;
+use App\Memory\Context\RelatedSource;
 use App\Memory\Context\RelatedTopic;
 use App\Memory\Context\ReplyContext;
 use App\Models\CharacterProfile;
 use App\Models\File;
+use App\Models\Integration;
 use App\Models\InterviewArea;
 use App\Models\Message;
 use App\Models\Person;
 use App\Models\Project;
+use App\Models\Repository;
+use App\Models\SourceChunk;
 use App\Models\Topic;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -179,7 +183,75 @@ class ContextBuilder
             chunks: $this->relatedChunks($message, $embedding, $attached, $relatedProjectIds, $topics, $everyone, $mentions),
             files: $filesInPlay,
             fileCounts: $this->library->counts(),
+            sources: $this->relatedSources($message, $embedding, $relatedProjectIds),
+            unlinkedRepositories: $this->unlinkedRepositories(),
+            syncProblem: $this->syncProblem(),
         );
+    }
+
+    /**
+     * The best-matching parts of what is synced from Josh's repos: docs,
+     * issues, pull requests and their comments. Like kept files, they only
+     * count when they are near what he said, and a repo that belongs to a
+     * project this message relates to gets the project's fixed boost.
+     *
+     * @param  list<float>|null  $embedding
+     * @param  Collection<int, int>  $relatedProjectIds
+     * @return Collection<int, RelatedSource>
+     */
+    private function relatedSources(Message $message, ?array $embedding, Collection $relatedProjectIds): Collection
+    {
+        $matches = $this->search->sources($message->body, $embedding);
+        $scores = $matches->scores;
+
+        if ($scores === []) {
+            return new Collection;
+        }
+
+        $boosted = $relatedProjectIds->isEmpty() ? [] : SourceChunk::query()
+            ->whereKey(array_keys($scores))
+            ->whereIn('repository_id', Repository::query()->whereIn('project_id', $relatedProjectIds)->select('id'))
+            ->pluck('id')
+            ->all();
+
+        return $this->recollection->sources(
+            $this->boost($scores, $boosted),
+            config('donna.context.related_sources'),
+            $this->why($matches, $boosted, 'project'),
+        );
+    }
+
+    /**
+     * Repos Josh has pushed to lately that are in no project, and that no
+     * project has been proposed for. A repo Donna has proposed a project for
+     * is linked to that proposal, so it isn't listed again.
+     *
+     * @return Collection<int, Repository>
+     */
+    private function unlinkedRepositories(): Collection
+    {
+        return Repository::query()
+            ->active()
+            ->whereNull('project_id')
+            ->where('pushed_at', '>=', now()->subDays(config('donna.github.unlinked_repo_days')))
+            ->orderBy('name')
+            ->get();
+    }
+
+    /**
+     * One line when the repo sync is failing, so "is GitHub syncing?" gets
+     * a true answer. The reason is the short one kept on the integration.
+     */
+    private function syncProblem(): ?string
+    {
+        $github = Integration::github();
+
+        if ($github === null || ! $github->isFailing()) {
+            return null;
+        }
+
+        return 'The GitHub sync has been failing since '.$this->renderer->timestamp($github->last_error_at ?? now())
+            .", so what you know about the repos may be out of date. The error: {$github->last_error}";
     }
 
     /**
@@ -545,7 +617,7 @@ class ContextBuilder
 
     /**
      * Keep the memory block within budget by dropping the lowest-scoring
-     * retrieved exchanges, facts and file chunks, one at a time.
+     * retrieved exchanges, facts, file chunks and repo text, one at a time.
      */
     private function fitToBudget(Memory $memory): Memory
     {
@@ -553,7 +625,7 @@ class ContextBuilder
 
         while (Tokens::estimate($this->renderer->render($memory)) > $budget) {
             // The weakest of each kind is last; whichever of those scores lowest goes.
-            $weakest = collect([$memory->exchanges, $memory->facts, $memory->chunks])
+            $weakest = collect([$memory->exchanges, $memory->facts, $memory->chunks, $memory->sources])
                 ->filter(fn (Collection $retrieved): bool => $retrieved->isNotEmpty())
                 ->sortBy(fn (Collection $retrieved): float => $retrieved->last()->score)
                 ->first();

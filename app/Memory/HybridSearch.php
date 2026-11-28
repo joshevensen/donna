@@ -6,6 +6,8 @@ use App\Models\Fact;
 use App\Models\File;
 use App\Models\FileChunk;
 use App\Models\Message;
+use App\Models\Repository;
+use App\Models\SourceChunk;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -70,7 +72,27 @@ class HybridSearch
     }
 
     /**
-     * @param  Builder<Message>|Builder<Fact>|Builder<FileChunk>  $query
+     * Score the chunks of synced repo text (docs, issues, pull requests and
+     * comments) against the text. A repo that is archived, or that Donna
+     * can no longer see, contributes nothing; nor does anything removed on
+     * the host, whose chunks are gone. The same floor on meaning applies as
+     * for kept files, for the same reason.
+     *
+     * @param  bool  $nearOnly  False for a search she asked for herself (`recall`).
+     * @param  list<float>|null  $embedding
+     */
+    public function sources(string $text, ?array $embedding, bool $nearOnly = true): Matches
+    {
+        return $this->search(
+            SourceChunk::query()->whereIn('repository_id', Repository::query()->active()->select('id')),
+            $text,
+            $embedding,
+            $nearOnly ? config('donna.context.chunk_max_distance') : null,
+        );
+    }
+
+    /**
+     * @param  Builder<Message>|Builder<Fact>|Builder<FileChunk>|Builder<SourceChunk>  $query
      * @param  list<float>|null  $embedding
      * @param  float|null  $maxDistance  Leave out rows further than this by meaning, when there is a meaning to compare.
      */

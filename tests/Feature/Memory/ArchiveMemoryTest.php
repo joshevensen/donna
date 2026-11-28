@@ -30,30 +30,6 @@ beforeEach(function () {
 });
 
 /**
- * Have Donna answer, and return her reply and the context she was given.
- *
- * @return array{0: Message, 1: ReplyContext}
- */
-function answerTo(string $body): array
-{
-    Donna::fake(['Okay.']);
-
-    $reply = pendingReplyTo($body);
-
-    GenerateReply::dispatchSync($reply);
-
-    $context = null;
-
-    Donna::assertNotPrompted(function (AgentPrompt $prompt) use (&$context): bool {
-        $context = $prompt->agent->context;
-
-        return false;
-    });
-
-    return [$reply->refresh(), $context];
-}
-
-/**
  * @return list<int>
  */
 function chunkIds(ReplyContext $context): array

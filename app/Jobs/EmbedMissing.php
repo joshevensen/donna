@@ -6,6 +6,7 @@ use App\Memory\Embedder;
 use App\Models\Fact;
 use App\Models\FileChunk;
 use App\Models\Message;
+use App\Models\SourceChunk;
 use App\Models\Topic;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Eloquent\Builder;
@@ -34,6 +35,11 @@ class EmbedMissing implements ShouldQueue
             ? $topic->name
             : "{$topic->name}: {$topic->summary}");
         $this->embed($embedder, FileChunk::query()->with('file'), fn (FileChunk $chunk): string => $chunk->embeddingText());
+
+        // Synced repo text is embedded in bulk by its own job; this is the net under it.
+        if (SourceChunk::query()->whereNull('embedding')->exists()) {
+            EmbedSourceChunks::dispatch();
+        }
     }
 
     /**

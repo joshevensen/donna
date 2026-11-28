@@ -8,6 +8,7 @@ use App\Files\Pdf\PdfTextExtractor;
 use App\Jobs\EmbedMessage;
 use App\Jobs\GenerateReply;
 use App\Jobs\TagTopics;
+use App\Memory\Context\ReplyContext;
 use App\Models\CharacterProfile;
 use App\Models\Integration;
 use App\Models\Message;
@@ -30,6 +31,7 @@ use Illuminate\Testing\TestResponse;
 use Laravel\Ai\Embeddings;
 use Laravel\Ai\Events\ToolFailed;
 use Laravel\Ai\Events\ToolInvoked;
+use Laravel\Ai\Prompts\AgentPrompt;
 use Laravel\Ai\Prompts\EmbeddingsPrompt;
 use Laravel\Ai\Responses\Data\ToolCall;
 use Minishlink\WebPush\MessageSentReport;
@@ -313,4 +315,28 @@ function githubDelivers(string $event, array|string $payload, ?string $deliveryI
         'HTTP_X_GITHUB_DELIVERY' => $deliveryId ?? (string) Str::uuid(),
         'HTTP_X_HUB_SIGNATURE_256' => 'sha256='.hash_hmac('sha256', $body, $secret),
     ], content: $body);
+}
+
+/**
+ * Have Donna answer, and return her reply and the context she was given.
+ *
+ * @return array{0: Message, 1: ReplyContext}
+ */
+function answerTo(string $body): array
+{
+    Donna::fake(['Okay.']);
+
+    $reply = pendingReplyTo($body);
+
+    GenerateReply::dispatchSync($reply);
+
+    $context = null;
+
+    Donna::assertNotPrompted(function (AgentPrompt $prompt) use (&$context): bool {
+        $context = $prompt->agent->context;
+
+        return false;
+    });
+
+    return [$reply->refresh(), $context];
 }

@@ -82,7 +82,7 @@ class MessageResource extends JsonResource
      * What the reply's context held, for "What I looked at": the web pages
      * she cited first, then the memory she was given.
      *
-     * @return list<array{type: string, label: string, url?: string}>
+     * @return list<array{type: string, label: string, url?: string, file_id?: int, open?: array{type: string, id: int}}>
      */
     private function sources(): array
     {
