@@ -10,8 +10,12 @@ use App\Models\Fact;
  */
 final readonly class RelatedFact
 {
+    /**
+     * @param  list<string>  $why  How retrieval found it: by meaning, by words, and whether a link boosted it.
+     */
     public function __construct(
         public Fact $fact,
         public float $score,
+        public array $why = [],
     ) {}
 }

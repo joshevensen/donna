@@ -3,6 +3,7 @@
 use App\Jobs\EmbedMissing;
 use App\Jobs\PollExtractions;
 use App\Jobs\StartExtraction;
+use App\Models\Trace;
 use Illuminate\Support\Facades\Schedule;
 
 /*
@@ -33,3 +34,14 @@ Schedule::job(new PollExtractions)
 */
 
 Schedule::job(new EmbedMissing)->hourly();
+
+/*
+|--------------------------------------------------------------------------
+| Housekeeping
+|--------------------------------------------------------------------------
+|
+| Traces hold whole prompts; anything past the retention window goes.
+|
+*/
+
+Schedule::command('model:prune', ['--model' => [Trace::class]])->daily();

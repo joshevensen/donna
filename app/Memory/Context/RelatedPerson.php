@@ -13,9 +13,11 @@ final readonly class RelatedPerson
 {
     /**
      * @param  Collection<int, Fact>  $facts
+     * @param  list<string>  $why  Named in the message, or the subject of a retrieved fact.
      */
     public function __construct(
         public Person $person,
         public Collection $facts,
+        public array $why = [],
     ) {}
 }

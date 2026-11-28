@@ -52,6 +52,7 @@ Source of truth is [`vision.md`](vision.md). If this doc disagrees with it, one 
 
 - **Integration** — a connection to an outside service (Gmail, Calendar, GitHub, Stripe…). Owns encrypted **Credentials**.
 - **Cost** — one LLM call: model, tokens in/out, USD, and what triggered it (a Message, Job, extraction batch, etc.).
+- **Trace** — one model call as it went over the wire: the request body sent, the response, each tool it called (with the provider's error code if one failed), and the Cost it was billed as. For tuning Donna by query; pruned after 90 days.
 
 ---
 
@@ -124,10 +125,11 @@ Rules that hold everywhere, regardless of phase or which code path is running.
 
 **Cost**
 - Every LLM call records exactly one Cost. A Job's cost is the sum of its Workers' Costs.
+- Every model call records exactly one Trace, including a call that failed (which has no Cost).
 - Deterministic work (fetch, filter, file ops, totals) never makes an LLM call.
 
 **Privacy**
-- Credentials never appear in Messages, Costs, logs, or prompts.
+- Credentials never appear in Messages, Costs, Traces, logs, or prompts. A Trace keeps the request body, never its headers.
 - Raw text messages never leave the Home Node; only extracted commitments and minimal context go up.
 - Raw passive capture (email bodies, transcripts, audio) is discarded after a short window; the extracted Task or Fact is what's kept.
 

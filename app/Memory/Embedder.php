@@ -4,16 +4,18 @@ namespace App\Memory;
 
 use App\Costs\CostRecorder;
 use App\Enums\CostPurpose;
+use App\Traces\TraceRecorder;
 use Illuminate\Database\Eloquent\Model;
 use Laravel\Ai\Embeddings;
 use Throwable;
 
 /**
- * The only place embeddings are generated, so each call records its Cost.
+ * The only place embeddings are generated, so each call records its Cost
+ * and its Trace.
  */
 class Embedder
 {
-    public function __construct(private CostRecorder $costs) {}
+    public function __construct(private CostRecorder $costs, private TraceRecorder $traces) {}
 
     /**
      * Embed one piece of text.
@@ -77,18 +79,39 @@ class Embedder
 
         $config = config('donna.models.embedding');
 
-        $response = Embeddings::for($texts)
-            ->dimensions($config['dimensions'])
-            ->generate($config['provider'], $config['model']);
+        $started = microtime(true);
 
-        $this->costs->record(
+        try {
+            $response = Embeddings::for($texts)
+                ->dimensions($config['dimensions'])
+                ->generate($config['provider'], $config['model']);
+        } catch (Throwable $exception) {
+            $this->traces->embedding($config['provider'], $config['model'], $texts, $config['dimensions'], null, $trigger, $exception, $this->since($started));
+
+            throw $exception;
+        }
+
+        $provider = $response->meta->provider ?? $config['provider'];
+        $model = $response->meta->model ?? $config['model'];
+
+        $cost = $this->costs->record(
             purpose: CostPurpose::Embedding,
-            provider: $response->meta->provider ?? $config['provider'],
-            model: $response->meta->model ?? $config['model'],
+            provider: $provider,
+            model: $model,
             inputTokens: $response->usage->inputTokens,
             trigger: $trigger,
         );
 
+        $this->traces->embedding($provider, $model, $texts, $config['dimensions'], $cost, $trigger, time: $this->since($started));
+
         return $response->embeddings;
+    }
+
+    /**
+     * Milliseconds since a microtime() reading.
+     */
+    private function since(float $started): float
+    {
+        return (microtime(true) - $started) * 1000;
     }
 }

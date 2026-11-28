@@ -8,6 +8,7 @@ use App\Models\File;
 use App\Models\Message;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 
 /**
@@ -91,6 +92,9 @@ class MessageResource extends JsonResource
             'url' => $citation['url'],
         ], $this->meta['citations'] ?? []);
 
-        return array_slice([...$web, ...($this->meta['sources'] ?? [])], 0, config('donna.context.sources'));
+        // Why each was picked is for tuning by query, not for the app.
+        $memory = array_map(fn (array $source): array => Arr::except($source, 'why'), $this->meta['sources'] ?? []);
+
+        return array_slice([...$web, ...$memory], 0, config('donna.context.sources'));
     }
 }

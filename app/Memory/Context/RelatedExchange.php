@@ -9,9 +9,13 @@ use App\Models\Message;
  */
 final readonly class RelatedExchange
 {
+    /**
+     * @param  list<string>  $why  How retrieval found it: by meaning, by words, and whether a link boosted it.
+     */
     public function __construct(
         public Message $message,
         public ?Message $reply,
         public float $score,
+        public array $why = [],
     ) {}
 }

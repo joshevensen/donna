@@ -23,14 +23,15 @@ class Recollection
      * search actually matched.
      *
      * @param  array<int, float>  $scores  Keyed by message ID.
+     * @param  array<int, list<string>>  $why  How each was found, keyed the same way.
      * @return Collection<int, RelatedExchange>
      */
-    public function exchanges(array $scores, int $limit): Collection
+    public function exchanges(array $scores, int $limit, array $why = []): Collection
     {
         return Message::query()
             ->with(['reply', 'inReplyTo'])
             ->findMany(array_keys($scores))
-            ->map(function (Message $hit) use ($scores): RelatedExchange {
+            ->map(function (Message $hit) use ($scores, $why): RelatedExchange {
                 $said = $hit->isFromDonna() && $hit->inReplyTo !== null ? $hit->inReplyTo : $hit;
                 $reply = $said->is($hit) ? $hit->reply : $hit;
 
@@ -38,6 +39,7 @@ class Recollection
                     message: $said,
                     reply: $reply?->status === MessageStatus::Complete && ! $reply->is($said) ? $reply : null,
                     score: $scores[$hit->id],
+                    why: $why[$hit->id] ?? [],
                 );
             })
             ->sortByDesc('score')
@@ -51,16 +53,17 @@ class Recollection
      * Donna can see what Josh used to think.
      *
      * @param  array<int, float>  $scores  Keyed by fact ID.
+     * @param  array<int, list<string>>  $why  How each was found, keyed the same way.
      * @return Collection<int, RelatedFact>
      */
-    public function facts(array $scores, int $limit): Collection
+    public function facts(array $scores, int $limit, array $why = []): Collection
     {
         $scores = array_slice($scores, 0, $limit, preserve_keys: true);
 
         return Fact::query()
             ->with(['people', 'projects', 'topics', 'predecessors'])
             ->findMany(array_keys($scores))
-            ->map(fn (Fact $fact): RelatedFact => new RelatedFact($fact, $scores[$fact->id]))
+            ->map(fn (Fact $fact): RelatedFact => new RelatedFact($fact, $scores[$fact->id], $why[$fact->id] ?? []))
             ->sortByDesc('score')
             ->values();
     }
@@ -69,16 +72,17 @@ class Recollection
      * Each chunk with the file it is part of.
      *
      * @param  array<int, float>  $scores  Keyed by chunk ID.
+     * @param  array<int, list<string>>  $why  How each was found, keyed the same way.
      * @return Collection<int, RelatedChunk>
      */
-    public function chunks(array $scores, int $limit): Collection
+    public function chunks(array $scores, int $limit, array $why = []): Collection
     {
         $scores = array_slice($scores, 0, $limit, preserve_keys: true);
 
         return FileChunk::query()
             ->with('file')
             ->findMany(array_keys($scores))
-            ->map(fn (FileChunk $chunk): RelatedChunk => new RelatedChunk($chunk, $scores[$chunk->id]))
+            ->map(fn (FileChunk $chunk): RelatedChunk => new RelatedChunk($chunk, $scores[$chunk->id], $why[$chunk->id] ?? []))
             ->sortByDesc('score')
             ->values();
     }

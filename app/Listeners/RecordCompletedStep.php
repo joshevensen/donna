@@ -5,17 +5,18 @@ namespace App\Listeners;
 use App\Ai\Contracts\TracksCost;
 use App\Costs\CostRecorder;
 use App\Enums\CostPurpose;
+use App\Traces\TraceRecorder;
 use Laravel\Ai\Events\StepCompleted;
 use Laravel\Ai\Gateway\StepResponse;
 use Laravel\Ai\Responses\Data\ProviderToolCall;
 
 /**
  * An agent run is one model call per step, so each completed step is one
- * Cost — including the steps of a run that later fails.
+ * Cost and one Trace — including the steps of a run that later fails.
  */
-class RecordStepCost
+class RecordCompletedStep
 {
-    public function __construct(private CostRecorder $costs) {}
+    public function __construct(private CostRecorder $costs, private TraceRecorder $traces) {}
 
     public function handle(StepCompleted $event): void
     {
@@ -23,7 +24,7 @@ class RecordStepCost
         $usage = $event->response->usage;
         $purpose = $agent instanceof TracksCost ? $agent->costPurpose() : CostPurpose::Reply;
 
-        $this->costs->record(
+        $cost = $this->costs->record(
             purpose: $purpose,
             provider: $event->provider->name(),
             // The model that answered, which differs from the one asked after a refusal fallback.
@@ -36,6 +37,8 @@ class RecordStepCost
             trigger: $agent instanceof TracksCost ? $agent->costTrigger() : null,
             cacheWriteOneHourTokens: $this->cacheWriteOneHourTokens($event, $purpose, $usage->cacheWriteInputTokens ?? 0),
         );
+
+        $this->traces->step($event, $cost);
     }
 
     /**

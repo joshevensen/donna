@@ -9,6 +9,7 @@ use App\Extraction\BatchResult;
 use App\Extraction\Contracts\BatchClient;
 use App\Extraction\ExtractionApplier;
 use App\Models\ExtractionRun;
+use App\Traces\TraceRecorder;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -25,7 +26,7 @@ class PollExtractions implements ShouldQueue
 {
     use Queueable;
 
-    public function handle(BatchClient $batches, ExtractionApplier $applier, CostRecorder $costs): void
+    public function handle(BatchClient $batches, ExtractionApplier $applier, CostRecorder $costs, TraceRecorder $traces): void
     {
         $runs = ExtractionRun::query()->where('status', ExtractionRunStatus::Submitted)->oldest('id')->get();
 
@@ -37,9 +38,10 @@ class PollExtractions implements ShouldQueue
             $results = collect($batches->results($run->batch_id))->sortBy('customId')->values();
 
             // The money is spent whether or not the results can be applied, and
-            // it is recorded once even if applying them takes a second poll.
+            // it is recorded (with each result's trace) once even if applying
+            // them takes a second poll.
             if (! $run->costs()->where('purpose', CostPurpose::Extraction)->exists()) {
-                $this->recordCosts($run, $results, $costs);
+                $this->recordCosts($run, $results, $costs, $traces);
             }
 
             $this->apply($run, $results, $applier);
@@ -106,14 +108,16 @@ class PollExtractions implements ShouldQueue
     /**
      * @param  Collection<int, BatchResult>  $results
      */
-    private function recordCosts(ExtractionRun $run, Collection $results, CostRecorder $costs): void
+    private function recordCosts(ExtractionRun $run, Collection $results, CostRecorder $costs, TraceRecorder $traces): void
     {
         foreach ($results as $result) {
             if ($result->model === null) {
+                $traces->batchResult($run, $result, null);
+
                 continue;
             }
 
-            $costs->record(
+            $cost = $costs->record(
                 purpose: CostPurpose::Extraction,
                 provider: config('donna.models.extraction.provider'),
                 model: $result->model,
@@ -124,6 +128,8 @@ class PollExtractions implements ShouldQueue
                 batched: true,
                 trigger: $run,
             );
+
+            $traces->batchResult($run, $result, $cost);
         }
     }
 }

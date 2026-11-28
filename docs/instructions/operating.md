@@ -64,6 +64,8 @@ Replies opt into Anthropic's server-side refusal fallback, which is a beta. If A
 
 Otherwise start with the end of `storage/logs/laravel.log` on the server and `php8.4 artisan queue:failed` ([verify-setup.md](verify-setup.md)).
 
+To see what a reply actually sent Anthropic and got back, read its traces (below).
+
 In the web app a failed reply shows as "Donna couldn't reply" with **Try again**, which asks for the same reply again without re-sending your message.
 
 ## When notifications stop
@@ -73,6 +75,33 @@ See the table in [web-push.md](web-push.md#if-it-doesnt-work). The usual causes 
 ## Tuning
 
 Every retrieval count and threshold (how many memories she looks at, when a topic counts as stale, token budgets) is in `config/donna.php`. Model choices are there too, each overridable from the environment ([environment-variables.md](environment-variables.md)).
+
+### Reading traces
+
+Every model call (replies, topic tagging, daily extraction, embeddings) writes a row to `traces`: the exact request body sent, the response, a `tool_calls` summary, any error, and a link to its row in `costs`. Nothing in the app shows them; read them with SQL on the server (`php8.4 artisan db`). Traces older than 90 days are deleted every night (`traces.keep_days` in `config/donna.php`).
+
+The traces behind one reply, in order. `trigger_id` is the id of your message, not of Donna's reply:
+
+```sql
+select id, purpose, model, step, duration_ms, error, tool_calls
+from traces
+where trigger_type = 'message' and trigger_id = 123
+order by id;
+```
+
+Tool calls that failed, newest first, with Anthropic's error code (`max_uses_exceeded`, `url_not_accessible`, …):
+
+```sql
+select t.created_at, t.trigger_id, call->>'name' as tool, call->'input' as input, call->>'error' as error
+from traces t, jsonb_array_elements(t.tool_calls) as call
+where call ? 'error'
+order by t.id desc
+limit 20;
+```
+
+What she was shown for a reply: the system prompt is `request->'system'`, and the memory block and your message are the last entry of `request->'messages'`. A failed call has `error` set and no `cost_id`; `request` is empty only if the connection never got through.
+
+Why each source in "What I looked at" was picked is on the reply itself, in `messages.meta->'sources'`: each has `why.score` (retrieval score, higher is closer) and `why.matched`. `meaning` means it matched by embedding, `words` by full-text search, `project` or `linked` means a link to what the message was about boosted it, `named` means you named it, `fact` means a retrieved fact is about that person, and `near` means a topic close in meaning.
 
 ---
 
