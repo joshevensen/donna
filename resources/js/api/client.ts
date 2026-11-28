@@ -1,4 +1,20 @@
-import type { CostSummary, FileDetail, FileItem, Me, Message, MessagePage, PersonSummary, ProjectSummary } from './types';
+import type {
+    CostSummary,
+    DocumentDetail,
+    FileDetail,
+    FileItem,
+    IssueDetail,
+    Lookup,
+    Me,
+    Message,
+    MessagePage,
+    PersonSummary,
+    ProjectList,
+    ProjectSummary,
+    PullRequestDetail,
+    RepositoryDetail,
+    RepositorySummary,
+} from './types';
 
 /** The server answered, and the answer was an error. */
 export class ApiError extends Error {
@@ -254,7 +270,31 @@ export const api = {
 
     retryReply: (id: number) => request<{ data: Message }>('POST', `/messages/${id}/retry`).then((response) => response.data),
 
-    projects: () => request<{ data: ProjectSummary[] }>('GET', '/projects').then((response) => response.data),
+    /** The projects with their lines, and how many repos are in none of them. */
+    projects: (): Promise<ProjectList> =>
+        request<{ data: ProjectSummary[]; meta?: { unlinked_repositories?: number } }>('GET', '/projects').then((response) => ({
+            projects: response.data,
+            unlinked_repositories: response.meta?.unlinked_repositories ?? 0,
+        })),
+
+    repositories: () => request<{ data: RepositorySummary[] }>('GET', '/repositories').then((response) => response.data),
+
+    /** One repo. With a page, the answer also carries that page of closed issues and pull requests. */
+    repository: (id: number, closedPage?: number) =>
+        request<{ data: RepositoryDetail }>('GET', `/repositories/${id}${closedPage === undefined ? '' : `?closed=1&page=${closedPage}`}`).then((response) => response.data),
+
+    issue: (id: number) => request<{ data: IssueDetail }>('GET', `/issues/${id}`).then((response) => response.data),
+
+    pullRequest: (id: number) => request<{ data: PullRequestDetail }>('GET', `/pull-requests/${id}`).then((response) => response.data),
+
+    document: (id: number) => request<{ data: DocumentDetail }>('GET', `/documents/${id}`).then((response) => response.data),
+
+    /** What `/issue` and `/doc` name, matched by the server so the rules live in one place. */
+    lookup: (query: { command: 'issue'; repo: string; number: number } | { command: 'doc'; repo: string; q: string }) => {
+        const params = new URLSearchParams(Object.entries(query).map(([key, value]): [string, string] => [key, String(value)]));
+
+        return request<{ data: Lookup }>('GET', `/lookup?${params}`).then((response) => response.data);
+    },
 
     people: () => request<{ data: PersonSummary[] }>('GET', '/people').then((response) => response.data),
 

@@ -267,7 +267,16 @@ describe('the command picker', () => {
         await user.click(screen.getByRole('button', { name: 'Commands' }));
 
         const list = screen.getByRole('list', { name: 'Commands' });
-        expect(within(list).getAllByText(/^\/\w+$/).map((name) => name.textContent)).toEqual(['/cost', '/files', '/people', '/projects', '/settings']);
+        expect(within(list).getAllByText(/^\/\w+$/).map((name) => name.textContent)).toEqual([
+            '/cost',
+            '/doc repo doc',
+            '/files',
+            '/issue repo number',
+            '/people',
+            '/projects',
+            '/repos',
+            '/settings',
+        ]);
         expect(within(list).getByText('Your projects and where they stand')).toBeTruthy();
         expect(screen.getByRole('button', { name: 'Commands' }).getAttribute('aria-expanded')).toBe('true');
     });
@@ -298,6 +307,17 @@ describe('the command picker', () => {
         expect(commands()).toBeNull();
         expect(document.activeElement).toBe(screen.getByLabelText('Message Donna'));
         expect(onSend).not.toHaveBeenCalled();
+    });
+
+    it('leaves a command that takes arguments in the field with a space after it, ready for them', async () => {
+        const user = userEvent.setup();
+        render(<Composer onSend={vi.fn()} costs={null} />);
+
+        await user.click(screen.getByRole('button', { name: 'Commands' }));
+        await user.click(within(screen.getByRole('list', { name: 'Commands' })).getByText('/issue'));
+
+        expect(screen.getByLabelText('Message Donna')).toHaveProperty('value', '/issue ');
+        expect(document.activeElement).toBe(screen.getByLabelText('Message Donna'));
     });
 
     it.each([

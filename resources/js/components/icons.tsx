@@ -115,8 +115,8 @@ export function PhotoIcon(props: IconProps) {
     );
 }
 
-export function ChevronIcon({ direction, ...props }: IconProps & { direction: 'right' | 'up' | 'down' }) {
-    const path = { right: 'M9 6l6 6-6 6', up: 'M6 15l6-6 6 6', down: 'M6 9l6 6 6-6' }[direction];
+export function ChevronIcon({ direction, ...props }: IconProps & { direction: 'left' | 'right' | 'up' | 'down' }) {
+    const path = { left: 'M15 6l-6 6 6 6', right: 'M9 6l6 6-6 6', up: 'M6 15l6-6 6 6', down: 'M6 9l6 6 6-6' }[direction];
 
     return (
         <Icon {...props}>
@@ -130,6 +130,85 @@ export function ExternalIcon(props: IconProps) {
         <Icon strokeWidth={2.2} {...props}>
             <path d="M7 17L17 7" />
             <path d="M8 7h9v9" />
+        </Icon>
+    );
+}
+
+/** A repo: a closed book. */
+export function RepoIcon(props: IconProps) {
+    return (
+        <Icon strokeWidth={1.7} {...props}>
+            <path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z" />
+            <path d="M5 17a3 3 0 0 1 3-3h11" />
+        </Icon>
+    );
+}
+
+export function IssueIcon(props: IconProps) {
+    return (
+        <Icon strokeWidth={2.2} {...props}>
+            <circle cx="12" cy="12" r="8" />
+            <circle cx="12" cy="12" r="2" fill="currentColor" />
+        </Icon>
+    );
+}
+
+export function PullRequestIcon(props: IconProps) {
+    return (
+        <Icon strokeWidth={1.7} {...props}>
+            <circle cx="6" cy="6" r="2.5" />
+            <circle cx="6" cy="18" r="2.5" />
+            <circle cx="18" cy="18" r="2.5" />
+            <path d="M6 8.5v7" />
+            <path d="M18 15.5V10a3 3 0 0 0-3-3h-4" />
+            <path d="M13 5l-2 2 2 2" />
+        </Icon>
+    );
+}
+
+/** A milestone: a flag. */
+export function MilestoneIcon(props: IconProps) {
+    return (
+        <Icon {...props}>
+            <path d="M4 21V4" />
+            <path d="M4 4h12l-2 4 2 4H4" />
+        </Icon>
+    );
+}
+
+/** Passed. */
+export function CheckIcon(props: IconProps) {
+    return (
+        <Icon strokeWidth={2.6} {...props}>
+            <path d="M5 12.5l4.5 4.5L19 7.5" />
+        </Icon>
+    );
+}
+
+/** Failed. */
+export function CrossIcon(props: IconProps) {
+    return (
+        <Icon strokeWidth={2.6} {...props}>
+            <path d="M7 7l10 10" />
+            <path d="M17 7L7 17" />
+        </Icon>
+    );
+}
+
+/** Still running: a dashed ring. It doesn't spin; the typing dots are the only motion. */
+export function RunningIcon({ size = 16 }: IconProps) {
+    return (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" strokeDasharray="3 3.2" aria-hidden="true">
+            <circle cx="12" cy="12" r="8" />
+        </svg>
+    );
+}
+
+/** Skipped: a bar. */
+export function SkipIcon(props: IconProps) {
+    return (
+        <Icon strokeWidth={2.6} {...props}>
+            <path d="M7 12h10" />
         </Icon>
     );
 }

@@ -1,5 +1,6 @@
 import { Children, isValidElement, memo, type ReactElement, type ReactNode, useEffect, useRef, useState } from 'react';
 import ReactMarkdown, { type Components } from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import { CopyIcon } from './icons';
 
 /*
@@ -57,10 +58,32 @@ const components: Components = {
     },
 };
 
-export const Markdown = memo(function Markdown({ text }: { text: string }) {
+const GFM = [remarkGfm];
+
+// A table gets a box of its own to scroll sideways in, so a wide one never widens the page.
+const gfmComponents: Components = {
+    ...components,
+
+    table({ children }) {
+        return (
+            <div className="markdown__table">
+                <table>{children}</table>
+            </div>
+        );
+    },
+};
+
+/**
+ * `gfm` adds what GitHub's markdown has and a chat reply doesn't need:
+ * tables, task lists, strikethrough. It is for text synced from a repo (a
+ * doc, an issue, a comment), where Orc's Decisions table and an issue's
+ * checklist have to read as written. Either way raw HTML is dropped, so an
+ * HTML comment never shows, and images are never loaded.
+ */
+export const Markdown = memo(function Markdown({ text, gfm = false }: { text: string; gfm?: boolean }) {
     return (
-        <div className="markdown">
-            <ReactMarkdown components={components} disallowedElements={['img']} skipHtml>
+        <div className="markdown" data-gfm={gfm}>
+            <ReactMarkdown components={gfm ? gfmComponents : components} disallowedElements={['img']} skipHtml remarkPlugins={gfm ? GFM : undefined}>
                 {text}
             </ReactMarkdown>
         </div>

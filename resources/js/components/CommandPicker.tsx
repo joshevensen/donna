@@ -90,7 +90,10 @@ export function CommandPicker({
             {COMMANDS.map((command) => (
                 <li key={command.name}>
                     <button type="button" className="picker__item" onPointerDown={keepFocus} onMouseDown={keepFocus} onClick={() => onPick(command)}>
-                        <span className="picker__name">{command.text}</span>
+                        <span className="picker__name">
+                            {command.text}
+                            {command.args !== undefined && <span className="picker__args"> {command.args}</span>}
+                        </span>
                         <span className="picker__description">{command.description}</span>
                     </button>
                 </li>

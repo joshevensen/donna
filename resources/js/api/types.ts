@@ -11,6 +11,8 @@ export interface Source {
     url?: string;
     /** Set on a `file` source: tapping it opens that file. */
     file_id?: number;
+    /** Set on a `repo` source: tapping it opens that issue, pull request or doc. */
+    open?: { type: 'issue' | 'pull_request' | 'document'; id: number };
 }
 
 export type FileKind = 'markdown' | 'csv' | 'text' | 'pdf' | 'image';
@@ -131,13 +133,27 @@ export type ProjectTier = 'main' | 'secondary' | 'fun';
 
 export type ProjectStatus = 'active' | 'parked' | 'proposed';
 
-/** A project as /projects lists it. The owner is someone else's name, or null when it's Josh's. */
+/**
+ * A project as /projects lists it. The owner is someone else's name, or null
+ * when it's Josh's. A project with repos carries what its line says: the
+ * open issues across them, and each open pull request with its CI.
+ */
 export interface ProjectSummary {
     id: number;
     name: string;
     tier: ProjectTier | null;
     status: ProjectStatus;
     owner: string | null;
+    repositories: RepositoryRef[];
+    open_issues: number;
+    open_issues_with_pr: number;
+    pull_requests: PullRequestRef[];
+}
+
+/** What GET /projects answers: the projects, and how many repos belong to none. */
+export interface ProjectList {
+    projects: ProjectSummary[];
+    unlinked_repositories: number;
 }
 
 /** Someone Donna knows about, as /people lists them. */
@@ -157,4 +173,201 @@ export interface CostPeriodReport {
 export interface CostSummary {
     today: CostPeriodReport;
     this_month: CostPeriodReport;
+}
+
+/*
+ | Josh's code projects, as synced from GitHub. Everything here is read from
+ | Donna's own tables: nothing in the app talks to GitHub.
+ */
+
+/** A pull request's CI on its latest push, worked out by the server. */
+export type CiResult = 'passing' | 'failing' | 'running' | 'none';
+
+export type IssueState = 'open' | 'closed';
+
+export type PullRequestState = 'open' | 'closed' | 'merged';
+
+/** `name` is how the repo is shown: "donna", or "ptrnformat/pattern-parser" when it isn't on Josh's own account. */
+export interface RepositoryRef {
+    id: number;
+    name: string;
+}
+
+export interface MilestoneRef {
+    id: number;
+    title: string;
+    /** A calendar date, "2027-01-25", or null. */
+    due_on: string | null;
+}
+
+export interface PullRequestRef {
+    id: number;
+    number: number;
+    title: string;
+    state: PullRequestState;
+    draft: boolean;
+    ci: CiResult;
+    repository: RepositoryRef;
+}
+
+export interface IssueRef {
+    id: number;
+    number: number;
+    title: string;
+    state: IssueState;
+    repository: RepositoryRef;
+}
+
+/** A repo as /repos lists it. */
+export interface RepositorySummary {
+    id: number;
+    name: string;
+    owner: string;
+    private: boolean;
+    description: string | null;
+    /** Where it is on GitHub. */
+    url: string;
+    pushed_at: string | null;
+    /** Its project, whatever the project's status. It only counts as in a project when that is active or parked. */
+    project: { id: number; name: string; status: ProjectStatus | 'dropped' } | null;
+}
+
+export interface IssueListItem {
+    id: number;
+    number: number;
+    title: string;
+    state: IssueState;
+    labels: string[];
+    milestone: MilestoneRef | null;
+    /** The pull requests that close it. */
+    pull_requests: { id: number; number: number; state: PullRequestState; ci: CiResult }[];
+}
+
+export interface PullRequestListItem {
+    id: number;
+    number: number;
+    title: string;
+    state: PullRequestState;
+    draft: boolean;
+    ci: CiResult;
+}
+
+/** A page of closed issues and pull requests, most recently closed first. */
+export interface ClosedWork {
+    issues: IssueListItem[];
+    pull_requests: PullRequestListItem[];
+    next_page: number | null;
+}
+
+/** One repo with what the viewer's three tabs list. */
+export interface RepositoryDetail extends RepositorySummary {
+    default_branch: string;
+    /** By path. A skipped one is listed but was too large to store. */
+    documents: { id: number; path: string; skipped: boolean }[];
+    /** Open issues, grouped and ordered by the server: soonest due milestone first, "No milestone" (null) last. */
+    issue_groups: { milestone: MilestoneRef | null; issues: IssueListItem[] }[];
+    /** The open ones. */
+    pull_requests: PullRequestListItem[];
+    closed?: ClosedWork;
+}
+
+/** A comment on an issue or pull request: someone else's words on GitHub. */
+export interface WorkComment {
+    id: number;
+    kind: 'conversation' | 'review' | 'review_comment';
+    author: string;
+    body: string;
+    /** Orc wrote it: drawn quieter, and signed "Orc". */
+    orc: boolean;
+    /** Where a review comment sits in the diff. */
+    path: string | null;
+    line: number | null;
+    url: string | null;
+    posted_at: string;
+}
+
+export interface IssueDetail {
+    id: number;
+    type: 'issue';
+    number: number;
+    title: string;
+    body: string;
+    state: IssueState;
+    labels: string[];
+    author: string | null;
+    assignees: string[];
+    milestone: MilestoneRef | null;
+    url: string;
+    opened_at: string | null;
+    closed_at: string | null;
+    repository: RepositoryRef;
+    /** The pull requests that close it. */
+    pull_requests: PullRequestRef[];
+    comments: WorkComment[];
+}
+
+/** One check on a pull request's latest push. */
+export interface CheckItem {
+    name: string;
+    state: 'passed' | 'failed' | 'running' | 'skipped';
+    url: string | null;
+    /** How long it ran, when known. */
+    seconds: number | null;
+}
+
+export interface PullRequestDetail {
+    id: number;
+    type: 'pull_request';
+    number: number;
+    title: string;
+    body: string;
+    state: PullRequestState;
+    draft: boolean;
+    author: string | null;
+    assignees: string[];
+    milestone: MilestoneRef | null;
+    head_branch: string;
+    base_branch: string;
+    head_sha: string;
+    url: string;
+    opened_at: string | null;
+    closed_at: string | null;
+    merged_at: string | null;
+    repository: RepositoryRef;
+    /** The issues it closes. */
+    issues: IssueRef[];
+    ci: CiResult;
+    checks: CheckItem[];
+    comments: WorkComment[];
+}
+
+/** A README or a doc from a repo, as written. */
+export interface DocumentDetail {
+    id: number;
+    path: string;
+    body: string | null;
+    /** Why it is listed but not stored, e.g. "too_large". */
+    skipped_reason: string | null;
+    /** The body was cut for viewing. */
+    truncated: boolean;
+    size_bytes: number;
+    url: string;
+    updated_at: string;
+    repository: RepositoryRef;
+}
+
+/** Something `/issue` or `/doc` found. */
+export interface LookupMatch {
+    type: 'issue' | 'pull_request' | 'document';
+    id: number;
+    /** "#42 Migrate a Shopify store's products" or "docs/launch.md". */
+    title: string;
+    /** The repo it is in, as shown. */
+    repository: string;
+}
+
+/** What `/issue` or `/doc` answers: the matches, and what to say when there isn't exactly one. */
+export interface Lookup {
+    matches: LookupMatch[];
+    message: string | null;
 }

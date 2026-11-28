@@ -1,13 +1,15 @@
 import { type MouseEvent, type Ref, useCallback, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
-import type { AppAction, Source } from '../api/types';
+import type { AppAction, ProjectSummary, Source } from '../api/types';
 import { timeLabel } from '../lib/dates';
 import { splitFences } from '../lib/fences';
 import { arrivalLabel } from '../lib/files';
 import type { PushResult } from '../lib/push';
-import { type BubbleRow, bubbleRadius, isCodeOnly, type ListedFile, type Row } from '../lib/timeline';
+import { type BubbleRow, bubbleRadius, isCodeOnly, type ListedFile, type NoteCards, type Row } from '../lib/timeline';
+import type { ViewTarget } from '../lib/viewing';
 import { ActionButton } from './ActionButton';
 import { FileCard } from './FileCard';
 import { AlertIcon, RetryIcon } from './icons';
+import { MatchListing, ProjectListing, RepoListing } from './Listings';
 import { CodeBlock, Markdown } from './Markdown';
 
 /** Closer to the newest message than this, and a new one scrolls into view. */
@@ -33,10 +35,32 @@ interface Props {
     onRetryReply: (id: number) => void;
     onShowSources: (sources: Source[]) => void;
     onOpenFile: (id: number) => void;
+    /** Open a repo, or something a lookup found, in the viewer. */
+    onOpen: (target: ViewTarget) => void;
+    /** A project in the answer to /projects was tapped. */
+    onProject: (project: ProjectSummary) => void;
+    /** Run a command named in an answer, as if it had been typed. */
+    onCommand: (text: string) => void;
     runAction: (type: AppAction['type']) => Promise<PushResult>;
 }
 
-export function Thread({ ref, rows, timeZone, hasOlder, loadingOlder, onLoadOlder, onRetrySend, onDiscardSend, onRetryReply, onShowSources, onOpenFile, runAction }: Props) {
+export function Thread({
+    ref,
+    rows,
+    timeZone,
+    hasOlder,
+    loadingOlder,
+    onLoadOlder,
+    onRetrySend,
+    onDiscardSend,
+    onRetryReply,
+    onShowSources,
+    onOpenFile,
+    onOpen,
+    onProject,
+    onCommand,
+    runAction,
+}: Props) {
     const scroller = useRef<HTMLDivElement>(null);
     const [openKey, setOpenKey] = useState<string | null>(null);
 
@@ -150,6 +174,9 @@ export function Thread({ ref, rows, timeZone, hasOlder, loadingOlder, onLoadOlde
                                     onDiscardSend={onDiscardSend}
                                     onShowSources={onShowSources}
                                     onOpenFile={onOpenFile}
+                                    onOpen={onOpen}
+                                    onProject={onProject}
+                                    onCommand={onCommand}
                                     runAction={runAction}
                                 />
                             );
@@ -170,10 +197,13 @@ interface BubbleProps {
     onDiscardSend: (key: string) => void;
     onShowSources: (sources: Source[]) => void;
     onOpenFile: (id: number) => void;
+    onOpen: (target: ViewTarget) => void;
+    onProject: (project: ProjectSummary) => void;
+    onCommand: (text: string) => void;
     runAction: (type: AppAction['type']) => Promise<PushResult>;
 }
 
-function Bubble({ row, open, time, timeZone, onToggle, onRetrySend, onDiscardSend, onShowSources, onOpenFile, runAction }: BubbleProps) {
+function Bubble({ row, open, time, timeZone, onToggle, onRetrySend, onDiscardSend, onShowSources, onOpenFile, onOpen, onProject, onCommand, runAction }: BubbleProps) {
     const failed = row.outbox?.state === 'failed';
     const count = row.sources.length;
 
@@ -198,7 +228,7 @@ function Bubble({ row, open, time, timeZone, onToggle, onRetrySend, onDiscardSen
                 style={{ borderRadius: bubbleRadius(row.who, row.position) }}
                 data-code-only={isCodeOnly(row.text)}
                 data-sending={row.outbox?.state === 'sending'}
-                data-cards={attached.length > 0 || row.listing !== null}
+                data-cards={attached.length > 0 || row.listing !== null || row.cards !== null}
                 onClick={onClick}
             >
                 {attached.length > 0 && (
@@ -213,6 +243,7 @@ function Bubble({ row, open, time, timeZone, onToggle, onRetrySend, onDiscardSen
                 ) : (
                     row.text !== '' && (row.markdown ? <Markdown text={row.text} /> : <Typed text={row.text} />)
                 )}
+                {row.cards !== null && <Cards cards={row.cards} timeZone={timeZone} onOpen={onOpen} onProject={onProject} onCommand={onCommand} />}
             </div>
 
             {!failed && (
@@ -265,6 +296,30 @@ function Bubble({ row, open, time, timeZone, onToggle, onRetrySend, onDiscardSen
             ))}
         </div>
     );
+}
+
+/** A command's answer drawn as cards: the projects, the repos, or the things a lookup found. */
+function Cards({
+    cards,
+    timeZone,
+    onOpen,
+    onProject,
+    onCommand,
+}: {
+    cards: NoteCards;
+    timeZone: string;
+    onOpen: (target: ViewTarget) => void;
+    onProject: (project: ProjectSummary) => void;
+    onCommand: (text: string) => void;
+}) {
+    switch (cards.kind) {
+        case 'projects':
+            return <ProjectListing projects={cards.projects} unlinked={cards.unlinked} onProject={onProject} onCommand={onCommand} />;
+        case 'repos':
+            return <RepoListing repos={cards.repos} timeZone={timeZone} onOpen={onOpen} />;
+        case 'matches':
+            return <MatchListing matches={cards.matches} onOpen={onOpen} />;
+    }
 }
 
 /**

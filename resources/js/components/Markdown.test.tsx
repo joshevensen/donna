@@ -34,6 +34,23 @@ describe('Markdown', () => {
         expect(screen.getByText('bad').getAttribute('href') ?? '').not.toContain('javascript');
     });
 
+    // Text synced from a repo is GitHub's markdown; a chat reply is not.
+    it('renders tables and task lists only when asked for GitHub markdown, and never an HTML comment', () => {
+        const text = '<!-- orc:issue -->\n- [x] Import from CSV\n\n| Decision | Why |\n|---|---|\n| Queue the import | Thousands of rows |';
+
+        const { unmount } = render(<Markdown text={text} gfm />);
+
+        expect(screen.getByRole('cell', { name: 'Queue the import' })).toBeTruthy();
+        expect(screen.getByRole('checkbox')).toHaveProperty('checked', true);
+        expect(document.body.textContent).not.toContain('orc:issue');
+
+        unmount();
+        render(<Markdown text={text} />);
+
+        expect(screen.queryByRole('table')).toBeNull();
+        expect(screen.queryByRole('checkbox')).toBeNull();
+    });
+
     it('draws a fenced block with its language and a button that copies the code', async () => {
         const user = userEvent.setup();
         const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();

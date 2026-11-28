@@ -1,7 +1,7 @@
 import { type ChangeEvent, type KeyboardEvent, type SyntheticEvent, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { api, type Upload, UploadCancelled } from '../api/client';
 import type { Costs } from '../api/types';
-import type { CommandInfo } from '../lib/commands';
+import { type CommandInfo, commandDraft } from '../lib/commands';
 import {
     addPicked,
     type AttachedFile,
@@ -263,7 +263,8 @@ export function Composer({ onSend, costs }: { onSend: (text: string, files: Atta
     const closePicker = useCallback(() => setPicking(false), []);
 
     const pickCommand = (command: CommandInfo) => {
-        setText(command.text);
+        // A command that takes arguments is left with a space after it, ready for them.
+        setText(commandDraft(command));
         setPicking(false);
 
         // Inside the tap, so iOS opens the keyboard if it wasn't already up.

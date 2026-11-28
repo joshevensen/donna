@@ -1,39 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { CostSummary, PersonSummary, ProjectSummary } from '../api/types';
-import { formatCosts, formatPeople, formatProjects } from './answers';
-
-describe('formatProjects', () => {
-    it('says so when there are no projects', () => {
-        expect(formatProjects([])).toBe('No projects yet.');
-    });
-
-    it('groups them Active, Parked, Proposed, with the tier and anyone else who owns them', () => {
-        const projects: ProjectSummary[] = [
-            { id: 1, name: 'Fibermade', tier: 'main', status: 'active', owner: null },
-            { id: 2, name: 'Garage gym', tier: null, status: 'proposed', owner: 'Kristen' },
-            { id: 3, name: 'Kitchen remodel', tier: 'secondary', status: 'active', owner: 'Kristen' },
-            { id: 4, name: 'Side thing', tier: null, status: 'parked', owner: null },
-            { id: 5, name: 'Storyrift', tier: 'fun', status: 'parked', owner: null },
-        ];
-
-        expect(formatProjects(projects)).toBe(
-            [
-                '**Active**\n\n- Fibermade — main\n- Kitchen remodel — secondary · Kristen\'s',
-                '**Parked**\n\n- Side thing\n- Storyrift — fun',
-                '**Proposed**\n\n- Garage gym · Kristen\'s',
-            ].join('\n\n'),
-        );
-    });
-
-    it('leaves out a group with nothing in it', () => {
-        const projects: ProjectSummary[] = [
-            { id: 4, name: 'Storyrift', tier: 'fun', status: 'parked', owner: null },
-            { id: 2, name: 'Garage gym', tier: null, status: 'proposed', owner: null },
-        ];
-
-        expect(formatProjects(projects)).toBe('**Parked**\n\n- Storyrift — fun\n\n**Proposed**\n\n- Garage gym');
-    });
-});
+import type { CostSummary, PersonSummary } from '../api/types';
+import { formatCosts, formatPeople } from './answers';
 
 describe('formatPeople', () => {
     // Names can come from extraction; one holding markdown stays text in her bubble.

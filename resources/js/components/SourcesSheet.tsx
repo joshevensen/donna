@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { Source } from '../api/types';
+import type { ViewTarget } from '../lib/viewing';
 
 const KINDS: Record<string, string> = {
     web: 'Web',
@@ -8,6 +9,7 @@ const KINDS: Record<string, string> = {
     person: 'Person',
     topic: 'Topic',
     file: 'File',
+    repo: 'Repo',
 };
 
 /**
@@ -15,7 +17,7 @@ const KINDS: Record<string, string> = {
  * given. "Looked at", not "used": being shown something isn't proof she
  * relied on it.
  */
-export function SourcesSheet({ sources, onClose, onOpenFile }: { sources: Source[]; onClose: () => void; onOpenFile: (id: number) => void }) {
+export function SourcesSheet({ sources, onClose, onOpen }: { sources: Source[]; onClose: () => void; onOpen: (target: ViewTarget) => void }) {
     const done = useRef<HTMLButtonElement>(null);
 
     useEffect(() => {
@@ -44,13 +46,18 @@ export function SourcesSheet({ sources, onClose, onOpenFile }: { sources: Source
                     {sources.map((source, index) => (
                         <li key={index} className="source">
                             <span className="source__kind">{KINDS[source.type] ?? source.type}</span>
-                            {source.url !== undefined ? (
+                            {source.open !== undefined ? (
+                                // Something synced from a repo: tapping it opens the issue, pull request or doc here, not on GitHub.
+                                <button type="button" className="source__open" onClick={() => onOpen({ kind: source.open!.type, id: source.open!.id })}>
+                                    {source.label}
+                                </button>
+                            ) : source.url !== undefined ? (
                                 <a href={source.url} target="_blank" rel="noopener noreferrer">
                                     {source.label}
                                 </a>
                             ) : source.file_id !== undefined ? (
                                 // A part of a file she was given: tapping it opens the file.
-                                <button type="button" className="source__open" onClick={() => onOpenFile(source.file_id!)}>
+                                <button type="button" className="source__open" onClick={() => onOpen({ kind: 'file', id: source.file_id! })}>
                                     {source.label}
                                 </button>
                             ) : (

@@ -1,4 +1,4 @@
-import type { AppAction, FileItem, Message, Source } from '../api/types';
+import type { AppAction, FileItem, LookupMatch, Message, ProjectSummary, RepositorySummary, Source } from '../api/types';
 import { dateLabel, dayKey } from './dates';
 import { type CardFile, type FileState, withState } from './files';
 import type { OutboxItem } from './storage';
@@ -9,6 +9,16 @@ import type { OutboxItem } from './storage';
  | dividers, bubbles grouped into runs, the "couldn't reply" line, the dots.
  */
 
+/**
+ * What a command answered with when the answer is cards, not words: the
+ * projects with their lines, the repos, or what `/issue` or `/doc` found
+ * when it found more than one.
+ */
+export type NoteCards =
+    | { kind: 'projects'; projects: ProjectSummary[]; unlinked: number }
+    | { kind: 'repos'; repos: RepositorySummary[] }
+    | { kind: 'matches'; matches: LookupMatch[] };
+
 /** Something shown on this device only, like a command and its answer (the answer to /files carries the files). Never sent anywhere. */
 export interface Note {
     id: string;
@@ -17,6 +27,8 @@ export interface Note {
     text: string;
     /** The answer to /files: the files as they were when he asked. */
     files?: FileItem[];
+    /** The answer to /projects, /repos or a lookup, as it was when he asked. */
+    cards?: NoteCards;
     createdAt: string;
 }
 
@@ -52,6 +64,8 @@ export interface BubbleRow {
     files: CardFile[];
     /** The answer to /files, drawn in place of text. */
     listing: ListedFile[] | null;
+    /** The answer to /projects, /repos or a lookup, drawn under any text. */
+    cards: NoteCards | null;
     /** The reply these belong to, to remember which buttons were used. */
     messageId: number | null;
     /** Set on a message that hasn't been delivered. */
@@ -108,6 +122,7 @@ function bubblesOf(item: TimelineItem, states: Options['fileStates']): Array<Dra
                 actions: [],
                 files: (item.item.files ?? []).map((file) => withState({ ...file, role: 'attached' as const, kept: false, deleted: false }, states)),
                 listing: null,
+                cards: null,
                 messageId: null,
                 outbox: item.item,
             },
@@ -127,6 +142,7 @@ function bubblesOf(item: TimelineItem, states: Options['fileStates']): Array<Dra
                 actions: [],
                 files: [],
                 listing: item.note.files?.map((file) => withState(file, states)) ?? null,
+                cards: item.note.cards ?? null,
                 messageId: null,
                 outbox: null,
             },
@@ -167,6 +183,7 @@ function bubblesOf(item: TimelineItem, states: Options['fileStates']): Array<Dra
         actions: whole && index === visible.length - 1 ? message.actions : [],
         files: carriesFiles(index) ? files : [],
         listing: null,
+        cards: null,
         messageId: message.id,
         outbox: null,
     }));
