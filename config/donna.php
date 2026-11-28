@@ -148,7 +148,7 @@ return [
     | only tokens, so the cap on page size is what keeps a reply cheap.
     */
     'web_fetch' => [
-        'max_uses' => 3,
+        'max_uses' => 10,
         'max_content_tokens' => 20_000,
     ],
 
