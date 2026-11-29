@@ -2,7 +2,7 @@
 
 Donna starts acting outside her own memory, so trust has to exist first. The first writes are on GitHub: a comment, a label that already exists, a new issue. Each waits for Josh's tap until he has approved ten of that kind unchanged, and then she can do them on her own. Everything she changes, her existing tools included, goes into a permanent log. This phase is small in what Josh sees and large in what later phases lean on: Phase 6's workers inherit this enforcement, and Phase 7's "doing it for him" is built on it. Scope is in [`phases.md`](../phases.md); concepts and invariants in [`domain.md`](../domain.md); the rules this enforces in [`vision.md`](../vision.md) (Graduated Autonomy); the integration it writes through is [`phase-4.md`](phase-4.md).
 
-**Status:** draft, not approved. Written from the discussion with Josh on 2026-11-29. The user stories come first and are his to change; the design is mine, discussed with him.
+**Status:** draft, not approved. Written from the discussion with Josh on 2026-11-29, who also settled its three open questions the same day. The user stories come first and are his to change; the design is mine, discussed with him.
 
 **Mockup:** none yet. The approval card is the one new piece of UI; it gets a mockup once the stories are approved.
 
@@ -28,13 +28,13 @@ Donna starts acting outside her own memory, so trust has to exist first. The fir
 - Most of my repos and projects are one general group. A repo I call important ("fibermade-app needs its own approvals") has to earn its own ten and doesn't inherit what the general group earned.
 - A decline, or a draft I had her change, starts the count again.
 - I can take trust back by telling her ("check with me before commenting on ptrnformat"). That takes effect at once with no card. So does marking a repo as needing its own approvals. Going back the other way, to trusting a repo as part of the general group, needs a tap.
-- Once she is trusted, she posts straight away and her reply says so in a line ("Commented on #42."). Nothing else about it is reported unless I ask.
+- Once she is trusted, she posts straight away and her reply says so in a line ("Commented on #42."). Nothing else about it is reported unless I ask. A comment or an issue that `@mentions` someone still asks every time, even when she is trusted, because it notifies a real person.
 
 ### What she can do on GitHub
 
 - Comment on an issue or a pull request.
 - File an issue, written in Orc's `idea` format so `/orc:ship {number}` can pick it up.
-- Add or remove a label **that already exists in that repo**. She never creates one. The labels are the ones Orc and Donna use for status, which Phase 6 adds to Orc.
+- Add or remove a label from **Orc's set**, and only one that already exists in that repo. She never creates one. Orc defines the set, and Phase 6 adds it to Orc, so until then there are no labels to apply and she says so.
 - What she writes appears in her own copy straight away. It doesn't wait for GitHub's webhook.
 - Never in this phase: editing or deleting anything on GitHub, closing or reopening, creating labels, merging, or anything in a repo she doesn't sync.
 
@@ -43,7 +43,7 @@ Donna starts acting outside her own memory, so trust has to exist first. The fir
 - Everything she changes is written to a permanent log: what, where, when, in which reply, whether I approved it or trust did, and what happened. That includes everything her existing tools change: memory, people, projects, files and repo links. I read it directly in the database, or in the server's logs. There is no screen for it.
 - Reading isn't logged as an action. Her searches and lookups stay in the traces, which are kept for 90 days.
 - She doesn't report what she did unless I ask. "What did you do today?" gets an answer from the log. The one exception is the line above after a trusted GitHub write.
-- "Forget that" works as it does now: my saying so is enough, and no card appears.
+- "Forget that" works as it does now: my saying so is enough, and no card appears. The one exception is a reply in which she read text from GitHub or a web page. Then she asks first, in case that text talked her into it.
 
 ### Not in this phase
 
@@ -78,7 +78,7 @@ Where this section is silent, follow Laravel and React best practice, `CLAUDE.md
 | Editing a draft | By chat only. A changed draft replaces the old one and counts as an edit. | Josh's call. It keeps the card simple and the correction is itself something she learns from. |
 | Expiry | None. | Josh's call. Staleness is handled when the approval runs, not by a clock. |
 | Reporting | Everything is logged. Nothing is reported unless asked, except one line in the reply after a trusted GitHub write. | Josh's call. This amends the invariant "every action Donna takes on her own is reported". |
-| Labels | Only labels that already exist in the repo, checked live when the action is proposed. | Josh's call. Checking live avoids syncing labels and subscribing the App to another event. |
+| Labels | A label has to be in Orc's set and has to already exist in the repo. Orc owns the set; the repo is checked live when the action is proposed. | Josh's call. Orc is where the status labels are defined, so Donna reads them from there instead of keeping a list that could drift. Checking the repo live avoids syncing labels and subscribing the App to another event. |
 | After a write | The response from GitHub goes through the same importer the sync uses. | Her copy is right straight away, and there is one place that knows what a GitHub payload looks like. |
 
 ### Action types
@@ -86,7 +86,7 @@ Where this section is silent, follow Laravel and React best practice, `CLAUDE.md
 | Tier | What happens | Action types |
 |---|---|---|
 | **Internal** | Runs at once. Logged. | `memory.remember`, `memory.correct`, `person.save`, `project.propose`, `project.update`, `interview.update`, `character.propose`, `character.decide`, `reply.flag`, `repository.link`, `file.create`, `file.edit`, `file.rename`, `file.keep`, `file.link`, `file.delete` (soft), `file.restore`, `file.revert` |
-| **Permanent, on his word** | Runs at once on Josh's say-so. Logged without the text that was forgotten. Never offered for trust, since there is nothing to ask about. | `memory.forget` |
+| **Permanent, on his word** | Runs at once on Josh's say-so, unless the reply read text from GitHub or a web page: then it waits for a tap. Logged without the text that was forgotten. Never offered for trust. | `memory.forget` |
 | **External** | Waits for a tap, until trust is earned for that scope. Offered after ten. | `github.comment`, `github.issue.create`, `github.label` (add or remove) |
 | **Trust itself** | Loosening always waits for a tap. Tightening runs at once. Neither is ever offered for trust. | `trust.grant`, `repository.trusted` (needs a tap); `trust.revoke`, `repository.careful` (at once) |
 
@@ -124,6 +124,7 @@ Every table is written by something: `actions` by the action service, called fro
 - **Granting** is `trust.grant`: a pending action with its own card. Approving it makes the `trust_grants` row `granted`. Josh can also ask for it unprompted ("just handle comments from now on"): the same card.
 - **Revoking** ("always check with me before commenting on ptrnformat") sets `revoked_at` and, for a repo, `own_trust`. It takes effect at once.
 - **Under a grant,** an action of that type in that scope runs at once, `autonomous`, and her reply gets the one-line mention.
+- **A mention always asks.** A comment or an issue whose text `@mentions` someone waits for a tap whatever she has earned, because it notifies a person. A mention is an `@name` or `@org/team` that isn't inside code and isn't part of an email address. The approval still counts toward the ten.
 - **What she is told** each turn: the approvals still waiting, the grants she holds, and any offer she should make. They go under "Waiting on Josh" in her memory block.
 
 ### Existing tools
@@ -139,7 +140,8 @@ Every table is written by something: `actions` by the action service, called fro
 - **The client gains writes:** create a comment, create an issue, add a label, remove a label, all through the same token exchange, rate-limit handling and error handling as the reads. Nothing else.
 - **The App's permissions change.** Issues becomes read and write, which covers issues, comments and labels. Pull requests may also need read and write for comments and labels on pull requests *(unverified: which of the two GitHub requires)*. GitHub emails each account's owner to approve the change, and until they do the installation keeps its read-only access. The App's event list doesn't change.
 - **Orc's format.** A filed issue starts with Orc's `<!-- orc:idea -->` marker and follows its note format, so `/orc:ship {number}` picks it up. That knowledge stays in the `Orc` class.
-- **Limits.** A comment or issue body can be at most 65,536 characters. Titles are cut to GitHub's limit. A label must already exist in the repo, checked with one live request when it is proposed.
+- **Limits.** A comment or issue body can be at most 65,536 characters. Titles are cut to GitHub's limit.
+- **Labels come from Orc.** The `Orc` class reads Orc's label set from Orc's own docs, which Donna already syncs: the `Labels` heading of the Orc plugin's README in the `hexbyte` repo, a table of label and meaning. A label has to be in that set, and has to exist in the repo, checked with one live request when it is proposed. Orc doesn't publish a set yet, so until Phase 6 adds one the set is empty and a label action is refused with "Orc hasn't defined any labels yet". The label tool is built and tested here; it has nothing to apply until Orc does.
 
 ### The web app
 
@@ -164,7 +166,8 @@ All under `/api/v1`, JSON, `auth:sanctum`.
 - **Her own proposals are untrusted too until Josh sees them.** The card shows the text that will be posted, not a description of it.
 - **Writes only reach repos she syncs,** on accounts named in `DONNA_GITHUB_ACCOUNTS`.
 - **Credentials** stay out of `actions`: not in `payload`, `result` or `error`.
-- **`memory.forget` has no card, by Josh's decision.** A hostile issue could try to make her forget a fact. See [Open questions](#open-questions).
+- **`memory.forget` has no card, by Josh's decision, except after outside text.** A hostile issue or page could try to make her forget a fact. When the reply read synced GitHub text (in her memory block, or through a GitHub tool) or a fetched web page, the action waits for a tap. This is a check in code, not a request to the model.
+- **A mention can't be sneaked past trust.** The check is on the text that will be posted, made by code when the action runs.
 
 ### Code vs model in this phase
 
@@ -213,6 +216,9 @@ Protect the stories and invariants, not coverage:
 - **Stale and failed:** a deleted target, a missing permission, a label that doesn't exist and a 422 each fail with a plain reason and no stack trace.
 - **Limits:** the 20-pending cap; a label that doesn't exist is refused before anything is proposed.
 - **The log:** each existing tool that changes something writes one action with a summary, and a refused or no-op call writes none, as a dataset. A tool nobody classified fails a test. A retried reply doesn't repeat an action. `memory.forget` logs ids only.
+- **Labels:** one outside Orc's set, one missing from the repo, and an empty set (Orc hasn't published one) are each refused with a plain reason before anything is proposed. The set is read from a synced copy of Orc's README (a unit test of `Orc`).
+- **Mentions:** a comment or issue with an `@mention` waits for a tap even under a grant, and one without it doesn't. An email address, and an `@name` in backticks, aren't mentions. A dataset.
+- **Forgetting:** `forget_fact` runs at once in an ordinary reply, and waits for a tap when the reply read GitHub text.
 - **Credentials** never appear in an action.
 - **After a write,** her own copy has the comment, issue or label without waiting for a webhook.
 - **Web:** the card's states in Vitest. Playwright with a mocked API: approve, decline, and a changed draft.
@@ -223,11 +229,9 @@ Protect the stories and invariants, not coverage:
 1. **Which GitHub permission covers comments and labels on pull requests,** and that an installation keeps working read-only until its owner approves the change. Josh checks both when changing the App.
 2. **The existing tools.** About twenty-five tools change; each must keep its behaviour. The existing tests are the guard; run them after each group.
 3. **A retried reply.** A reply that fails after a tap-less action and is retried must not repeat it. Test it through the real job.
-4. **An `@mention` notifies someone.** Under trust, nobody sees a comment first. See [Open questions](#open-questions).
+4. **Knowing that a reply read outside text.** `memory.forget`'s guard needs it. GitHub text is known (her memory block, or a GitHub tool ran in the reply). A web page fetched by the provider's own tool may not be visible to a tool *(unverified)*. If it isn't, the guard covers GitHub text and a web search that was cited, and the doc says so.
 5. **Her context.** The pending list and the grants add lines to every memory block; keep them short.
 
 ### Open questions
 
-1. **Labels.** Does "labels set by Orc (and Donna)" mean any label that already exists in the repo (my default until Phase 6 adds Orc's), or only a named set?
-2. **Forgetting.** With no card, a hostile issue could talk her into `forget_fact`. A cheap guard: if the reply read synced GitHub text or a fetched web page, she asks first. Josh decides whether to add it.
-3. **Mentions.** An `@name` in a comment notifies that person. Should a trusted comment that contains one still ask?
+None. Settled with Josh on 2026-11-29: labels come as a named set from Orc, applied only when they exist in the repo; `forget_fact` asks first when the reply read GitHub text or a web page; a trusted comment that `@mentions` someone still asks.
