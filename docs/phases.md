@@ -99,12 +99,18 @@ Donna learns what is going on in Josh's code projects, read-only. Nothing is cha
 
 ## Phase 5 — Graduated Autonomy
 
-Donna starts acting, so trust has to exist first.
+Donna starts acting outside her own memory, so trust has to exist first. Small in what Josh sees, large in what Phases 6 and 7 build on. Doc: [`tech/phase-5.md`](tech/phase-5.md).
 
-- Actions, Action Types, Trust Grants — confirm-first enforced server-side, audit log, autonomous actions reported
-- Approvals in the web chat: approve, decline, or grant standing trust for that action type
-- The first writes, on GitHub: comment, label, create an issue (never merge)
+- A permanent log of everything she changes, her existing tools included. Actions, Action Types and Trust Grants, with confirm-first enforced on the server: a write outside Donna waits for Josh's tap, and the model can't approve
+- Approvals in the web chat: a card with what she will post, **Approve** and **Decline**; a changed draft is asked for in chat. Approvals don't expire
+- Trust is earned per action type and per repo after ten unedited approvals; granting needs a tap, taking back doesn't; repos Josh names need their own
+- The first writes, on GitHub: comment, file an issue in Orc's format, add or remove a label that already exists (never create one, never merge)
+- Reported only when asked, apart from one line after a trusted write
 - Presence "doing it for him" — work done first, surfaced ready to approve (the full form arrives with Presence)
+
+Merging comes later, per repo, never offered after a count.
+
+**Done when:** Josh has Donna commenting, labelling and filing issues from the chat, approving each until she has earned trust, and can find everything she did in the log.
 
 ## Phase 6 — Orchestration + Code Work
 
@@ -112,6 +118,7 @@ Donna runs the work, not just watches it.
 
 - Jobs and scoped Workers on durable workflows, parallel by default. Durable workflows are introduced here
 - Per-job budgets and cost totals — including the declined attempts of refusal fallbacks, which Phase 1 doesn't record yet
+- Orc is adjusted to add labels (an issue's status), which Donna applies using Phase 5's write access
 - Checkpoints — jobs pause for confirmation and resume. Where an Orc run stops and asks (its interview, a mockup to approve, a scope that grew), that becomes a Donna question in the web chat
 - "What are you working on?"
 - Headless Claude Code runs with Orc on a droplet, when Josh is away; Donna watches the PR and CI and reports. Donna herself never merges; how that fits Orc, which merges its own pull requests once CI is green, is decided here
