@@ -3,6 +3,7 @@
 namespace App\Ai\Tools;
 
 use App\Ai\Contracts\Classified;
+use App\Ai\Contracts\ReadsOutsideText;
 use App\Code\RepositoryFinder;
 use App\Code\SyncedText;
 use App\Code\WorkText;
@@ -18,7 +19,7 @@ use Illuminate\Support\Collection;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
 
-class ReadIssue implements Classified, Tool
+class ReadIssue implements Classified, ReadsOutsideText, Tool
 {
     /**
      * How many of the newest comments are given at once.

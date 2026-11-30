@@ -3,6 +3,7 @@
 namespace App\Ai\Tools;
 
 use App\Ai\Contracts\Classified;
+use App\Ai\Contracts\ReadsOutsideText;
 use App\Code\Lookup;
 use App\Code\SyncedText;
 use App\Files\FileText;
@@ -13,7 +14,7 @@ use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
 
-class ReadDoc implements Classified, Tool
+class ReadDoc implements Classified, ReadsOutsideText, Tool
 {
     public function __construct(private Lookup $lookup) {}
 

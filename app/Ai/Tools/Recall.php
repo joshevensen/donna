@@ -2,6 +2,7 @@
 
 namespace App\Ai\Tools;
 
+use App\Actions\ReplyAttempt;
 use App\Ai\Contracts\Classified;
 use App\Memory\Context\RelatedChunk;
 use App\Memory\Context\RelatedExchange;
@@ -24,6 +25,7 @@ class Recall implements Classified, Tool
         private HybridSearch $search,
         private Recollection $recollection,
         private MemoryRenderer $renderer,
+        private ReplyAttempt $attempt,
     ) {}
 
     public static function changes(): array
@@ -69,6 +71,11 @@ class Recall implements Classified, Tool
             $this->search->sources($input['query'], $embedding, nearOnly: false)->scores,
             config('donna.context.related_sources'),
         );
+
+        // Synced repo text is other people's writing: the reply has now read some.
+        if ($sources->isNotEmpty()) {
+            $this->attempt->noteOutsideText();
+        }
 
         if ($exchanges->isEmpty() && $facts->isEmpty() && $chunks->isEmpty() && $sources->isEmpty()) {
             return 'Nothing in memory matches that.';

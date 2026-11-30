@@ -76,7 +76,7 @@ class Webhook
         $installations = new Installations($integration);
 
         if ($event === 'installation' && in_array($payload['action'] ?? null, self::ARRIVING, true)) {
-            return $installations->record((int) $installationId, $payload['installation']['account']['login'] ?? '');
+            return $installations->record((int) $installationId, $payload['installation']['account']['login'] ?? '', $payload['installation']['permissions'] ?? null);
         }
 
         return $installations->isAllowed((int) $installationId);

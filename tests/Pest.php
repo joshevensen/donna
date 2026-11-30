@@ -9,10 +9,14 @@ use App\Jobs\EmbedMessage;
 use App\Jobs\GenerateReply;
 use App\Jobs\TagTopics;
 use App\Memory\Context\ReplyContext;
+use App\Models\Action;
 use App\Models\CharacterProfile;
+use App\Models\Document;
 use App\Models\Integration;
+use App\Models\Issue;
 use App\Models\Message;
 use App\Models\Person;
+use App\Models\Repository;
 use App\Models\User;
 use GuzzleHttp\Psr7\Request as Psr7Request;
 use GuzzleHttp\Psr7\Response as Psr7Response;
@@ -292,6 +296,32 @@ function githubConnected(): Integration
 }
 
 /**
+ * GitHub connected, with the App's write permissions accepted on Josh's
+ * account, and Donna's copy of fibermade-app holding issue #42.
+ *
+ * @return array{repository: Repository, issue: Issue}
+ */
+function githubWritable(bool $private = true): array
+{
+    Integration::factory()->installed()->writable()->withCredentials()->create();
+
+    $repository = Repository::factory()->named('fibermade-app')->create(['external_id' => '880001', 'private' => $private]);
+
+    return [
+        'repository' => $repository,
+        'issue' => Issue::factory()->for($repository)->create(['number' => 42, 'external_id' => '5500042', 'title' => "Migrate a Shopify store's products and stock"]),
+    ];
+}
+
+/**
+ * Josh's tap on a card's button, from the web app.
+ */
+function joshTaps(Action $action, string $button = 'approve'): TestResponse
+{
+    return test()->actingAs(User::query()->firstOrFail())->postJson("/api/v1/actions/{$action->id}/{$button}");
+}
+
+/**
  * Answer GitHub's API from tests/Fixtures/github.
  */
 function fakeGitHub(): FakeGitHub
@@ -339,4 +369,22 @@ function answerTo(string $body): array
     });
 
     return [$reply->refresh(), $context];
+}
+
+/**
+ * Have Orc publish a label set: a `Labels` table in its README, in Donna's
+ * synced copy of the hexbyte repo.
+ *
+ * @param  array<string, string>  $labels  Label and meaning.
+ */
+function orcDefinesLabels(array $labels): Document
+{
+    $rows = collect($labels)->map(fn (string $meaning, string $label): string => "| `{$label}` | {$meaning} |")->implode("\n");
+
+    return Document::factory()
+        ->for(Repository::query()->where('name', 'hexbyte')->first() ?? Repository::factory()->named('hexbyte')->create())
+        ->create([
+            'path' => 'plugins/orc/README.md',
+            'body' => "# orc\n\nTakes an issue to merged code.\n\n## Labels\n\n| Label | Meaning |\n|---|---|\n{$rows}\n\n## Versioning\n\nSemver.\n",
+        ]);
 }

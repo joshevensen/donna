@@ -3,7 +3,9 @@
 namespace App\Http\Resources;
 
 use App\Conversation\Bubbles;
+use App\Enums\ActionType;
 use App\Enums\FileRole;
+use App\Models\Action;
 use App\Models\File;
 use App\Models\Message;
 use Illuminate\Http\Request;
@@ -35,6 +37,8 @@ class MessageResource extends JsonResource
             'sources' => $this->sources(),
             'actions' => $this->meta['actions'] ?? [],
             'files' => $this->files(),
+            // What waits on Josh's tap in this reply, or was decided in it: the cards under it.
+            'approvals' => $this->approvals(),
             // The sending device's own key, so it can tell a send it wasn't sure of did arrive.
             'client_key' => $this->client_key,
             'created_at' => $this->created_at,
@@ -74,6 +78,29 @@ class MessageResource extends JsonResource
                     'note' => $role !== FileRole::Edited || $changes->isEmpty() ? null : ($changes->count() === 1 ? $changes->first() : $changes->count().' changes'),
                 ];
             })
+            ->values()
+            ->all();
+    }
+
+    /**
+     * The actions of this reply that asked for Josh's tap, each as its card
+     * shows it, and any trust taken back in it. What ran on its own inside
+     * Donna has no card: it is in the log.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function approvals(): array
+    {
+        if (! $this->isFromDonna()) {
+            return [];
+        }
+
+        $this->resource->loadMissing('actions.repository');
+
+        return $this->resource->actions
+            ->filter(fn (Action $action): bool => ! $action->autonomous || $action->type === ActionType::TrustRevoke)
+            ->sortBy('id')
+            ->map(fn (Action $action): array => (new ActionResource($action))->resolve())
             ->values()
             ->all();
     }

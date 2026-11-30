@@ -4,6 +4,8 @@ namespace App\Jobs;
 
 use App\Actions\Actions;
 use App\Actions\ReplyAttempt;
+use App\Actions\Report;
+use App\Actions\Trust;
 use App\Ai\Agents\Donna;
 use App\Enums\MessageStatus;
 use App\Files\Looks;
@@ -85,7 +87,7 @@ class GenerateReply implements ShouldQueue
         ];
     }
 
-    public function handle(Embedder $embedder, ContextBuilder $contexts, Presence $presence, ModelFile $files, ReplyAttempt $attempt): void
+    public function handle(Embedder $embedder, ContextBuilder $contexts, Presence $presence, ModelFile $files, ReplyAttempt $attempt, Trust $trust): void
     {
         if (! $this->reply->isPending()) {
             return;
@@ -144,8 +146,12 @@ class GenerateReply implements ShouldQueue
             throw new RuntimeException('The model returned an empty reply.');
         }
 
+        // What she did outside herself without asking gets a line of its own, written
+        // by code from the log: a trusted write is never silent, whatever she said.
+        $done = Report::for($this->reply);
+
         $this->reply->update([
-            'body' => $declined ? self::DECLINED : trim($response->text),
+            'body' => implode("\n\n", [$declined ? self::DECLINED : trim($response->text), ...$done]),
             'status' => MessageStatus::Complete,
             'error' => null,
             'meta' => array_filter([
@@ -157,6 +163,11 @@ class GenerateReply implements ShouldQueue
                 'actions' => $this->reply->meta['actions'] ?? [],
             ]),
         ]);
+
+        // An offer to stop asking is made once: it is noted now that she has been told to make it.
+        foreach ($context->memory->trustOffers as $offer) {
+            $trust->noteOffered($offer['type'], $offer['repository']);
+        }
 
         EmbedMessage::dispatch($this->reply);
 

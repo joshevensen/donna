@@ -3,6 +3,7 @@
 namespace App\Memory;
 
 use App\Code\SyncedText;
+use App\Enums\ActionType;
 use App\Enums\FileRole;
 use App\Enums\MessageAuthor;
 use App\Files\FileText;
@@ -16,12 +17,14 @@ use App\Memory\Context\RelatedFact;
 use App\Memory\Context\RelatedPerson;
 use App\Memory\Context\RelatedSource;
 use App\Memory\Context\RelatedTopic;
+use App\Models\Action;
 use App\Models\CharacterProfile;
 use App\Models\Fact;
 use App\Models\InterviewArea;
 use App\Models\Person;
 use App\Models\Project;
 use App\Models\Repository;
+use App\Models\TrustGrant;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -52,7 +55,11 @@ class MemoryRenderer
             $this->section('Waiting on Josh', collect([
                 ...$memory->proposedProfiles->map($this->proposedProfile(...)),
                 ...$memory->proposedProjects->map($this->proposedProject(...)),
+                ...$memory->waitingActions->map($this->waitingAction(...)),
+                ...$memory->declinedActions->map($this->declinedAction(...)),
+                ...$memory->trustOffers->map($this->trustOffer(...)),
             ])),
+            $this->trustHeld($memory),
         ]);
 
         return "<memory>\n".implode("\n\n", $sections)."\n</memory>";
@@ -379,6 +386,52 @@ class MemoryRenderer
     private function proposedProfile(CharacterProfile $profile): string
     {
         return "- Character change you proposed (profile #{$profile->id}, version {$profile->version}): {$profile->change_summary}";
+    }
+
+    /**
+     * Something she proposed that still waits for Josh's tap. Its words are
+     * her own draft, kept to a line.
+     */
+    private function waitingAction(Action $action): string
+    {
+        return "- Action #{$action->id} waits for his tap on its card, proposed ".$this->timestamp($action->proposed_at).": {$this->contained($action->summary)}."
+            .' Only his tap runs it. If he wants it changed, propose the new version with replaces='.$action->id.'.';
+    }
+
+    /**
+     * Something he said no to lately. Whether a new idea is the same thing again is her judgment.
+     */
+    private function declinedAction(Action $action): string
+    {
+        $words = Str::limit(Str::squish($action->words()), 120);
+
+        return '- He declined on '.$this->date($action->decided_at).": {$this->contained($action->summary)}".($words === '' ? '' : " (\"{$this->contained($words)}\")")
+            .". Don't propose it again unless he asks.";
+    }
+
+    /**
+     * An offer she should make now. Code decided it is time; she says it.
+     *
+     * @param  array{type: ActionType, repository: Repository, approved: int}  $offer
+     */
+    private function trustOffer(array $offer): string
+    {
+        return "- He has approved your last {$offer['approved']} {$offer['type']->plural()} in {$offer['repository']->displayName()} exactly as you wrote them."
+            ." Offer, in a line, to stop asking before {$offer['type']->doing()} there. If he says yes, call grant_trust: he confirms with a tap. Offer it once.";
+    }
+
+    /**
+     * What she may do without asking, in one line.
+     */
+    private function trustHeld(Memory $memory): ?string
+    {
+        if ($memory->trustHeld->isEmpty()) {
+            return null;
+        }
+
+        return "## Trusted\nJosh has said you needn't ask before: "
+            .$memory->trustHeld->map(fn (TrustGrant $grant): string => "{$grant->action_type->doing()} in {$grant->repository->displayName()}")->implode('; ')
+            .'. Anywhere else, and for anything that @mentions someone or points at another issue, it still waits for his tap. He can take this back by saying so (revoke_trust).';
     }
 
     private function proposedProject(Project $project): string

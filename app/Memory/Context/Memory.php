@@ -2,10 +2,13 @@
 
 namespace App\Memory\Context;
 
+use App\Enums\ActionType;
+use App\Models\Action;
 use App\Models\CharacterProfile;
 use App\Models\InterviewArea;
 use App\Models\Project;
 use App\Models\Repository;
+use App\Models\TrustGrant;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
@@ -31,6 +34,10 @@ final class Memory
      * @param  Collection<int, RelatedSource>  $sources  The best-matching parts of synced repo text: docs, issues, pull requests, comments.
      * @param  Collection<int, Repository>  $unlinkedRepositories  Repos worked on lately that are in no project and have had none proposed.
      * @param  string|null  $syncProblem  What to tell her when the repo sync is failing.
+     * @param  Collection<int, Action>  $waitingActions  What she proposed that still waits for Josh's tap.
+     * @param  Collection<int, Action>  $declinedActions  What Josh declined lately, so she doesn't propose it again.
+     * @param  Collection<int, TrustGrant>  $trustHeld  What she may do without asking, repo by repo.
+     * @param  Collection<int, array{type: ActionType, repository: Repository, approved: int}>  $trustOffers  The offers to stop asking that she should make in this reply.
      */
     public function __construct(
         public CarbonImmutable $now,
@@ -51,5 +58,9 @@ final class Memory
         public Collection $sources = new Collection,
         public Collection $unlinkedRepositories = new Collection,
         public ?string $syncProblem = null,
+        public Collection $waitingActions = new Collection,
+        public Collection $declinedActions = new Collection,
+        public Collection $trustHeld = new Collection,
+        public Collection $trustOffers = new Collection,
     ) {}
 }

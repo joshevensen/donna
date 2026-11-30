@@ -3,6 +3,7 @@
 namespace App\Ai\Tools;
 
 use App\Ai\Contracts\Classified;
+use App\Ai\Contracts\ReadsOutsideText;
 use App\Code\ProjectLines;
 use App\Code\SyncedText;
 use App\Code\WorkText;
@@ -14,7 +15,7 @@ use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
 
-class ProjectStatus implements Classified, Tool
+class ProjectStatus implements Classified, ReadsOutsideText, Tool
 {
     public function __construct(
         private ProjectLines $lines,

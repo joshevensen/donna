@@ -43,7 +43,7 @@ class MessageController extends Controller
         }
 
         $messages = Message::query()
-            ->with(['files', 'fileVersions' => fn ($query) => $query->select(['id', 'file_id', 'message_id', 'number', 'summary'])->orderBy('number')])
+            ->with(['files', 'actions.repository', 'fileVersions' => fn ($query) => $query->select(['id', 'file_id', 'message_id', 'number', 'summary'])->orderBy('number')])
             ->when($newer, fn ($query) => $query->where('id', '>', $request->integer('after'))->oldest('id'))
             ->unless($newer, fn ($query) => $query
                 ->when($request->has('before'), fn ($query) => $query->where('id', '<', $request->integer('before')))

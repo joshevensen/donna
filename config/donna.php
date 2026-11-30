@@ -323,6 +323,13 @@ return [
         'accounts' => array_values(array_filter(array_map(trim(...), explode(',', (string) env('DONNA_GITHUB_ACCOUNTS', 'joshevensen,ptrnformat'))))),
 
         'api' => 'https://api.github.com',
+
+        // Where Orc publishes the labels it uses: its plugin's README, in the
+        // repo Donna already syncs. Donna applies only labels listed there.
+        'orc' => [
+            'repository' => 'hexbyte',
+            'readme' => 'plugins/orc/README.md',
+        ],
         'timeout' => 30,
 
         // Stop asking when this few requests are left in the hour, and carry

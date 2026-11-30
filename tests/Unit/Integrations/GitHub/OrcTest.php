@@ -68,3 +68,12 @@ it('takes text as Orc\'s only when it carries the marker and comes from an accou
 it('gives Orc\'s words without the marker', function () {
     expect(Orc::withoutMarker("<!-- orc:reply 9003 -->\nYes."))->toBe('Yes.');
 });
+
+// Labels come from Orc: the table under the `Labels` heading of its README, label then meaning.
+it('reads the label set Orc publishes in its README, and none when it publishes none', function (string $readme, array $labels) {
+    expect(Orc::labels($readme))->toBe($labels);
+})->with([
+    'a Labels table' => ["# orc\n\n## Skills\n\n| Skill | What |\n|---|---|\n| ship | Ships |\n\n## Labels\n\nAn issue's status.\n\n| Label | Meaning |\n|---|---|\n| `ready` | Build-ready |\n| needs-info | Waiting on an answer |\n\n## Versioning\n| a | b |\n", ['ready' => 'Build-ready', 'needs-info' => 'Waiting on an answer']],
+    'no Labels heading yet' => ["# orc\n\n## Skills\n\n| Skill | What |\n|---|---|\n| ship | Ships |\n", []],
+    'a heading with no table' => ["# orc\n\n## Labels\n\nNone yet.\n", []],
+]);

@@ -182,8 +182,13 @@ class DonnaGitHub extends Command
             $this->components->twoColumnDetail('Last error', $integration->last_error_at?->timezone(config('donna.timezone'))->format('M j, g:i A').': '.$integration->last_error);
         }
 
-        foreach ((new Installations($integration))->all() as $installation) {
-            $this->components->twoColumnDetail("Installed on {$installation['account']}", $installation['status']);
+        $installations = new Installations($integration);
+
+        foreach ($installations->all() as $id => $installation) {
+            $this->components->twoColumnDetail("Installed on {$installation['account']}", $installation['status']
+                .($installation['status'] !== Installations::ALLOWED ? '' : ($installations->canWrite((int) $id)
+                    ? ', can write (issues, comments, labels)'
+                    : ', read-only: the new permissions haven\'t been accepted there yet')));
         }
 
         $this->components->twoColumnDetail('Repos', Repository::query()->active()->count().' ('.Repository::query()->active()->whereNull('synced_at')->count().' not read yet)');

@@ -39,6 +39,21 @@ class IntegrationFactory extends Factory
     }
 
     /**
+     * GitHub has accepted the App's write permissions on every account it is installed on.
+     */
+    public function writable(): static
+    {
+        return $this->state(function (array $attributes): array {
+            $installations = array_map(fn (array $installation): array => [
+                ...$installation,
+                'permissions' => ['contents' => 'read', 'issues' => 'write', 'metadata' => 'read', 'pull_requests' => 'read'],
+            ], $attributes['settings']['installations'] ?? []);
+
+            return ['settings' => ['installations' => $installations]];
+        });
+    }
+
+    /**
      * With the three secrets `donna:github` stores. The key is a real RSA key, made for the test.
      */
     public function withCredentials(string $webhookSecret = 'webhook-secret'): static
