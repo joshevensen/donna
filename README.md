@@ -1,6 +1,6 @@
 # Donna
 
-**D**ecidedly **O**pinionated **N**eural **N**etwork **A**ssistant
+**D**istinctly **O**pinionated & **N**o-**N**onsense **A**ssistant
 
 Donna is a self-hosted AI agent I built to be my chief of staff. She keeps one memory across my whole life, so she knows my work, my projects and the people in it. She stays three steps ahead and holds me to what I say I'll do. As she earns my trust, she gets the authority to act on my behalf.
 
