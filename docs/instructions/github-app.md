@@ -39,16 +39,18 @@ Copy what it prints. You will paste it twice in the next ten minutes: into GitHu
 | **Webhook secret** | The secret from step 1 |
 | **SSL verification** | Enabled |
 
-3. Under **Permissions → Repository permissions**, set these six to **Read-only** and leave everything else at **No access** *(unverified: the names)*:
+3. Under **Permissions → Repository permissions**, set these six as shown and leave everything else at **No access** *(unverified: the names)*:
 
-| Permission | Why |
-|---|---|
-| **Metadata** | Which repos exist. GitHub requires it and may have set it for you |
-| **Contents** | READMEs and the markdown in `doc` and `docs` folders |
-| **Issues** | Issues, their comments and milestones |
-| **Pull requests** | Pull requests, reviews and review comments |
-| **Checks** | CI results reported as check runs (GitHub Actions) |
-| **Commit statuses** | CI results reported as statuses (older services) |
+| Permission | Set to | Why |
+|---|---|---|
+| **Metadata** | Read-only | Which repos exist. GitHub requires it and may have set it for you |
+| **Contents** | Read-only | READMEs and the markdown in `doc` and `docs` folders |
+| **Issues** | **Read and write** | Reading issues, their comments and milestones. Writing is what lets Donna comment, file an issue and add or remove a label, each only after you tap Approve (or once you have granted her trust for it in that repo) |
+| **Pull requests** | Read-only | Pull requests, reviews and review comments |
+| **Checks** | Read-only | CI results reported as check runs (GitHub Actions) |
+| **Commit statuses** | Read-only | CI results reported as statuses (older services) |
+
+If you created the App before Donna could write (Issues was Read-only), change it in [step 7](#7-let-donna-write-to-github).
 
 Leave **Organization permissions** and **Account permissions** at No access.
 
@@ -138,8 +140,32 @@ Then in the web app, type `/repos`. Your repos should be listed. They will all b
 
 The rest of the checks, including a test push, are in [verify-setup.md](verify-setup.md#github).
 
+## 7. Let Donna write to GitHub
+
+Skip this if you created the App with **Issues: Read and write** in step 2 and installed it afterwards: `--status` (below) will already say it can write.
+
+Donna comments, files issues and changes labels through the same App. That needs one permission raised, and then **each account's owner has to accept the change**. Until an account accepts, its installation stays read-only: Donna keeps reading it as before, and tells you she can't write there yet when you ask her to.
+
+1. On GitHub, open your **Settings → Developer settings → GitHub Apps**, and **Edit** next to Donna's App *(unverified)*.
+2. Open **Permissions & events** in the left column. Under **Repository permissions**, change **Issues** from Read-only to **Read and write**. Change nothing else, and leave the events as they are *(unverified)*.
+3. Press **Save changes** at the bottom. GitHub warns that the owner of each account the App is installed on will be asked to accept the new permission *(unverified)*.
+4. **Accept it on your own account.** GitHub emails you "Donna for Josh is requesting updated permissions" *(unverified: the subject)*. Follow its link, or go to **Settings → Applications → Installed GitHub Apps**, press **Review request** next to the App *(unverified)*, and **Accept new permissions**.
+5. **Accept it on `ptrnformat`.** The same, on the org: open the org's **Settings → GitHub Apps** *(unverified: it may be under Third-party Access → GitHub Apps)*, press **Review request**, and accept. The email for this one goes to the org's owners.
+6. On the server, check what GitHub now allows:
+
+```bash
+cd /home/forge/donna.joshevensen.com/current && php8.4 artisan donna:github --status
+```
+
+Each account's line should end `can write (issues, comments, labels)`. One that still says `read-only: the new permissions haven't been accepted there yet` hasn't been accepted on that account (steps 4 and 5). Donna hears about an acceptance from GitHub straight away, and also asks GitHub herself the next time you ask her to write somewhere she thinks she can't, so there is nothing to run.
+
+**Comments on pull requests.** GitHub's documentation says write access to Issues is enough to comment on a pull request, and nothing more is set above. If Donna can comment on issues but a comment on a pull request fails with "GitHub hasn't given Donna's App write access", set **Pull requests** to **Read and write** as well, save, and accept it on both accounts again (steps 2 to 5) *(unverified: nothing here has been run against real GitHub; tell Donna's maintainer if you needed this, so the instructions can say so)*.
+
+What Donna does with this is in [verify-setup.md](verify-setup.md#actions-and-approvals), and how to read back what she did is in [operating.md](operating.md#what-she-did-the-action-log).
+
 ## Good to know
 
+- **What is written.** Only three things, and only in repos she already reads: a comment on an issue or pull request, a new issue, and adding or removing a label that already exists in that repo. Each waits for your tap on a card in the chat until you have granted her trust for that kind of thing in that repo. She can't edit, delete, close, reopen, merge or create labels: no code does those. What she posts is posted by the App (it shows as the App's name with a `bot` tag), not under your name.
 - **What is read.** Every repo on the two accounts that isn't archived and isn't a fork: its issues and pull requests (open and closed), their comments, milestones, CI on each open pull request, every README, and markdown under a `doc` or `docs` folder or `.orc/decisions/`. From a repo that is a Claude Code plugin marketplace (`hexbyte`), also the markdown under `plugins/`, which is how she knows how Orc works. Never code, and never anything in `vendor`, `node_modules`, `bower_components`, `dist` or `build`.
 - **How current it is.** GitHub tells Donna about each change as it happens; she is usually current within a minute or two. Once an hour she also asks for anything that changed, in case a webhook was missed, and once a week (Sunday, 04:30) she checks for things deleted on GitHub.
 - **A doc over 500 KB** is listed but not stored.
@@ -150,7 +176,7 @@ The rest of the checks, including a test push, are in [verify-setup.md](verify-s
 
 - **A new account.** Add it to `DONNA_GITHUB_ACCOUNTS` in the site's environment (your own account stays first), redeploy, install the App on it, and run `php8.4 artisan donna:github --sync`.
 - **A new webhook secret or private key.** Change it on the App's settings page (generate a new key before deleting the old one), then run `php8.4 artisan donna:github` again with all three values. Until you do, deliveries are refused and nothing new arrives.
-- **Phase 5 will ask for more.** When Donna starts writing to GitHub, the App's permissions change and GitHub emails you to approve the change on each account.
+- **Taking write access away.** Set **Issues** back to Read-only on the App's **Permissions & events** page. Lowering a permission takes effect at once, with nothing to accept *(unverified)*. Donna then says she can't write, and anything still waiting for your tap fails with that reason when you approve it.
 - **Disconnecting.** Uninstall the App from each account (**Settings → Applications → Installed GitHub Apps → Configure → Uninstall**) *(unverified)*. Donna marks those repos as out of reach and stops listing them. Her copies stay in the database.
 
 ## When something is off
@@ -162,6 +188,9 @@ The rest of the checks, including a test push, are in [verify-setup.md](verify-s
 | Repos stay "not read yet" | The queue worker isn't running | [queue-and-scheduler.md](queue-and-scheduler.md). |
 | Status `failing`, with a "Last error" | A sync gave up after three tries. Donna will also tell you if you ask her whether GitHub is syncing | Read the error: it names the repo. It clears by itself the next time that repo syncs cleanly, which the hourly catch-up tries; `donna:github --sync` tries at once. |
 | A change on GitHub doesn't show up for up to an hour | Webhooks aren't arriving, and only the hourly catch-up is | On the App's settings page open **Advanced → Recent Deliveries** *(unverified)*. A red delivery with `401` means the webhook secret on GitHub and the one Donna has differ: set a new one in both places (above). **Redeliver** is always safe; Donna applies each delivery once. |
+| Donna says "GitHub hasn't given Donna's App write access on …" | That account hasn't accepted the App's new permission, or Issues is still Read-only on the App | [Step 7](#7-let-donna-write-to-github). `donna:github --status` shows which account. |
+| A card you approved says "Unknown whether it was posted: check GitHub" | GitHub's answer was lost (a timeout, or the server restarted mid-call). Donna never sends the same thing twice, so she doesn't know | Look at the issue on GitHub. If it isn't there, ask her again. |
+| Donna says "Orc hasn't defined any labels yet" | Orc's README (`plugins/orc/README.md` in `hexbyte`) has no `Labels` section. Phase 6 adds one | Nothing to do until then. She only applies labels listed there. |
 | "Waiting to be embedded" never reaches 0 | Voyage is refusing or down | [voyage-api-key.md](voyage-api-key.md). Search by words still works meanwhile. |
 | The strip above the input says something failed behind the scenes | A sync job gave up | `php8.4 artisan queue:failed` names it. `php8.4 artisan queue:retry all` runs it again. |
 

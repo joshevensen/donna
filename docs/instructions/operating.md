@@ -63,6 +63,61 @@ cd /home/forge/donna.joshevensen.com/current && php8.4 artisan tinker --execute 
 - **If she drags in unrelated issues or docs**, or misses ones she should find: `context.chunk_max_distance` and `context.related_sources` in `config/donna.php`.
 - **Rotating the App's secrets, adding an account, disconnecting**: [github-app.md](github-app.md).
 
+## What she did: the action log
+
+Everything Donna changes is written to the `actions` table: what she remembered, corrected or forgot, who and what she saved, every file she created or edited, and everything she posted or asked to post on GitHub. There is no screen for it. Ask her ("what did you do today?", "what's waiting on me?") and she answers from it, or read it yourself on the server with `php8.4 artisan db`.
+
+**It is never pruned.** Nothing deletes from `actions` or `trust_grants`, and nothing should: it is the record of what she did on her own. It holds summaries and ids, not copies of files or facts, so it stays small. A forgotten fact is logged by its number only, never its words. No credential or token is ever written to it.
+
+What she did today (the server's clock is UTC; adjust the interval to taste):
+
+```sql
+select id, proposed_at, type, status, summary, autonomous, trust_grant_id is not null as under_trust, error
+from actions
+where proposed_at > now() - interval '24 hours'
+order by id;
+```
+
+`status` is `executed` (done), `pending` (waiting for your tap), `declined`, `superseded` (you had her change the draft), `failed` (with `error` saying why) or `executing` (being sent right now). `autonomous` is true when it ran without a tap: everything inside Donna, and anything on GitHub done under trust (`under_trust`).
+
+What is waiting for you:
+
+```sql
+select id, proposed_at, summary, payload from actions where status = 'pending' order by id;
+```
+
+`payload` is exactly what will be posted if you approve. `/decline` in the chat declines all of them at once.
+
+Only what reached GitHub, with where it went and whether you tapped:
+
+```sql
+select proposed_at, summary, status, result->>'url' as url, case when trust_grant_id is null then 'you approved' else 'under trust' end as how
+from actions
+where tier = 'external' and status in ('executed', 'failed')
+order by id desc
+limit 50;
+```
+
+Where she is trusted, and where trust was taken back:
+
+```sql
+select g.action_type, r.owner || '/' || r.name as repo, g.state, g.offered_at, g.granted_at, g.revoked_at
+from trust_grants g join repositories r on r.id = g.repository_id
+order by g.id;
+```
+
+Anything she changed in a reply that had read text from GitHub or a web page, which is where to look if she ever does something you didn't ask for:
+
+```sql
+select id, proposed_at, type, summary, autonomous from actions where read_outside_text and autonomous order by id desc limit 50;
+```
+
+The same things reach the server's log only when one ends without a clear result ("An action ended without a clear result", with its id) in `storage/logs/laravel.log`.
+
+**An action stuck on `executing`.** If the server restarts while she is posting, the row stays `executing`. The hourly catch-up closes any that is more than ten minutes old as `failed`, "Unknown whether it was posted: check GitHub". She never sends it again; if GitHub doesn't have it, ask her again.
+
+**Taking trust back by hand.** Telling her is the way ("ask me before commenting anywhere in ptrnformat"). If you ever need to do it without her: `update trust_grants set state = 'revoked', revoked_at = now() where state = 'granted';`.
+
 ## Resizing the server
 
 If the droplet regularly sits above about 80% memory, or swap is in steady use, resize it. **Change CPU and RAM only.** That kind of resize is reversible. Never grow the disk: a disk resize can't be undone.
