@@ -26,8 +26,8 @@ Donna starts acting outside her own memory, so trust has to exist first. The fir
 - After I have approved ten of one kind unchanged, in the same place, she offers to stop asking: "I've commented on ten issues for you unchanged. Want me to just handle those?"
 - If I say yes, a card asks "Stop asking before commenting on issues?" and only my tap grants it. Saying yes in the chat is not enough.
 - Most of my repos and projects are one general group. A repo I call important ("fibermade-app needs its own approvals") has to earn its own ten and doesn't inherit what the general group earned.
-- A decline, or a draft I had her change, starts the count again.
-- I can take trust back by telling her ("check with me before commenting on ptrnformat"). That takes effect at once with no card. So does marking a repo as needing its own approvals. Going back the other way, to trusting a repo as part of the general group, needs a tap.
+- A decline, or a draft I had her change, starts the count again. So does taking trust back: she offers once more only after ten new unedited approvals. I can still give trust back at any time by asking, without waiting for ten.
+- I can take trust back by telling her ("check with me before commenting on ptrnformat"). That takes effect at once with no card. So does marking a repo as needing its own approvals. I can name a repo, a project or an account ("everything in ptrnformat"). It applies to the repos in it at that moment, and a repo created later starts in the general group. Going back the other way, to trusting a repo as part of the general group, needs a tap.
 - Once she is trusted, she posts straight away and her reply says so in a line ("Commented on #42."). Nothing else about it is reported unless I ask. A comment or an issue that `@mentions` someone still asks every time, even when she is trusted, because it notifies a real person.
 
 ### What she can do on GitHub
@@ -75,6 +75,7 @@ Where this section is silent, follow Laravel and React best practice, `CLAUDE.md
 | What is an action | Anything Donna changes: a fact, a file, a link, a post on GitHub. Reads aren't. | Reads change nothing and are already in the traces. A log that included them would bury what matters. |
 | The unit of trust | An action type plus a scope: the general group, or one repo that has asked for its own. Ten unedited approvals earn an offer. | Josh's call. Scoping by repo is also what makes merging possible later. |
 | Loosening needs a tap, tightening doesn't | Granting trust, and making a repo trusted again, are actions that always need a tap. Revoking trust, and marking a repo as needing its own, take effect at once. | If saying yes in chat could grant trust, a hostile issue could grant it. Taking trust away can't hurt. |
+| Taking trust back | At once, and it resets the count: she offers again only after ten new unedited approvals. Josh can give trust back at any time with a tap. | Josh's call. Otherwise the ten approvals that earned the old grant would still be in the log, and she would offer again on her next reply. |
 | Editing a draft | By chat only. A changed draft replaces the old one and counts as an edit. | Josh's call. It keeps the card simple and the correction is itself something she learns from. |
 | Expiry | None. | Josh's call. Staleness is handled when the approval runs, not by a clock. |
 | Reporting | Everything is logged. Nothing is reported unless asked, except one line in the reply after a trusted GitHub write. | Josh's call. This amends the invariant "every action Donna takes on her own is reported". |
@@ -88,7 +89,7 @@ Where this section is silent, follow Laravel and React best practice, `CLAUDE.md
 | **Internal** | Runs at once. Logged. | `memory.remember`, `memory.correct`, `person.save`, `project.propose`, `project.update`, `interview.update`, `character.propose`, `character.decide`, `reply.flag`, `repository.link`, `file.create`, `file.edit`, `file.rename`, `file.keep`, `file.link`, `file.delete` (soft), `file.restore`, `file.revert` |
 | **Permanent, on his word** | Runs at once on Josh's say-so, unless the reply read text from GitHub or a web page: then it waits for a tap. Logged without the text that was forgotten. Never offered for trust. | `memory.forget` |
 | **External** | Waits for a tap, until trust is earned for that scope. Offered after ten. | `github.comment`, `github.issue.create`, `github.label` (add or remove) |
-| **Trust itself** | Loosening always waits for a tap. Tightening runs at once. Neither is ever offered for trust. | `trust.grant`, `repository.trusted` (needs a tap); `trust.revoke`, `repository.careful` (at once) |
+| **Trust itself** | Loosening always waits for a tap. Tightening runs at once. Neither is ever offered for trust. | `trust.grant`, `repository.trusted` (needs a tap); `trust.revoke`, `repository.careful` (at once; each can name a repo, a project or an account, and applies to the repos in it now) |
 
 Every tool she has is classified as one of these, or as read-only. A test fails for a tool that is neither, so a new tool can't skip the log.
 
@@ -96,12 +97,12 @@ Every tool she has is classified as one of these, or as read-only. A test fails 
 
 | Table | Columns and notes |
 |---|---|
-| `actions` | `id`, `type`, `tier`, `status` (`pending`, `executed`, `failed`, `declined`, `superseded`), `repository_id` (nullable: the repo it is about), `summary` (one line written by code: "Comment on fibermade-app #42"), `payload` (jsonb: exactly what will be or was done; for `memory.forget`, ids only), `payload_hash`, `result` (jsonb: what came back, such as the comment's address), `error` (short, plain words), `message_id` (the reply it happened in), `operation_hash` (identifies it within that reply), `autonomous` (bool: it ran without a tap), `trust_grant_id` (nullable: the grant that let it), `supersedes_id` (nullable), `proposed_at`, `decided_at`, `executed_at`, timestamps. Never deleted. Never holds a credential or a token. |
+| `actions` | `id`, `type`, `tier`, `status` (`pending`, `executed`, `failed`, `declined`, `superseded`), `repository_id` (nullable: the repo it is about), `scope_repository_id` (nullable: the repo whose own trust it was judged under, or null for the general group), `summary` (one line written by code: "Comment on fibermade-app #42"), `payload` (jsonb: exactly what will be or was done; for `memory.forget`, ids only), `payload_hash`, `result` (jsonb: what came back, such as the comment's address), `error` (short, plain words), `message_id` (the reply it happened in), `operation_hash` (identifies it within that reply), `autonomous` (bool: it ran without a tap), `trust_grant_id` (nullable: the grant that let it), `supersedes_id` (nullable), `proposed_at`, `decided_at`, `executed_at`, timestamps. Never deleted. Never holds a credential or a token. |
 | `trust_grants` | `id`, `action_type`, `repository_id` (nullable: null is the general group), `state` (`offered`, `granted`, `declined`, `revoked`), `offered_at`, `granted_at`, `revoked_at`, `grant_action_id`, timestamps. At most one live row per type and scope. |
 
-**Existing tables:** `repositories` gains `own_trust` (bool, default false): Josh has said this repo has to earn trust on its own. `settings.installations` on `integrations` gains what each installation is allowed to do (its permissions, as GitHub reports them), so a missing write permission is known before anything is proposed. Nothing else changes.
+**Existing tables:** `repositories` gains `own_trust_since` (nullable timestamp): when Josh said this repo has to earn trust on its own. Null means it is in the general group. `settings.installations` on `integrations` gains what each installation is allowed to do (its permissions, as GitHub reports them), so a missing write permission is known before anything is proposed. Nothing else changes.
 
-Every table is written by something: `actions` by the action service, called from her tools and from the approval endpoints; `trust_grants` by the offer, by approving a `trust.grant` action, and by `trust.revoke`; `repositories.own_trust` by `repository.careful` and `repository.trusted`; the installation permissions by `donna:github` and the hourly catch-up. Nothing is defined that nothing fills.
+Every table is written by something: `actions` by the action service, called from her tools and from the approval endpoints; `trust_grants` by the offer, by approving a `trust.grant` action, and by `trust.revoke`; `repositories.own_trust_since` by `repository.careful` and `repository.trusted`; the installation permissions by `donna:github` and the hourly catch-up. Nothing is defined that nothing fills.
 
 ### How an action runs
 
@@ -118,11 +119,11 @@ Every table is written by something: `actions` by the action service, called fro
 
 ### Trust
 
-- **The count** is worked out by code from the log: the last ten actions of that type in that scope, all approved as first proposed. A decline, or a draft that was replaced, starts it again. The number is `donna.actions.trust_after`, 10.
-- **The scope** is the general group, or one repo if that repo has `own_trust`. Approvals in a repo with its own trust count only for that repo, and the general group's count ignores it.
+- **The count** is worked out by code from the log: the last ten actions of that type judged under that scope since its last reset, all approved as first proposed. A scope's reset point is the later of its last revoke and, for a repo with its own trust, the moment it was marked. A decline, or a draft that was replaced, starts it again too. Each action records the scope it was judged under (`scope_repository_id`), so a repo that moves between the general group and its own keeps both counts honest. The number is `donna.actions.trust_after`, 10.
+- **The scope** is the general group, or one repo if that repo has `own_trust_since`. Approvals in a repo with its own trust count only for that repo, from the moment it was marked, and the general group's count ignores it.
 - **The offer** is made once. It is noted when she is told to make it, and not repeated until another ten after a decline.
 - **Granting** is `trust.grant`: a pending action with its own card. Approving it makes the `trust_grants` row `granted`. Josh can also ask for it unprompted ("just handle comments from now on"): the same card.
-- **Revoking** ("always check with me before commenting on ptrnformat") sets `revoked_at` and, for a repo, `own_trust`. It takes effect at once.
+- **Revoking** takes effect at once, and it resets the count. With no repo named ("stop commenting without asking") it sets `revoked_at` on the general grant. Naming a repo, a project or an account ("always check with me before commenting on ptrnformat") sets `own_trust_since` on each repo in it now, so each starts its own count. A repo created later starts in the general group. Giving trust back is `trust.grant` again: a card, with no wait for ten.
 - **Under a grant,** an action of that type in that scope runs at once, `autonomous`, and her reply gets the one-line mention.
 - **A mention always asks.** A comment or an issue whose text `@mentions` someone waits for a tap whatever she has earned, because it notifies a person. A mention is an `@name` or `@org/team` that isn't inside code and isn't part of an email address. The approval still counts toward the ten.
 - **What she is told** each turn: the approvals still waiting, the grants she holds, and any offer she should make. They go under "Waiting on Josh" in her memory block.
@@ -199,7 +200,7 @@ Merging is not built here, but the design is shaped for it. It is its own action
 Updated in the build PR:
 
 - **`vision.md`:** Graduated Autonomy: trust is earned per action type and per repo after ten unedited approvals; granting needs a tap, taking back doesn't; everything is logged and reported on request, with a line after a trusted write. Code Work's merge rule when merging arrives.
-- **`domain.md`:** Action, Action Type and Trust Grant as built; the invariant "every Action Donna takes on her own is reported" becomes "recorded, and reported when Josh asks"; loosening needs a tap and tightening doesn't.
+- **`domain.md`:** Action, Action Type and Trust Grant as built; the invariant "every Action Donna takes on her own is reported" becomes "recorded, and reported when Josh asks"; loosening needs a tap and tightening doesn't. Taking trust back resets the count.
 - **`phases.md`:** Phase 5 rewritten to match this doc. Phase 6 gains Orc's labels. *(Done with this doc.)*
 - **`design.md`:** the approval card.
 - **`CLAUDE.md`:** an action outside Donna goes through the action service; a tool must be classified.
@@ -213,6 +214,7 @@ Protect the stories and invariants, not coverage:
 - **An approval is its payload:** a changed draft replaces the old action, and approving the old one is refused.
 - **The model can't approve:** none of her tools can.
 - **Trust:** ten unedited approvals make her offer, once. A decline or a changed draft resets the count. A grant needs a tap. After it, the same call runs at once, `autonomous`, with the one-line mention, and only in its scope. A repo with its own trust doesn't inherit. A revoke is immediate and loosening needs a card.
+- **Taking trust back resets the count:** after a revoke she doesn't offer again until ten new unedited approvals, and giving trust back needs only a tap. A repo marked as needing its own trust counts from the mark, not from earlier approvals. Naming a project or an account marks the repos in it now and not ones added later.
 - **Stale and failed:** a deleted target, a missing permission, a label that doesn't exist and a 422 each fail with a plain reason and no stack trace.
 - **Limits:** the 20-pending cap; a label that doesn't exist is refused before anything is proposed.
 - **The log:** each existing tool that changes something writes one action with a summary, and a refused or no-op call writes none, as a dataset. A tool nobody classified fails a test. A retried reply doesn't repeat an action. `memory.forget` logs ids only.
