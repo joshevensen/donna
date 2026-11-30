@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The notification</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#0F0B0B}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; background: #0F0B0B; color: #F4EBE1; font-family: ui-sans-serif, -apple-system, system-ui, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif">
+
+  <div style="margin-top: 96px; font-size: 16px; color: rgba(244,235,225,0.65)">Monday, November 30</div>
+  <div style="font-size: 88px; font-weight: 600; line-height: 1; letter-spacing: -2px; margin-top: 6px">9:41</div>
+
+  <div style="width: 100%; box-sizing: border-box; padding: 0 12px; margin-top: 220px; display: flex; flex-direction: column; gap: 8px">
+
+    <div style="background: #2D2223; border-radius: 22px; padding: 12px 14px; display: flex; gap: 12px; align-items: flex-start">
+      <div aria-hidden="true" style="flex-shrink: 0; width: 38px; height: 38px; border-radius: 9px; background: #1E1718; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; color: #F4EBE1">D</div>
+      <div style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+        <div style="display: flex; justify-content: space-between; align-items: baseline">
+          <span style="font-size: 15px; font-weight: 600">Donna</span>
+          <span style="font-size: 13px; color: rgba(244,235,225,0.65)">now</span>
+        </div>
+        <span style="font-size: 15px; line-height: 1.35">Approval needed: Comment on fibermade-app #42</span>
+      </div>
+    </div>
+
+    <div style="background: #2D2223; border-radius: 22px; padding: 12px 14px; display: flex; gap: 12px; align-items: flex-start">
+      <div aria-hidden="true" style="flex-shrink: 0; width: 38px; height: 38px; border-radius: 9px; background: #1E1718; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; color: #F4EBE1">D</div>
+      <div style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+        <div style="display: flex; justify-content: space-between; align-items: baseline">
+          <span style="font-size: 15px; font-weight: 600">Donna</span>
+          <span style="font-size: 13px; color: rgba(244,235,225,0.65)">2m ago</span>
+        </div>
+        <span style="font-size: 15px; line-height: 1.35">Approval needed: Add label ready to fibermade-app #42</span>
+      </div>
+    </div>
+
+    <div style="align-self: center; margin-top: 6px; font-size: 12px; color: rgba(244,235,225,0.65); text-align: center; line-height: 1.4">Tapping opens the chat with the card waiting. Approving still happens there, never from the notification.</div>
+
+  </div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

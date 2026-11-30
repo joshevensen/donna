@@ -4,7 +4,7 @@ Donna starts acting outside her own memory, so trust has to exist first. The fir
 
 **Status:** draft, not approved. Written from the discussion with Josh on 2026-11-29, who also settled its three open questions the same day. The user stories come first and are his to change; the design is mine, discussed with him.
 
-**Mockup:** none yet. The approval card is the one new piece of UI; it gets a mockup once the stories are approved.
+**Mockup:** eight phone screens on one canvas, [open the artifact](https://claude.ai/artifact/Ba8SouGtJLeuCukL8ryvBP) (private to Josh). The source is kept in [`phase-5/mockup/`](phase-5/mockup/) so the design survives if the link doesn't. They are static drawings of: a comment waiting for a tap; a draft replaced after "shorter"; a new issue and a label change waiting; the card after a tap (posted, declined) beside one still waiting; three failures; the offer to stop asking, with its ten-dot count; a trusted comment's one-line report, a mention that still asks, and trust taken back; and the push notification. The label names are examples. Where the mockup and this doc disagree, the doc wins.
 
 ---
 
@@ -146,7 +146,7 @@ Every table is written by something: `actions` by the action service, called fro
 
 ### The web app
 
-- **The approval card** sits under her reply like a file card or an action button. It shows what will be done in one line, the repo, and the exact text she will post, then **Approve** and **Decline**. After a tap it shows the result ("Posted · View on GitHub", "Declined", "Replaced by a newer draft", or why it failed). Exact sizes and states come with the mockup.
+- **The approval card** sits under her reply like a file card or an action button. It shows what will be done in one line, the repo, and the exact text she will post, then **Approve** and **Decline**. After a tap it shows the result ("Posted · View on GitHub", "Declined", "Replaced by a newer draft", or why it failed). The mockup draws each state.
 - **The thread** shows an approval from a message's `approvals`. The existing polling brings the new state.
 - **The push notification** for a reply that carries an approval starts with "Approval needed:" and the one-line summary. Tapping it opens the app.
 - **Nothing else changes.** There is no log screen and no settings for trust: it is all in the chat.
