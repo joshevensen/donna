@@ -90,6 +90,44 @@ export interface AppAction {
     label: string;
 }
 
+export type ApprovalType = 'github.comment' | 'github.issue.create' | 'github.label' | 'trust.grant' | 'trust.revoke' | 'memory.forget';
+
+export type ApprovalStatus = 'pending' | 'executing' | 'executed' | 'failed' | 'declined' | 'superseded';
+
+/**
+ * Something Donna wants to do outside herself, waiting on a tap or already
+ * decided. The card shows exactly what will be done: `text` is the words
+ * that will be posted, not a description of them.
+ */
+export interface Approval {
+    id: number;
+    type: ApprovalType;
+    status: ApprovalStatus;
+    /** One line, written by the server: "Comment on fibermade-app #42". */
+    summary: string;
+    repository: string | null;
+    /** The repo is public: comments and issues there always wait for a tap. */
+    public: boolean;
+    /** The title of the issue or pull request it is about. */
+    subject: string | null;
+    /** A new issue's title. */
+    title: string | null;
+    text: string | null;
+    labels: { add: string[]; remove: string[] } | null;
+    /** What in the text notifies or links someone, which is why it asks even under trust. */
+    pings: string[];
+    /** For a card that asks to stop asking: what for, and how many were approved as written. */
+    trust: { doing: string; approved: number; needed: number } | null;
+    /** Where it ended up on GitHub, once done. */
+    url: string | null;
+    /** Why it failed, in plain words. */
+    error: string | null;
+    /** The earlier draft this one replaced, whose card can no longer be approved. */
+    supersedes_id: number | null;
+    proposed_at: string;
+    decided_at: string | null;
+}
+
 export interface Message {
     id: number;
     author: Author;
@@ -103,6 +141,8 @@ export interface Message {
     actions: AppAction[];
     /** What Josh attached, and what Donna created, edited or opened while replying. */
     files: MessageFile[];
+    /** What waits on a tap in this reply, or was decided in it. */
+    approvals?: Approval[];
     /** The key the sending device made for it, so that device can recognise it. */
     client_key: string | null;
     created_at: string;

@@ -269,6 +269,7 @@ describe('the command picker', () => {
         const list = screen.getByRole('list', { name: 'Commands' });
         expect(within(list).getAllByText(/^\/\w+$/).map((name) => name.textContent)).toEqual([
             '/cost',
+            '/decline',
             '/doc repo doc',
             '/files',
             '/issue repo number',

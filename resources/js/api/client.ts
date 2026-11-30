@@ -1,4 +1,5 @@
 import type {
+    Approval,
     CostSummary,
     DocumentDetail,
     FileDetail,
@@ -243,6 +244,14 @@ export const api = {
 
         return request<MessagePage>('GET', `/messages?${params}`);
     },
+
+    /** A tap on Approve. Comes back as the action stands: done, or failed with why. A second tap changes nothing. */
+    approveAction: (id: number) => request<{ data: Approval }>('POST', `/actions/${id}/approve`).then((response) => response.data),
+
+    declineAction: (id: number) => request<{ data: Approval }>('POST', `/actions/${id}/decline`).then((response) => response.data),
+
+    /** /decline: everything that is waiting, at once. */
+    declineAllActions: () => request<{ declined: number }>('POST', '/actions/decline').then((response) => response.declined),
 
     message: (id: number) => request<{ data: Message }>('GET', `/messages/${id}`).then((response) => response.data),
 

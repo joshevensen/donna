@@ -19,8 +19,30 @@ export interface FakeMessage {
     sources: { type: string; label: string; url?: string; file_id?: number; open?: { type: 'issue' | 'pull_request' | 'document'; id: number } }[];
     actions: { type: string; label: string }[];
     files: FakeMessageFile[];
+    approvals: FakeApproval[];
     client_key: string | null;
     created_at: string;
+}
+
+/** An approval as it rides on a reply: what Donna wants to do, waiting on a tap. */
+export interface FakeApproval {
+    id: number;
+    type: string;
+    status: 'pending' | 'executed' | 'failed' | 'declined' | 'superseded';
+    summary: string;
+    repository: string | null;
+    public: boolean;
+    subject: string | null;
+    title: string | null;
+    text: string | null;
+    labels: { add: string[]; remove: string[] } | null;
+    pings: string[];
+    trust: { doing: string; approved: number; needed: number } | null;
+    url: string | null;
+    error: string | null;
+    supersedes_id: number | null;
+    proposed_at: string;
+    decided_at: string | null;
 }
 
 export type FakeKind = 'markdown' | 'csv' | 'text' | 'pdf' | 'image';
@@ -61,7 +83,7 @@ export interface FakeMessageFile {
 
 type ReplyPlan =
     | { fails: true }
-    | { fails?: false; bubbles: string[]; sources?: FakeMessage['sources']; actions?: FakeMessage['actions']; files?: { id: number; role: FakeMessageFile['role']; note?: string }[] };
+    | { fails?: false; bubbles: string[]; sources?: FakeMessage['sources']; actions?: FakeMessage['actions']; files?: { id: number; role: FakeMessageFile['role']; note?: string }[]; approvals?: FakeApproval[] };
 
 /** What the server can't read, by extension: enough to stand in for its content sniffing. */
 const UNSUPPORTED = /\.(xlsx?|docx?|zip|pages|numbers|heic)$/i;
@@ -209,6 +231,9 @@ export class FakeDonna {
 
     /** How many times a pending reply is polled before it finishes. */
     pollsUntilReply = 1;
+
+    /** Every tap on an approval card that reached the server. */
+    taps: { id: number; decision: 'approve' | 'decline' }[] = [];
 
     /** Every send the server accepted, with the key and the files it carried. */
     sends: { key: string | null; body: string; fileIds: number[] }[] = [];
@@ -505,6 +530,30 @@ export class FakeDonna {
         return { id: file.id, name: file.name, kind: file.kind, role, kept: file.kept, deleted: file.deleted, size_bytes: file.size_bytes, meta: file.meta, note };
     }
 
+    /** A comment waiting for a tap, as the API describes it. */
+    approval(text: string, extra: Partial<FakeApproval> = {}): FakeApproval {
+        return {
+            id: this.nextId++,
+            type: 'github.comment',
+            status: 'pending',
+            summary: 'Comment on fibermade-app #42',
+            repository: 'fibermade-app',
+            public: false,
+            subject: "Migrate a Shopify store's products and stock",
+            title: null,
+            text,
+            labels: null,
+            pings: [],
+            trust: null,
+            url: null,
+            error: null,
+            supersedes_id: null,
+            proposed_at: new Date().toISOString(),
+            decided_at: null,
+            ...extra,
+        };
+    }
+
     /** Add a finished message to the history. */
     said(author: 'josh' | 'donna', body: string, at: string, extra: Partial<FakeMessage> = {}): FakeMessage {
         const message: FakeMessage = {
@@ -520,6 +569,7 @@ export class FakeDonna {
             sources: [],
             actions: [],
             files: [],
+            approvals: [],
             client_key: null,
             created_at: at,
             ...extra,
@@ -715,6 +765,33 @@ export class FakeDonna {
             this.plan(reply);
 
             return json(202, { data: reply });
+        }
+
+        if (path === '/actions/decline' && method === 'POST') {
+            const waiting = this.messages.flatMap((message) => message.approvals).filter((approval) => approval.status === 'pending');
+
+            for (const approval of waiting) {
+                approval.status = 'declined';
+            }
+
+            return json(200, { declined: waiting.length });
+        }
+
+        const tap = /^\/actions\/(\d+)\/(approve|decline)$/.exec(path);
+
+        if (tap && method === 'POST') {
+            const approval = this.messages.flatMap((message) => message.approvals).find((candidate) => candidate.id === Number(tap[1]))!;
+
+            this.taps.push({ id: approval.id, decision: tap[2] as 'approve' | 'decline' });
+
+            // The real API runs a pending action once; anything else comes back as it stands.
+            if (approval.status === 'pending') {
+                approval.status = tap[2] === 'decline' ? 'declined' : 'executed';
+                approval.url = tap[2] === 'approve' ? 'https://github.com/joshevensen/fibermade-app/issues/42#issuecomment-99' : null;
+                approval.decided_at = new Date().toISOString();
+            }
+
+            return json(200, { data: approval });
         }
 
         const message = /^\/messages\/(\d+)$/.exec(path);
@@ -920,6 +997,16 @@ export class FakeDonna {
             message.body = planned.plan.bubbles.join('\n---\n');
             message.sources = planned.plan.sources ?? [];
             message.actions = planned.plan.actions ?? [];
+            message.approvals = planned.plan.approvals ?? [];
+
+            // A changed draft replaces the one it names, wherever that card is.
+            for (const draft of message.approvals) {
+                const old = this.messages.flatMap((other) => other.approvals).find((approval) => approval.id === draft.supersedes_id);
+
+                if (old) {
+                    old.status = 'superseded';
+                }
+            }
             message.files = (planned.plan.files ?? []).map((touched) =>
                 this.attachment(this.files.find((file) => file.id === touched.id)!, touched.role, touched.note ?? null),
             );

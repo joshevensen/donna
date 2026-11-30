@@ -49,6 +49,7 @@ class ActionResource extends JsonResource
             ],
             'url' => $this->result['url'] ?? null,
             'error' => $this->error,
+            'supersedes_id' => $this->supersedes_id,
             'proposed_at' => $this->proposed_at,
             'decided_at' => $this->decided_at,
         ];

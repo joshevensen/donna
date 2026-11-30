@@ -13,6 +13,7 @@ describe('COMMANDS', () => {
 describe('parseCommand', () => {
     it.each([
         ['/cost', 'cost'],
+        ['/decline', 'decline'],
         ['/files', 'files'],
         ['/people', 'people'],
         ['/projects', 'projects'],

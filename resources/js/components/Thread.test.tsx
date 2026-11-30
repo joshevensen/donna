@@ -72,6 +72,7 @@ function show(items: TimelineItem[]) {
             onRetrySend={onRetrySend}
             onDiscardSend={onDiscardSend}
             onRetryReply={vi.fn()}
+            onDecide={vi.fn()}
             onShowSources={vi.fn()}
             onOpenFile={onOpenFile}
             onOpen={onOpen}

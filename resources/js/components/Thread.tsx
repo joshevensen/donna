@@ -1,5 +1,5 @@
 import { type MouseEvent, type Ref, useCallback, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
-import type { AppAction, ProjectSummary, Source } from '../api/types';
+import type { AppAction, Approval, ProjectSummary, Source } from '../api/types';
 import { timeLabel } from '../lib/dates';
 import { splitFences } from '../lib/fences';
 import { arrivalLabel } from '../lib/files';
@@ -7,6 +7,7 @@ import type { PushResult } from '../lib/push';
 import { type BubbleRow, bubbleRadius, isCodeOnly, type ListedFile, type NoteCards, type Row } from '../lib/timeline';
 import type { ViewTarget } from '../lib/viewing';
 import { ActionButton } from './ActionButton';
+import { ApprovalCard } from './ApprovalCard';
 import { FileCard } from './FileCard';
 import { AlertIcon, RetryIcon } from './icons';
 import { MatchListing, ProjectListing, RepoListing } from './Listings';
@@ -42,6 +43,8 @@ interface Props {
     /** Run a command named in an answer, as if it had been typed. */
     onCommand: (text: string) => void;
     runAction: (type: AppAction['type']) => Promise<PushResult>;
+    /** A tap on an approval card's Approve or Decline. */
+    onDecide: (id: number, decision: 'approve' | 'decline') => Promise<Approval>;
 }
 
 export function Thread({
@@ -60,6 +63,7 @@ export function Thread({
     onProject,
     onCommand,
     runAction,
+    onDecide,
 }: Props) {
     const scroller = useRef<HTMLDivElement>(null);
     const [openKey, setOpenKey] = useState<string | null>(null);
@@ -178,6 +182,7 @@ export function Thread({
                                     onProject={onProject}
                                     onCommand={onCommand}
                                     runAction={runAction}
+                                    onDecide={onDecide}
                                 />
                             );
                     }
@@ -201,9 +206,10 @@ interface BubbleProps {
     onProject: (project: ProjectSummary) => void;
     onCommand: (text: string) => void;
     runAction: (type: AppAction['type']) => Promise<PushResult>;
+    onDecide: (id: number, decision: 'approve' | 'decline') => Promise<Approval>;
 }
 
-function Bubble({ row, open, time, timeZone, onToggle, onRetrySend, onDiscardSend, onShowSources, onOpenFile, onOpen, onProject, onCommand, runAction }: BubbleProps) {
+function Bubble({ row, open, time, timeZone, onToggle, onRetrySend, onDiscardSend, onShowSources, onOpenFile, onOpen, onProject, onCommand, runAction, onDecide }: BubbleProps) {
     const failed = row.outbox?.state === 'failed';
     const count = row.sources.length;
 
@@ -290,6 +296,10 @@ function Bubble({ row, open, time, timeZone, onToggle, onRetrySend, onDiscardSen
                     ))}
                 </div>
             )}
+
+            {row.approvals.map((approval) => (
+                <ApprovalCard key={approval.id} approval={approval} timeZone={timeZone} decide={onDecide} />
+            ))}
 
             {row.actions.map((action) => (
                 <ActionButton key={action.type} id={`${row.messageId}:${action.type}`} action={action} run={runAction} />

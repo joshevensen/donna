@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { api, ApiError, NetworkError } from '../api/client';
-import type { Costs, FileItem, Message } from '../api/types';
+import type { Approval, Costs, FileItem, Message } from '../api/types';
 import type { AttachedFile } from '../lib/attachments';
 import type { FileState } from '../lib/files';
 import { uuid } from '../lib/platform';
@@ -42,6 +42,10 @@ export interface Conversation {
     addNote: (text: string, who?: Note['who'], files?: FileItem[], cards?: NoteCards) => void;
     /** Take in a file as the server just described it (the viewer saw it, or changed it). */
     noteFile: (file: FileState & { id: number }) => void;
+    /** Josh's tap on an approval card. Comes back with the approval as it now stands, and its card follows. */
+    decide: (id: number, decision: 'approve' | 'decline') => Promise<Approval>;
+    /** /decline: decline everything that is waiting. Comes back with how many there were. */
+    declineAll: () => Promise<number>;
 }
 
 function localTime(item: TimelineItem): string {
@@ -149,6 +153,19 @@ export function useMessages(): Conversation {
             }
 
             noteFiles(incoming.flatMap((message) => message.files ?? []));
+
+            // A changed draft arrives in a new reply. The card it replaces is in an older one,
+            // which polling never fetches again, so it is marked here.
+            const replaced = new Set(incoming.flatMap((message) => (message.approvals ?? []).map((approval) => approval.supersedes_id)));
+
+            for (const [id, message] of messages.current) {
+                if ((message.approvals ?? []).some((approval) => approval.status === 'pending' && replaced.has(approval.id))) {
+                    messages.current.set(id, {
+                        ...message,
+                        approvals: message.approvals!.map((approval) => (approval.status === 'pending' && replaced.has(approval.id) ? { ...approval, status: 'superseded', pings: [] } : approval)),
+                    });
+                }
+            }
 
             render();
         },
@@ -277,6 +294,36 @@ export function useMessages(): Conversation {
             .catch(() => undefined)
             .finally(() => setLoadingOlder(false));
     }, [loadingOlder, merge, nextBefore, reach]);
+
+    /** Lay new approvals over the ones the loaded messages hold. */
+    const noteApprovals = useCallback((change: (approval: Approval) => Approval) => {
+        for (const [id, message] of messages.current) {
+            if ((message.approvals ?? []).length > 0) {
+                messages.current.set(id, { ...message, approvals: message.approvals!.map(change) });
+            }
+        }
+
+        render();
+    }, []);
+
+    const decide = useCallback(
+        async (id: number, decision: 'approve' | 'decline'): Promise<Approval> => {
+            const decided = await (decision === 'approve' ? api.approveAction(id) : api.declineAction(id));
+
+            noteApprovals((approval) => (approval.id === decided.id ? decided : approval));
+
+            return decided;
+        },
+        [noteApprovals],
+    );
+
+    const declineAll = useCallback(async (): Promise<number> => {
+        const declined = await api.declineAllActions();
+
+        noteApprovals((approval) => (approval.status === 'pending' ? { ...approval, status: 'declined', pings: [] } : approval));
+
+        return declined;
+    }, [noteApprovals]);
 
     const addNote = useCallback(
         (text: string, who: Note['who'] = 'donna', files?: FileItem[], cards?: NoteCards) => {
@@ -454,5 +501,7 @@ export function useMessages(): Conversation {
         loadOlder,
         addNote,
         noteFile,
+        decide,
+        declineAll,
     };
 }
