@@ -37,7 +37,7 @@ class Trust
             return null;
         }
 
-        if (Pings::in($action->words()) !== []) {
+        if ($action->pings() !== []) {
             return null;
         }
 

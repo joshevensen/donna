@@ -2,7 +2,6 @@
 
 namespace App\Http\Resources;
 
-use App\Actions\Pings;
 use App\Actions\Trust;
 use App\Enums\ActionType;
 use App\Models\Action;
@@ -41,7 +40,7 @@ class ActionResource extends JsonResource
             'text' => $this->text(),
             'labels' => $this->type === ActionType::GitHubLabel ? ['add' => $this->payload['add'], 'remove' => $this->payload['remove']] : null,
             // What in the text notifies or links someone, which is why it asks even under trust.
-            'pings' => $this->isPending() ? Pings::in($this->words()) : [],
+            'pings' => $this->isPending() ? $this->pings() : [],
             'trust' => $trusting === null || $repository === null ? null : [
                 'doing' => $trusting->doing(),
                 'approved' => app(Trust::class)->approvedInARow($trusting, $repository),

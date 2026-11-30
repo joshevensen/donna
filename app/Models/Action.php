@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Actions\Pings;
 use App\Enums\ActionStatus;
 use App\Enums\ActionTier;
 use App\Enums\ActionType;
@@ -131,6 +132,17 @@ class Action extends Model
     public function words(): string
     {
         return trim(($this->payload['title'] ?? '')."\n".($this->payload['body'] ?? ''));
+    }
+
+    /**
+     * What in those words would notify a person or link another issue.
+     * Text that does always waits for a tap, whatever trust has been earned.
+     *
+     * @return list<string>
+     */
+    public function pings(): array
+    {
+        return Pings::in((string) ($this->payload['body'] ?? ''), $this->payload['title'] ?? null);
     }
 
     /**

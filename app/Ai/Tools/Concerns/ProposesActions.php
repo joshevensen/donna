@@ -2,7 +2,6 @@
 
 namespace App\Ai\Tools\Concerns;
 
-use App\Actions\Pings;
 use App\Enums\ActionStatus;
 use App\Models\Action;
 
@@ -45,7 +44,7 @@ trait ProposesActions
      */
     private function whyItAsks(Action $action): string
     {
-        $pings = Pings::in($action->words());
+        $pings = $action->pings();
 
         return $pings === [] ? '' : ' It names '.implode(', ', $pings).', which notifies or links someone, so it always asks, even where you are trusted.';
     }
