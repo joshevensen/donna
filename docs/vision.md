@@ -233,20 +233,22 @@ A great assistant doesn't ask permission for everything — and doesn't get it o
 
 **Action tiers**
 
-- **Reversible and internal** — drafting, research, filing to Files, organizing, placing calendar holds, setting reminders. Donna just does it and reports after.
-- **External or irreversible** — sending messages, accepting or declining meetings, posting, paying, deleting. Donna confirms first — until trust is earned for that kind of action.
+- **Reversible and internal** — drafting, research, filing to Files, organizing, placing calendar holds, setting reminders. Donna just does it. It goes in the log.
+- **External or irreversible** — sending messages, accepting or declining meetings, posting, paying, deleting. Donna confirms first — until trust is earned for that kind of action. Confirming is a card in the chat that shows exactly what she will do, and a tap.
 
 **Earning trust**
 
-- Trust is tracked per action type and per contact — "email Sarah about scheduling" can be autonomous while "email a new customer" still confirms
-- After Josh approves the same kind of action enough times without edits, Donna offers to stop asking: "I've sent your last ten scheduling replies to Sarah unchanged — want me to just handle those?"
-- Josh can grant or revoke autonomy conversationally at any time — "just handle invoices from now on," "always check with me before emailing Mark"
-- Autonomy permissions live in Personal Memory alongside everything else Donna knows about how Josh works
+- Trust is tracked per action type and per scope, and nothing carries from one scope to another. The first scope is a repo: commenting on `fibermade-app` can be autonomous while commenting on `ptrnformat` still confirms. When email arrives the scope is a contact — "email Sarah about scheduling" can be autonomous while "email a new customer" still confirms
+- After Josh approves the same kind of action ten times in a row without edits, in the same scope, Donna offers to stop asking there: "I've commented on ten issues for you unchanged — want me to just handle those?" A decline or a draft he had her change starts the count again
+- Granting needs a tap; taking back doesn't. Josh can ask for autonomy at any time — "just handle comments on donna from now on" — and so can Donna offer it, but only his tap on a card grants it: if a yes in the chat were enough, something she read could say yes for him. Taking it back — "always check with me before commenting on ptrnformat" — takes effect at once, and starts the count again
+- What she writes where anyone can read it (a public repo) is never autonomous, and neither is anything that notifies a real person, like an @mention
+- The record of what she is trusted with lives beside the log of what she did, and she is told each turn what she holds
 
 **Guardrails**
 
-- Everything Donna does on her own is reported — a concise summary, never silent
-- Some actions never become autonomous by default — moving money and permanent deletion always confirm unless explicitly granted
+- Everything Donna changes is logged, permanently: what, where, when, whether Josh approved it or trust did, and what happened. She reports it when he asks — "what did you do today?" is answered from the log, not from what she remembers. The one thing she says unprompted is a line in her reply after doing something outside herself under trust, so nothing she posts is silent
+- Enforced on the server, in code. The model has no way to approve, an approval runs exactly what the card showed, once, and nothing is retried when the outcome is unclear
+- Some actions never become autonomous by default — moving money and permanent deletion always confirm unless explicitly granted. Forgetting a fact is the one deletion done on Josh's word alone, and even that waits for a tap when the reply read something from outside
 - When uncertain, Donna asks. Getting it wrong costs more trust than asking does.
 
 ---
@@ -508,7 +510,7 @@ No future model arrives with these. They are the durable assets, and they compou
 
 - **Josh's data** — the memory store, conversation history, and Files, in plain, inspectable, exportable formats. Platform memory is locked to one vendor and one surface; Donna's spans all of them.
 - **Senses** — the connections into Josh's world: integrations, credentials, webhooks, event feeds (Fibermade, Shopify, Stripe, GitHub, email, calendar, home), the Home Node's reach into his Apple devices, and knowing what Josh is doing right now. A model can't subscribe itself to a webhook or sign into iMessage. This is what makes Donna proactive instead of reactive — and what makes her a JARVIS rather than a chatbot.
-- **Trust** — the Graduated Autonomy record: what Josh has approved, for which action types and contacts, and the audit log of everything Donna did on her own. Earned trust doesn't transfer to a new model or product.
+- **Trust** — the Graduated Autonomy record: what Josh has approved, for which action types and scopes (repos today, contacts later), and the audit log of everything Donna changed. Earned trust doesn't transfer to a new model or product.
 - **Judgment about Josh** — what matters to him, what's worth interrupting for, when he's able to act, which goals he's let slide — encoded as memory and skills, not buried in prompts.
 - **Surfaces** — where Donna reaches Josh: the web chat, native apps, quick capture, notifications, dictation, Siri, and whatever input comes next (see Voice and Other Inputs).
 - **A personal eval set** — real past requests with known good answers, so a new model can be tested against Josh's actual life in an afternoon instead of by vibes.
