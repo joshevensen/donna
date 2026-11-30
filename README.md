@@ -1,27 +1,54 @@
 # Donna
 
-A personal AI that knows me, remembers everything, and doesn't let me slack off. A Laravel app with a web chat (and later SwiftUI apps).
+**D**ecidedly **O**pinionated **N**eural **N**etwork **A**ssistant
 
-Donna is a personal tool, not a product: one user, self-hosted, built for exactly how I work. See [`docs/vision.md`](docs/vision.md) — it's the source of truth for what Donna is and isn't.
+Donna is a self-hosted AI agent I built to be my chief of staff. She keeps one memory across my whole life, so she knows my work, my projects and the people in it. She stays three steps ahead and holds me to what I say I'll do. As she earns my trust, she gets the authority to act on my behalf.
 
-## Layout
+She's a GUPPI of my own: built for one person, and built around exactly how I work.
 
-One Laravel app at the repo root:
+---
 
-```
-app/ routes/ resources/ database/ tests/ ...   Laravel: the JSON API at /api/v1, plus the React web app (resources/js)
-docs/                                          Vision, design, build order, and setup instructions
-```
+## One conversation, forever
 
-The native apps (later) will get their own repository or folder when Presence begins.
+There are no threads, no projects and no "new chat" button. I talk to Donna about anything, any time, and it all stays one conversation, the way it would with a person. When an old topic comes back, she opens with where we left it: *"Last time on Fibermade, three weeks ago, you'd just decided X."*
 
-## Docs
+## She remembers
 
-- [`docs/vision.md`](docs/vision.md) — what Donna is and why
-- [`docs/domain.md`](docs/domain.md) — concepts and the rules that always hold
-- [`docs/phases.md`](docs/phases.md) — build order and where things stand
-- [`docs/design.md`](docs/design.md) — palette, icon, type, and components
-- [`docs/instructions/`](docs/instructions/README.md) — setting up everything outside the repo: keys, Forge, DNS, mail, backups, notifications, and installing Donna on your iPhone
+Memory is the product. I tell Donna something once and she keeps it. She remembers what we've said, what she's learned about me, the people in my life and the files I've given her. Every message draws on all of it, so the longer I use her, the better she gets.
+
+## She has opinions
+
+Donna is a thinking partner first. She pushes back when I'm wrong, says when she doesn't know, and doesn't celebrate mediocre ideas. She's concise by default and honest rather than confident.
+
+## She holds me to it
+
+When I say I'll do something, Donna tracks it. If it stalls, she calls it out. Dropping a goal is fine; drifting isn't.
+
+## She does the work
+
+Donna reaches into the tools I live in, starting with GitHub. She watches my code projects, knows which issues are ready, and keeps the work moving. When I'm away, she can hand a specced issue to Claude Code and come back with a pull request.
+
+## Autonomy is earned
+
+Like any new assistant, Donna asks before acting and earns the right to stop asking. Anything reversible she can do freely. Anything external or irreversible waits for my yes until she's proven she gets it right.
+
+## Mine, entirely
+
+Donna runs on my own server. My data lives there, my credentials stay encrypted there, and nothing is stored by third parties. She's a personal tool, not a product: there's no pricing and no customers, only what's useful to me.
+
+---
+
+## Where she is today
+
+Donna chats on the web from my Mac and my iPhone. She keeps and reads my files and follows my GitHub projects. Next, she starts acting on GitHub with trust she earns, then running code work on her own. After that she moves into the rest of my day: reminders, travel, email and native apps. The full road is in [`docs/phases.md`](docs/phases.md).
+
+## Learn more
+
+- [Vision](docs/vision.md): what Donna is and why (the source of truth)
+- [Phases](docs/phases.md): the build order and where things stand
+- [Domain](docs/domain.md): the concepts and the rules that always hold
+- [Design](docs/design.md): palette, icon, type and components
+- [Setup](docs/instructions/README.md): everything outside the repo, from keys and hosting to installing Donna on an iPhone
 
 ## Working on it
 
