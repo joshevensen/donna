@@ -151,13 +151,13 @@ Donna comments, files issues and changes labels through the same App. That needs
 3. Press **Save changes** at the bottom. GitHub warns that the owner of each account the App is installed on will be asked to accept the new permission *(unverified)*.
 4. **Accept it on your own account.** GitHub emails you "Donna for Josh is requesting updated permissions" *(unverified: the subject)*. Follow its link, or go to **Settings → Applications → Installed GitHub Apps**, press **Review request** next to the App *(unverified)*, and **Accept new permissions**.
 5. **Accept it on `ptrnformat`.** The same, on the org: open the org's **Settings → GitHub Apps** *(unverified: it may be under Third-party Access → GitHub Apps)*, press **Review request**, and accept. The email for this one goes to the org's owners.
-6. On the server, check what GitHub now allows:
+6. On the server, check what GitHub now allows (this asks GitHub each time it is run):
 
 ```bash
 cd /home/forge/donna.joshevensen.com/current && php8.4 artisan donna:github --status
 ```
 
-Each account's line should end `can write (issues, comments, labels)`. One that still says `read-only: the new permissions haven't been accepted there yet` hasn't been accepted on that account (steps 4 and 5). Donna hears about an acceptance from GitHub straight away, and also asks GitHub herself the next time you ask her to write somewhere she thinks she can't, so there is nothing to run.
+Each account's line should end `can write (issues, comments, labels)`. One that still says `read-only: the new permissions haven't been accepted there yet` hasn't been accepted on that account (steps 4 and 5). Donna hears about an acceptance from GitHub straight away, and also asks GitHub herself the next time you ask her to write somewhere she thinks she can't, so there is nothing else to run.
 
 **Comments on pull requests.** GitHub's documentation says write access to Issues is enough to comment on a pull request, and nothing more is set above. If Donna can comment on issues but a comment on a pull request fails with "GitHub hasn't given Donna's App write access", set **Pull requests** to **Read and write** as well, save, and accept it on both accounts again (steps 2 to 5) *(unverified: nothing here has been run against real GitHub; tell Donna's maintainer if you needed this, so the instructions can say so)*.
 
@@ -176,7 +176,7 @@ What Donna does with this is in [verify-setup.md](verify-setup.md#actions-and-ap
 
 - **A new account.** Add it to `DONNA_GITHUB_ACCOUNTS` in the site's environment (your own account stays first), redeploy, install the App on it, and run `php8.4 artisan donna:github --sync`.
 - **A new webhook secret or private key.** Change it on the App's settings page (generate a new key before deleting the old one), then run `php8.4 artisan donna:github` again with all three values. Until you do, deliveries are refused and nothing new arrives.
-- **Taking write access away.** Set **Issues** back to Read-only on the App's **Permissions & events** page. Lowering a permission takes effect at once, with nothing to accept *(unverified)*. Donna then says she can't write, and anything still waiting for your tap fails with that reason when you approve it.
+- **Taking write access away.** Set **Issues** back to Read-only on the App's **Permissions & events** page. Lowering a permission takes effect at once on GitHub, with nothing to accept *(unverified)*. Donna finds out at the next hourly catch-up, or sooner if you run `donna:github --status`. Until then she may still put up a card, and approving it fails with "GitHub hasn't given Donna's App write access". Nothing is posted either way.
 - **Disconnecting.** Uninstall the App from each account (**Settings → Applications → Installed GitHub Apps → Configure → Uninstall**) *(unverified)*. Donna marks those repos as out of reach and stops listing them. Her copies stay in the database.
 
 ## When something is off

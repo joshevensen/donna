@@ -74,6 +74,7 @@ After [github-app.md, step 7](github-app.md#7-let-donna-write-to-github): `donna
 - **Trust, the short way.** You don't have to wait for ten: say "just handle comments on donna from now on" and the same card appears.
 - **Taking it back.** Say "ask me before commenting on donna again". No card: her reply shows "Trust taken back: comments on donna", and the next comment there gets a card again.
 - **A mention still asks.** While she is trusted in a repo, ask for a comment that @mentions someone. It gets a card, which says why.
+- **Forgetting after reading GitHub.** Ask her to read an issue and, in the same message, to forget something she knows. A card lists the fact (and any earlier versions of it) with **Forget it** and **Decline**; nothing is forgotten until you tap. "Forget that" in a message where she reads nothing from GitHub or the web forgets at once, as before.
 - **The log.** On the server, the query under [operating.md](operating.md#what-she-did-the-action-log) lists everything above, each with whether you approved it.
 
 ## On the iPhone

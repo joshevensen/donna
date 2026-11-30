@@ -20,6 +20,7 @@ function approval(overrides: Partial<Approval> = {}): Approval {
         trust: null,
         url: null,
         error: null,
+        unknown: false,
         supersedes_id: null,
         proposed_at: new Date().toISOString(),
         decided_at: null,
@@ -61,19 +62,24 @@ describe('ApprovalCard', () => {
         expect(decide).toHaveBeenCalledWith(12, 'decline');
     });
 
-    // After a tap the card shows the result, and there is nothing left to tap.
-    it.each([
-        [{ status: 'executed', url: 'https://github.com/joshevensen/fibermade-app/issues/42#issuecomment-99' }, 'Posted · View on GitHub'],
-        [{ status: 'declined' }, 'Declined. Nothing was posted.'],
-        [{ status: 'superseded' }, 'Replaced by a newer draft'],
-        [{ status: 'failed', error: '#42 no longer exists on GitHub.' }, 'Not posted. #42 no longer exists on GitHub.'],
-        [{ status: 'failed', type: 'github.label', error: "Orc hasn't defined any labels yet, so there is nothing I can apply." }, "Not changed. Orc hasn't defined any labels yet, so there is nothing I can apply."],
-        [{ status: 'executed', type: 'github.issue.create', url: 'https://github.com/joshevensen/fibermade-app/issues/77' }, 'Filed · View on GitHub'],
-    ] as const)('says what happened to one that is %j', (state, says) => {
-        show(approval(state as Partial<Approval>));
+    // What each state says is `approvalView` (lib/approvals.test.ts); here, that the card shows it and moves focus to it.
+    it('shows what happened after the tap, with nothing left to tap, and puts focus on it', async () => {
+        const user = userEvent.setup();
+        const decide = vi.fn<(id: number, decision: 'approve' | 'decline') => Promise<Approval>>().mockResolvedValue(approval({ status: 'executed' }));
+        const { rerender } = render(<ApprovalCard approval={approval()} timeZone="America/Chicago" decide={decide} />);
 
-        expect(screen.getByRole('status').textContent).toBe(says);
+        await user.click(screen.getByRole('button', { name: 'Approve' }));
+        rerender(<ApprovalCard approval={approval({ status: 'executed', url: 'https://github.com/x/y/issues/42#issuecomment-99' })} timeZone="America/Chicago" decide={decide} />);
+
+        expect(screen.getByRole('status').textContent).toBe('Posted · View on GitHub');
         expect(screen.queryByRole('button')).toBeNull();
+        expect(document.activeElement).toBe(screen.getByRole('status'));
+    });
+
+    it('never says "Not posted" for one whose outcome is unknown', () => {
+        show(approval({ status: 'failed', unknown: true, error: "Unknown whether it was posted: check GitHub. I won't send it again." }));
+
+        expect(screen.getByRole('status').textContent).toBe("Unknown whether it was posted: check GitHub. I won't send it again.");
     });
 
     it('links a posted comment to where it is on GitHub', () => {

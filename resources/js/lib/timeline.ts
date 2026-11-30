@@ -77,7 +77,7 @@ export interface BubbleRow {
 export type Row =
     | { kind: 'date'; key: string; label: string }
     | BubbleRow
-    | { kind: 'reply-failed'; key: string; replyId: number }
+    | { kind: 'reply-failed'; key: string; replyId: number; did: string[] }
     | { kind: 'typing'; key: string; joins: boolean };
 
 interface Options {
@@ -156,7 +156,7 @@ function bubblesOf(item: TimelineItem, states: Options['fileStates']): Array<Dra
     const { message } = item;
 
     if (message.author === 'donna' && message.status === 'failed') {
-        return [{ kind: 'reply-failed', key: `failed:${message.id}`, replyId: message.id }];
+        return [{ kind: 'reply-failed', key: `failed:${message.id}`, replyId: message.id, did: message.did ?? [] }];
     }
 
     // A reply she is still writing has no words yet: the dots stand in for it.

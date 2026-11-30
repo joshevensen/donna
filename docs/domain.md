@@ -154,9 +154,11 @@ Rules that hold everywhere, regardless of phase or which code path is running.
 - Trust is per Action Type and per Repository. Nothing is shared between Repositories, and one created later starts with none. Ten approvals in a row, each as first proposed, earn one offer; a decline or a replaced draft starts the count again.
 - Loosening trust needs a tap; tightening doesn't. Granting is itself an Action that always waits for a tap. Taking trust back takes effect at once and starts the count again. Neither is ever covered by trust.
 - Donna's own words in a public Repository always wait for a tap, whatever has been granted. So does anything that @mentions someone or points at another issue or pull request.
-- Moving money and permanent deletion are never offered as Trust Grants — only granted when Josh asks explicitly. Forgetting a fact runs on Josh's word, unless the reply read text from outside: then it waits for a tap.
+- Moving money and permanent deletion are never offered as Trust Grants — only granted when Josh asks explicitly. Forgetting a fact, and approving a change to Donna's character, run on Josh's word, unless text from outside was read on the way: then they wait for a tap. A forget also waits when he lately said no to it.
+- When nobody knows whether an external Action happened, it says so, and nothing like it is sent again without a tap.
 - Every Action is recorded, and reported when Josh asks. After an external Action that ran under trust, the reply says so in a line.
-- At most 20 Actions wait at once. Declining everything that waits needs no confirmation.
+- At most 20 Actions wait at once, and under trust at most a handful run in one reply. Declining everything that waits needs no confirmation.
+- Only Josh, signed in to the app, approves. No program does: not a token, not a Worker.
 - An Action never holds a credential, and a forgotten fact is logged by its number, never its words.
 - A Worker can never do something Donna herself isn't trusted to do.
 - Read access never implies write access. Reading email or texts grants nothing on the sending side.

@@ -768,6 +768,13 @@ button:disabled {
     text-underline-offset: 3px;
 }
 
+/* What she had already posted under trust before the reply failed. Words, in Shirt: it is news, not an error. */
+.reply-failed__did {
+    flex-basis: 100%;
+    color: var(--donna-shirt);
+    text-align: center;
+}
+
 .offline {
     display: flex;
     flex-shrink: 0;
@@ -841,7 +848,8 @@ button:disabled {
     overflow-wrap: anywhere;
 }
 
-/* Exactly what will be posted. It scrolls inside itself, so a long draft never buries the buttons. */
+/* Exactly what will be posted. It scrolls inside itself, so a long draft never buries the buttons;
+   a line under it says when there is more than the box shows. */
 .approval__text {
     max-height: 40vh;
     margin: 0;
@@ -897,6 +905,14 @@ button:disabled {
     color: var(--donna-shirt-65);
     font-size: 0.8125rem;
     line-height: 1.4;
+}
+
+.approval__note--long {
+    color: var(--donna-shirt);
+}
+
+.approval__result:focus {
+    outline: none;
 }
 
 .approval__buttons {

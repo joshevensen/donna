@@ -78,7 +78,7 @@ where proposed_at > now() - interval '24 hours'
 order by id;
 ```
 
-`status` is `executed` (done), `pending` (waiting for your tap), `declined`, `superseded` (you had her change the draft), `failed` (with `error` saying why) or `executing` (being sent right now). `autonomous` is true when it ran without a tap: everything inside Donna, and anything on GitHub done under trust (`under_trust`).
+`status` is `executed` (done), `pending` (waiting for your tap), `declined`, `superseded` (you had her change the draft), `failed` (with `error` saying why) or `executing` (being sent right now). A failed row whose `result->>'outcome'` is `unknown` was sent and may have gone through: check GitHub. One that is `abandoned` belonged to a reply that failed before you saw it. `autonomous` is true when it ran without a tap: everything inside Donna, and anything on GitHub done under trust (`under_trust`).
 
 What is waiting for you:
 
@@ -91,7 +91,7 @@ select id, proposed_at, summary, payload from actions where status = 'pending' o
 Only what reached GitHub, with where it went and whether you tapped:
 
 ```sql
-select proposed_at, summary, status, result->>'url' as url, case when trust_grant_id is null then 'you approved' else 'under trust' end as how
+select proposed_at, summary, status, result->>'url' as url, case when autonomous then 'under trust' else 'you approved' end as how, result->>'outcome' as outcome, error
 from actions
 where tier = 'external' and status in ('executed', 'failed')
 order by id desc
@@ -112,7 +112,9 @@ Anything she changed in a reply that had read text from GitHub or a web page, wh
 select id, proposed_at, type, summary, autonomous from actions where read_outside_text and autonomous order by id desc limit 50;
 ```
 
-The same things reach the server's log only when one ends without a clear result ("An action ended without a clear result", with its id) in `storage/logs/laravel.log`.
+The same things are in the server's log, `storage/logs/laravel.log`: one line each time an action changes state ("Action #12 executed: Comment on donna #1"), with its summary and never its payload, and a warning when one ends without a clear result.
+
+**Approving is yours alone.** Only a tap in the app you are signed in to approves or declines. An API token (`donna:token`) is refused on those three addresses, so no script can approve for you.
 
 **An action stuck on `executing`.** If the server restarts while she is posting, the row stays `executing`. The hourly catch-up closes any that is more than ten minutes old as `failed`, "Unknown whether it was posted: check GitHub". She never sends it again; if GitHub doesn't have it, ask her again.
 

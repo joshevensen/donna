@@ -16,8 +16,14 @@ export interface ApprovalView {
     /** The two buttons, while it waits. */
     buttons: { approve: string; decline: string } | null;
     /** After a tap: what happened. */
-    result: { tone: 'done' | 'dropped' | 'failed'; text: string; link: string | null } | null;
+    result: { tone: 'done' | 'working' | 'dropped' | 'failed'; text: string; link: string | null } | null;
+    /** Set when the exact text is long enough that some of it may sit below what the box shows. */
+    long: string | null;
 }
+
+/** A draft longer than this, in lines or characters, may not all be on screen at once. */
+const LONG_LINES = 12;
+const LONG_CHARACTERS = 700;
 
 /** What "done" is called for each kind of thing. */
 const DONE: Record<Approval['type'], string> = {
@@ -27,6 +33,7 @@ const DONE: Record<Approval['type'], string> = {
     'trust.grant': 'Done. I won\'t ask before these here.',
     'trust.revoke': 'Done',
     'memory.forget': 'Forgotten',
+    'character.decide': 'Done. This is who I am from my next reply.',
 };
 
 /** What didn't happen, for each kind of thing. */
@@ -37,6 +44,7 @@ const NOT_DONE: Record<Approval['type'], string> = {
     'trust.grant': 'Not changed.',
     'trust.revoke': 'Not changed.',
     'memory.forget': 'Not forgotten.',
+    'character.decide': 'Not changed.',
 };
 
 const DECLINED: Record<Approval['type'], string> = {
@@ -46,6 +54,7 @@ const DECLINED: Record<Approval['type'], string> = {
     'trust.grant': 'Kept as it is. I\'ll keep asking.',
     'trust.revoke': 'Declined.',
     'memory.forget': 'Declined. Nothing was forgotten.',
+    'character.decide': 'Declined. I stay as I am.',
 };
 
 function waitingNotes(approval: Approval): string[] {
@@ -68,7 +77,10 @@ function waitingNotes(approval: Approval): string[] {
             );
             break;
         case 'memory.forget':
-            notes.push('I read something from GitHub or the web in this reply, so I\'m checking before I forget this for good.');
+            notes.push('Forgetting is for good, and it takes everything shown here. I\'m checking first because I read something from GitHub or the web on the way to this, or you said no to it lately.');
+            break;
+        case 'character.decide':
+            notes.push('This would replace who I am, from my next reply. I read something from GitHub or the web on the way to it, so only your tap makes the change. Read all of it first.');
             break;
         default:
             break;
@@ -94,29 +106,36 @@ export function approvalView(approval: Approval): ApprovalView {
 
     const buttons = trusting ? { approve: 'Stop asking', decline: 'Keep asking' } : { approve: approval.type === 'memory.forget' ? 'Forget it' : 'Approve', decline: 'Decline' };
 
+    const lines = (approval.text ?? '').split('\n').length;
+    const long =
+        approval.status === 'pending' && (lines > LONG_LINES || (approval.text ?? '').length > LONG_CHARACTERS)
+            ? `This is long (${lines} ${lines === 1 ? 'line' : 'lines'}). Scroll the box to read all of it before you tap.`
+            : null;
+
+    const settled = (result: NonNullable<ApprovalView['result']>): ApprovalView => ({ heading, detail, notes: [], buttons: null, result, long: null });
+
     switch (approval.status) {
         case 'pending':
-            return { heading, detail, notes: waitingNotes(approval), buttons, result: null };
+            return { heading, detail, notes: waitingNotes(approval), buttons, result: null, long };
 
         case 'executing':
-            return { heading, detail, notes: [], buttons: null, result: { tone: 'done', text: 'Working on it…', link: null } };
+            return settled({ tone: 'working', text: 'Working on it…', link: null });
 
         case 'executed':
-            return { heading, detail, notes: [], buttons: null, result: { tone: 'done', text: DONE[approval.type], link: approval.url } };
+            return settled({ tone: 'done', text: DONE[approval.type], link: approval.url });
 
         case 'declined':
-            return { heading, detail, notes: [], buttons: null, result: { tone: 'dropped', text: DECLINED[approval.type], link: null } };
+            return settled({ tone: 'dropped', text: DECLINED[approval.type], link: null });
 
         case 'superseded':
-            return { heading, detail, notes: [], buttons: null, result: { tone: 'dropped', text: 'Replaced by a newer draft', link: null } };
+            return settled({ tone: 'dropped', text: 'Replaced by a newer draft', link: null });
 
         case 'failed':
-            return {
-                heading,
-                detail,
-                notes: [],
-                buttons: null,
-                result: { tone: 'failed', text: `${NOT_DONE[approval.type]} ${approval.error ?? 'Something went wrong.'}`, link: null },
-            };
+            // When nobody knows whether it happened, the card must not say that it didn't.
+            return settled({
+                tone: 'failed',
+                text: approval.unknown ? (approval.error ?? 'Unknown whether it went through: check GitHub.') : `${NOT_DONE[approval.type]} ${approval.error ?? 'Something went wrong.'}`,
+                link: null,
+            });
     }
 }

@@ -90,7 +90,7 @@ export interface AppAction {
     label: string;
 }
 
-export type ApprovalType = 'github.comment' | 'github.issue.create' | 'github.label' | 'trust.grant' | 'trust.revoke' | 'memory.forget';
+export type ApprovalType = 'github.comment' | 'github.issue.create' | 'github.label' | 'trust.grant' | 'trust.revoke' | 'memory.forget' | 'character.decide';
 
 export type ApprovalStatus = 'pending' | 'executing' | 'executed' | 'failed' | 'declined' | 'superseded';
 
@@ -122,6 +122,8 @@ export interface Approval {
     url: string | null;
     /** Why it failed, in plain words. */
     error: string | null;
+    /** It was sent and nobody knows whether it happened: the card must not say it didn't. */
+    unknown: boolean;
     /** The earlier draft this one replaced, whose card can no longer be approved. */
     supersedes_id: number | null;
     proposed_at: string;
@@ -143,6 +145,8 @@ export interface Message {
     files: MessageFile[];
     /** What waits on a tap in this reply, or was decided in it. */
     approvals?: Approval[];
+    /** On a reply that failed: what she had already done outside herself, under trust, before it did. */
+    did?: string[];
     /** The key the sending device made for it, so that device can recognise it. */
     client_key: string | null;
     created_at: string;

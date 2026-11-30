@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { Approval } from '../api/types';
 import { approvalView } from '../lib/approvals';
 import { agoLabel } from '../lib/repos';
@@ -20,6 +20,18 @@ interface Props {
 export function ApprovalCard({ approval, timeZone, decide }: Props) {
     const [busy, setBusy] = useState<'approve' | 'decline' | null>(null);
     const [note, setNote] = useState<string | null>(null);
+    const headingId = useId();
+    const result = useRef<HTMLParagraphElement>(null);
+    const tapped = useRef(false);
+
+    // The button that was tapped is gone once the card is decided: focus goes to what happened,
+    // so a keyboard or VoiceOver is left on the result and hears it, not dropped at the top of the page.
+    useEffect(() => {
+        if (tapped.current && approval.status !== 'pending') {
+            tapped.current = false;
+            result.current?.focus();
+        }
+    }, [approval.status]);
 
     // Trust taken back needs no tap: it is a line saying it happened.
     if (approval.type === 'trust.revoke') {
@@ -36,6 +48,7 @@ export function ApprovalCard({ approval, timeZone, decide }: Props) {
     const tap = async (decision: 'approve' | 'decline') => {
         setBusy(decision);
         setNote(null);
+        tapped.current = true;
 
         try {
             await decide(approval.id, decision);
@@ -48,9 +61,11 @@ export function ApprovalCard({ approval, timeZone, decide }: Props) {
     };
 
     return (
-        <section className="approval" data-status={approval.status} aria-label={view.heading}>
+        <section className="approval" data-status={approval.status} aria-labelledby={headingId}>
             <header className="approval__head">
-                <h3 className="approval__heading">{view.heading}</h3>
+                <h3 className="approval__heading" id={headingId}>
+                    {view.heading}
+                </h3>
                 <p className="approval__meta">
                     {view.detail !== null && <span className="approval__detail">{view.detail}</span>}
                     <span>{agoLabel(approval.proposed_at, timeZone)}</span>
@@ -68,7 +83,13 @@ export function ApprovalCard({ approval, timeZone, decide }: Props) {
             {approval.title !== null && <p className="approval__title">{approval.title}</p>}
 
             {/* The exact words, as plain text: nothing is rendered away, so nothing can hide in it. */}
-            {approval.text !== null && approval.text !== '' && <pre className="approval__text">{approval.text}</pre>}
+            {approval.text !== null && approval.text !== '' && (
+                <pre className="approval__text" tabIndex={view.long === null ? undefined : 0}>
+                    {approval.text}
+                </pre>
+            )}
+
+            {view.long !== null && <p className="approval__note approval__note--long">{view.long}</p>}
 
             {approval.labels !== null && (
                 <ul className="approval__labels">
@@ -105,7 +126,7 @@ export function ApprovalCard({ approval, timeZone, decide }: Props) {
             )}
 
             {view.result !== null && (
-                <p className="approval__result" data-tone={view.result.tone} role="status">
+                <p className="approval__result" data-tone={view.result.tone} role="status" tabIndex={-1} ref={result}>
                     {view.result.tone === 'failed' ? <AlertIcon size={15} /> : view.result.tone === 'done' ? <CheckIcon size={15} /> : null}
                     <span>
                         {view.result.text}

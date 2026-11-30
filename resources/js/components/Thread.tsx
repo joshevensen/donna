@@ -151,6 +151,13 @@ export function Thread({
                                     <button type="button" className="reply-failed__retry" onClick={() => onRetryReply(row.replyId)}>
                                         Try again
                                     </button>
+                                    {/* Nothing she posts is silent, even when the reply that would have said so never came. */}
+                                    {row.did.length > 0 && (
+                                        <div className="reply-failed__did">
+                                            <span>Before it failed she had already done this:</span>
+                                            <Markdown text={row.did.join('\n\n')} />
+                                        </div>
+                                    )}
                                 </div>
                             );
 

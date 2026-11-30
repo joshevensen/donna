@@ -66,6 +66,9 @@ export function useMessages(): Conversation {
     const reveal = useRef<RevealQueue | null>(null);
     reveal.current ??= new RevealQueue(render);
 
+    // Whether the cards still waiting under older replies should be asked about on the next poll.
+    const cardsDue = useRef(false);
+
     const [outbox, setOutbox] = useState<OutboxItem[]>(() => storage.outbox());
     const [notes, setNotes] = useState<Note[]>([]);
     const [ready, setReady] = useState(false);
@@ -401,12 +404,24 @@ export function useMessages(): Conversation {
             // dots, not the checking, give up on an old one.
             const pending = known.filter((message) => message.author === 'donna' && message.status === 'pending');
 
+            // A card under an older reply can change without that reply changing: it was tapped on
+            // another device, replaced or declined by a later reply, or closed after being cut off.
+            // One that is being sent is asked about every time; the rest when there is reason to.
+            const undecided = (statuses: Approval['status'][]) => (message: Message) =>
+                !pending.includes(message) && (message.approvals ?? []).some((approval) => statuses.includes(approval.status));
+            const cards = known.filter(undecided(cardsDue.current ? ['pending', 'executing'] : ['executing']));
+
+            cardsDue.current = false;
+
             try {
                 const [fresh, ...replies] = await reach(() =>
-                    Promise.all([api.messages({ after: newest, limit: 100 }), ...pending.map((message) => api.message(message.id))]),
+                    Promise.all([api.messages({ after: newest, limit: 100 }), ...[...pending, ...cards].map((message) => api.message(message.id))]),
                 );
 
                 if (!stopped) {
+                    // A reply that has just finished may have replaced or declined a card under an older one.
+                    cardsDue.current = [...replies, ...fresh.data].some((message) => message.author === 'donna' && message.status !== 'pending');
+
                     merge([...replies, ...fresh.data]);
                     setFailedJobs(fresh.meta.failed_jobs ?? 0);
                     setCosts((current) => fresh.meta.costs ?? current);
@@ -432,6 +447,8 @@ export function useMessages(): Conversation {
 
         const onVisible = () => {
             if (document.visibilityState === 'visible') {
+                // Coming back to the app: anything may have been decided elsewhere meanwhile.
+                cardsDue.current = true;
                 clearTimeout(timer);
                 run();
 

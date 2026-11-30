@@ -40,6 +40,7 @@ export interface FakeApproval {
     trust: { doing: string; approved: number; needed: number } | null;
     url: string | null;
     error: string | null;
+    unknown: boolean;
     supersedes_id: number | null;
     proposed_at: string;
     decided_at: string | null;
@@ -547,6 +548,7 @@ export class FakeDonna {
             trust: null,
             url: null,
             error: null,
+            unknown: false,
             supersedes_id: null,
             proposed_at: new Date().toISOString(),
             decided_at: null,
