@@ -15,7 +15,7 @@ Donna starts acting outside her own memory, so trust has to exist first. The fir
 - I ask her to comment on an issue, to file an issue ("write that up as an issue"), or to label one ("mark #42 ready"). She writes it, and under her reply is a card showing exactly what she will post and where, with **Approve** and **Decline**. Nothing reaches GitHub until I tap Approve.
 - Even when I dictate the exact words, I still tap, until she has earned trust for that kind of thing in that repo. She can't tell my words from words a hostile issue talked her into, and the server can't either.
 - If I want it worded differently, I say so in the chat ("shorter", "say Tuesday, not Monday"). She proposes a new version, and the old card shows that it was replaced. There is no editing on the card.
-- If I decline, it is dropped. She doesn't ask again about the same thing.
+- If I decline, it is dropped. She is told what I declined recently and doesn't propose it again. That is her judgment, not a rule in code: if she does anyway, it is one more card to decline, and nothing runs without my tap.
 - An approval waits as long as I take. It doesn't expire. A push notification says an approval is waiting, and tapping it opens the app.
 - If what I approve has gone stale (the issue was deleted, say), the card says so in plain words and nothing breaks.
 - She can't approve for me. Only my tap in the app can.
@@ -130,7 +130,7 @@ Every table is written by something: `actions` by the action service, called fro
 - **Revoking** takes effect at once, and it resets the count. It always names where: a repo, a project or an account ("check with me before commenting on ptrnformat"), and sets `revoked_at` on the grant of each repo in it now. A repo created later has none to revoke. Giving trust back is `trust.grant` again, for one repo: a card, with no wait for ten.
 - **Under a grant,** an action of that type in that scope runs at once, `autonomous`, and her reply gets the one-line mention.
 - **A mention always asks.** A comment or an issue whose text, or whose title, `@mentions` someone waits for a tap whatever she has earned, because it notifies a person. A mention is an `@name` or `@org/team` that isn't inside code and isn't part of an email address. So is a reference to another issue or pull request (`owner/repo#123`, or a link to one) *(unverified: whether GitHub notifies anyone for these; asking costs one tap)*. The approval still counts toward the ten.
-- **What she is told** each turn: the approvals still waiting, the grants she holds, and any offer she should make. They go under "Waiting on Josh" in her memory block.
+- **What she is told** each turn: the approvals still waiting, what Josh declined recently, the grants she holds, and any offer she should make. They go under "Waiting on Josh" in her memory block.
 
 ### Existing tools
 
@@ -247,6 +247,4 @@ Protect the stories and invariants, not coverage:
 
 ### Open questions
 
-One. **After a decline, how does she avoid asking again about the same thing?** The story says she doesn't, but nothing in code enforces it. Either a declined payload's hash is kept and an identical proposal is refused (a reworded one gets through), or the story is dropped. Josh decides.
-
-Settled with Josh on 2026-11-29: labels come as a named set from Orc, applied only when they exist in the repo; `forget_fact` asks first when the reply read GitHub text or a web page; a trusted comment that `@mentions` someone still asks. Settled on 2026-11-30: trust is per repo, ten each; public repos never run comments or issues silently.
+None. Settled with Josh on 2026-11-29: labels come as a named set from Orc, applied only when they exist in the repo; `forget_fact` asks first when the reply read GitHub text or a web page; a trusted comment that `@mentions` someone still asks. Settled on 2026-11-30: trust is per repo, ten each; public repos never run comments or issues silently; after a decline she is told what was declined and uses judgment, with no hash check.
