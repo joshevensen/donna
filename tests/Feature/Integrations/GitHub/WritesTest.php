@@ -83,6 +83,38 @@ it('changes labels on Josh\'s tap, then fetches the issue again so her copy has 
         ->and($issue->refresh()->labels)->toBe(['migration', 'ready']);
 });
 
+it('says only what really changed when a label to remove wasn\'t on the issue, and that it is unclear when a change went through in part', function () {
+    githubWritable();
+    $github = fakeGitHub()->acceptsWrites(['ready', 'needs-info', 'blocked']);
+    orcDefinesLabels(['ready' => 'Ready to ship', 'needs-info' => 'Waiting on an answer', 'blocked' => 'Stuck']);
+
+    // "needs-info" isn't on #42: GitHub answers that removal with a 404, and nothing was removed.
+    donnaCalls([['github_label', ['repository' => 'fibermade-app', 'number' => 42, 'add' => ['ready'], 'remove' => ['needs-info']]]]);
+    joshTaps(Action::query()->sole())->assertOk()->assertJsonPath('data.status', 'executed');
+
+    expect(Action::query()->sole()->result)->toMatchArray(['added' => ['ready'], 'removed' => []]);
+
+    // The add goes through, then the removal is refused: part of it is on GitHub.
+    $github->respond('/repos/joshevensen/fibermade-app/issues/42/labels/ready', ['message' => 'Server Error'], 500);
+    donnaCalls([['github_label', ['repository' => 'fibermade-app', 'number' => 42, 'add' => ['blocked'], 'remove' => ['ready']]]]);
+
+    joshTaps(Action::query()->latest('id')->first())->assertOk()
+        ->assertJsonPath('data.status', 'failed')
+        ->assertJsonPath('data.unknown', true)
+        ->assertJsonPath('data.error', fn (string $error): bool => str_starts_with($error, 'Only part of it went through (added blocked)'));
+});
+
+it('answers in words, and proposes nothing, when GitHub can\'t be asked whether a label exists', function () {
+    githubWritable();
+    fakeGitHub()->acceptsWrites()->respond('/repos/joshevensen/fibermade-app/labels/ready', ['message' => 'Server Error'], 500);
+    orcDefinesLabels(['ready' => 'Ready to ship']);
+
+    [$told] = donnaCalls([['github_label', ['repository' => 'fibermade-app', 'number' => 42, 'add' => ['ready']]]]);
+
+    expect($told)->toContain('Nothing was proposed')->toContain('couldn\'t reach GitHub to check the label')
+        ->and(Action::count())->toBe(0);
+});
+
 // Labels: refused with a plain reason before anything is proposed.
 it('proposes no label change for a label outside Orc\'s set, one the repo doesn\'t have, or when Orc has published none', function (array $orcs, array $inRepo, string $reason) {
     githubWritable();

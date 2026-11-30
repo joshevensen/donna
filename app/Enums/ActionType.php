@@ -37,7 +37,8 @@ enum ActionType: string
     public function tier(): ActionTier
     {
         return match ($this) {
-            self::MemoryForget => ActionTier::Permanent,
+            // On Josh's word, unless the reply read text from outside: then his tap.
+            self::MemoryForget, self::CharacterDecide => ActionTier::Permanent,
             self::GitHubComment, self::GitHubIssueCreate, self::GitHubLabel => ActionTier::External,
             self::TrustGrant, self::TrustRevoke => ActionTier::Trust,
             default => ActionTier::Internal,

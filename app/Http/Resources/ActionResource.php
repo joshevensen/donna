@@ -5,6 +5,7 @@ namespace App\Http\Resources;
 use App\Actions\Trust;
 use App\Enums\ActionType;
 use App\Models\Action;
+use App\Models\CharacterProfile;
 use App\Models\Fact;
 use App\Models\Issue;
 use App\Models\PullRequest;
@@ -36,7 +37,9 @@ class ActionResource extends JsonResource
             'public' => $repository !== null && ! $repository->private,
             // The issue or pull request it is about, by its title.
             'subject' => $this->subject(),
-            'title' => $this->payload['title'] ?? null,
+            'title' => $this->type === ActionType::CharacterDecide
+                ? CharacterProfile::query()->whereKey($this->payload['character_profile_id'])->value('change_summary')
+                : ($this->payload['title'] ?? null),
             'text' => $this->text(),
             'labels' => $this->type === ActionType::GitHubLabel ? ['add' => $this->payload['add'], 'remove' => $this->payload['remove']] : null,
             // What in the text notifies or links someone, which is why it asks even under trust.
@@ -48,6 +51,8 @@ class ActionResource extends JsonResource
             ],
             'url' => $this->result['url'] ?? null,
             'error' => $this->error,
+            // It was sent and nobody knows whether it happened: the card must not say it didn't.
+            'unknown' => $this->outcomeIsUnknown(),
             'supersedes_id' => $this->supersedes_id,
             'proposed_at' => $this->proposed_at,
             'decided_at' => $this->decided_at,
@@ -55,17 +60,24 @@ class ActionResource extends JsonResource
     }
 
     /**
-     * The words that will be posted, exactly. For a fact to forget, the
-     * fact as it reads now: it is shown while Josh decides and is never
-     * kept in the action itself.
+     * The words that will be posted, exactly. For facts to forget, every
+     * fact that would go as it reads now, the one named first; for a change
+     * to her character, the whole profile. Both are shown while Josh
+     * decides and are never kept in the action itself.
      */
     private function text(): ?string
     {
-        if ($this->type === ActionType::MemoryForget) {
-            return $this->isPending() ? Fact::query()->whereKey($this->payload['fact_id'])->value('statement') : null;
+        if (! $this->isPending() && in_array($this->type, [ActionType::MemoryForget, ActionType::CharacterDecide], true)) {
+            return null;
         }
 
-        return $this->payload['body'] ?? null;
+        return match ($this->type) {
+            ActionType::MemoryForget => Fact::query()->whereKey($this->payload['fact_ids'] ?? [$this->payload['fact_id']])->orderByDesc('id')->pluck('statement')
+                ->map(fn (string $statement, int $index): string => ($index === 0 ? '' : 'An earlier version: ').$statement)
+                ->implode("\n\n"),
+            ActionType::CharacterDecide => CharacterProfile::query()->whereKey($this->payload['character_profile_id'])->value('body'),
+            default => $this->payload['body'] ?? null,
+        };
     }
 
     private function subject(): ?string

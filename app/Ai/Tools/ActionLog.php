@@ -7,6 +7,7 @@ use App\Enums\ActionStatus;
 use App\Models\Action;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
@@ -65,7 +66,9 @@ class ActionLog implements Classified, Tool
 
         return ($waiting ? 'Waiting for Josh\'s approval' : 'What you did')." (newest first):\n"
             .$actions->take(self::LIMIT)->map(fn (Action $action): string => '- '
-                .$action->proposed_at->timezone(config('donna.timezone'))->format('M j, g:i A').": {$action->summary}".$this->how($action))->implode("\n")
+                .$action->proposed_at->timezone(config('donna.timezone'))->format('M j, g:i A').": {$action->summary}".$this->how($action)
+                // A waiting draft in full, so she can reword it exactly when asked.
+                .($waiting && $action->words() !== '' ? " (action #{$action->id})\n".Str::of($action->words())->explode("\n")->map(fn (string $line): string => "    {$line}")->implode("\n") : ''))->implode("\n")
             .($actions->count() > self::LIMIT ? "\n(There are more; ask for a shorter period.)" : '');
     }
 
@@ -80,6 +83,7 @@ class ActionLog implements Classified, Tool
             $action->status === ActionStatus::Pending => ' (waiting for Josh\'s tap)',
             $action->status === ActionStatus::Declined => ' (Josh declined it)',
             $action->status === ActionStatus::Superseded => ' (replaced by a newer draft)',
+            $action->outcomeIsUnknown() => " (unknown whether it happened: {$action->error})",
             $action->status === ActionStatus::Failed => " (failed: {$action->error})",
             $action->status === ActionStatus::Executing => ' (under way)',
             $action->trust_grant_id !== null => " (on your own, under trust){$link}",

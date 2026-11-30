@@ -3,6 +3,7 @@
 namespace App\Integrations\GitHub\Writes;
 
 use App\Actions\ActionFailed;
+use App\Actions\ActionUnclear;
 use App\Actions\Contracts\Executor;
 use App\Integrations\GitHub\GitHub;
 use App\Integrations\GitHub\Importer;
@@ -13,6 +14,7 @@ use App\Models\PullRequest;
 use App\Models\Repository;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Str;
+use Throwable;
 
 /**
  * What Donna's writes to GitHub have in common: where a call goes, and how
@@ -46,11 +48,18 @@ abstract class Writer implements Executor
      */
     protected function send(Repository $repository, string $method, string $path, array $body = [], array $fine = []): Response
     {
+        $installation = $this->access->installation($repository);
+
+        // Everything that can go wrong before the request leaves is known to have sent nothing.
         try {
-            $response = $this->github->write($this->access->installation($repository), $method, $this->path($repository).$path, $body);
+            $this->github->readyToWrite($installation);
         } catch (RateLimited $limited) {
             throw new ActionFailed('GitHub is rate-limiting Donna until '.$limited->until->timezone(config('donna.timezone'))->format('g:i A').'. Nothing was sent; ask me again after that.');
+        } catch (Throwable) {
+            throw new ActionFailed("I couldn't sign in to GitHub just now. Nothing was sent; ask me again in a moment.");
         }
+
+        $response = $this->github->write($installation, $method, $this->path($repository).$path, $body);
 
         if ($response->successful() || in_array($response->status(), $fine, true)) {
             return $response;
@@ -62,13 +71,21 @@ abstract class Writer implements Executor
             ->filter()
             ->implode('; ');
 
-        throw new ActionFailed(match (true) {
-            $response->status() === 403 && str_contains(strtolower($said), 'not accessible by integration') => $this->access->notAllowed($repository->owner),
-            $response->status() === 403 => "GitHub refused it: {$said}",
-            in_array($response->status(), [404, 410], true) => 'It no longer exists on GitHub.',
-            $response->status() === 422 => 'GitHub refused it: '.Str::limit(trim("{$said}. {$details}", '. '), 250).'.',
-            default => "GitHub answered with a {$response->status()}. It may not have gone through: check GitHub.",
-        });
+        if ($response->status() === 403 && str_contains(strtolower($said), 'not accessible by integration')) {
+            // The token may predate the permissions being accepted: the next try gets a fresh one.
+            $this->github->forgetToken($installation);
+
+            throw new ActionFailed($this->access->notAllowed($repository->owner));
+        }
+
+        throw match (true) {
+            $response->redirect() => new ActionFailed('GitHub says that repo has moved or been renamed. Nothing was sent; ask me again once my copy has caught up.'),
+            $response->status() === 403 => new ActionFailed("GitHub refused it: {$said}"),
+            in_array($response->status(), [404, 410], true) => new ActionFailed('It no longer exists on GitHub.'),
+            $response->status() === 422 => new ActionFailed('GitHub refused it: '.Str::limit(trim("{$said}. {$details}", '. '), 250).'.'),
+            // GitHub answered, but not with a yes or a no: it may have gone through.
+            default => new ActionUnclear("GitHub answered with a {$response->status()}, so I don't know whether it went through: check GitHub. I won't send it again."),
+        };
     }
 
     /**

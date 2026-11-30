@@ -2,9 +2,11 @@
 
 namespace App\Http\Resources;
 
+use App\Actions\Report;
 use App\Conversation\Bubbles;
 use App\Enums\ActionType;
 use App\Enums\FileRole;
+use App\Enums\MessageStatus;
 use App\Models\Action;
 use App\Models\File;
 use App\Models\Message;
@@ -39,6 +41,8 @@ class MessageResource extends JsonResource
             'files' => $this->files(),
             // What waits on Josh's tap in this reply, or was decided in it: the cards under it.
             'approvals' => $this->approvals(),
+            // What she had already done outside herself, under trust, before a reply that failed: there is no reply to say it.
+            'did' => $this->status === MessageStatus::Failed ? Report::for($this->resource) : [],
             // The sending device's own key, so it can tell a send it wasn't sure of did arrive.
             'client_key' => $this->client_key,
             'created_at' => $this->created_at,
@@ -98,7 +102,8 @@ class MessageResource extends JsonResource
         $this->resource->loadMissing('actions.repository');
 
         return $this->resource->actions
-            ->filter(fn (Action $action): bool => ! $action->autonomous || $action->type === ActionType::TrustRevoke)
+            // One whose reply failed before he saw it is not a card: if the reply is tried again, the new proposal is.
+            ->filter(fn (Action $action): bool => (! $action->autonomous || $action->type === ActionType::TrustRevoke) && ! $action->wasAbandoned())
             ->sortBy('id')
             ->map(fn (Action $action): array => (new ActionResource($action))->resolve())
             ->values()

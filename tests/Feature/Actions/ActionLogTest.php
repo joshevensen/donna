@@ -49,7 +49,7 @@ it('logs each change one of her tools makes as one action, with a summary writte
     'update_project' => [fn () => Project::factory()->create(['name' => 'Storyrift']), 'update_project', ['project' => 'Storyrift', 'status' => 'parked'], ActionType::ProjectUpdate, '/^Updated Storyrift \(project #\d+\): .*parked$/'],
     'update_interview' => [fn () => InterviewArea::factory()->create(['area' => 'Work']), 'update_interview', ['area' => 'Work', 'status' => 'covered'], ActionType::InterviewUpdate, '/^Interview area Work is now covered$/'],
     'propose_character_change' => [fn () => null, 'propose_character_change', ['body' => 'Drier.', 'change_summary' => 'Drier humour'], ActionType::CharacterPropose, '/^Proposed character profile version \d+$/'],
-    'decide_character_change' => [fn () => CharacterProfile::factory()->proposed()->create(['proposed_in_message_id' => Message::factory()->create()->id]), 'decide_character_change', ['approve' => false], ActionType::CharacterDecide, '/^Rejected character profile version \d+/'],
+    'decide_character_change' => [fn () => CharacterProfile::factory()->proposed()->create(['proposed_in_message_id' => Message::factory()->create()->id]), 'decide_character_change', ['approve' => false], ActionType::CharacterDecide, '/^Reject character profile version \d+$/'],
     'flag_reply' => [fn () => Message::factory()->fromDonna()->create(), 'flag_reply', ['rating' => 'bad'], ActionType::ReplyFlag, '/^Flagged reply #\d+ as a bad example$/'],
     'link_repository' => [function () {
         Project::factory()->create(['name' => 'Fibermade']);

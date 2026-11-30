@@ -46,6 +46,34 @@ class RepositoryFinder
     }
 
     /**
+     * Every repo a name could stand for, taken as widely as it can be: a
+     * repo of that name, the repos of a tracked project of that name, and
+     * every repo on an account of that name. For tightening, where
+     * covering more than was meant costs nothing.
+     *
+     * @return Collection<int, Repository>
+     */
+    public function everything(string $name): Collection
+    {
+        $name = trim($name);
+
+        if ($name === '') {
+            return new Collection;
+        }
+
+        $repositories = Repository::query()->active()->with('project')->byName()->get();
+
+        $projects = Project::query()->tracked()->get()
+            ->filter(fn (Project $project): bool => collect($project->names())->contains(fn (string $candidate): bool => NameMatcher::same($name, $candidate)))
+            ->modelKeys();
+
+        return $repositories->filter(fn (Repository $repository): bool => NameMatcher::same($name, $repository->name)
+            || NameMatcher::same($name, $repository->fullName())
+            || strcasecmp($name, $repository->owner) === 0
+            || in_array($repository->project_id, $projects, true))->values();
+    }
+
+    /**
      * One repo by its own name, never through a project: "donna", or
      * "owner/name" when two accounts have a repo of the same name. A
      * sentence when there is none, or the bare name fits more than one.

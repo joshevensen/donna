@@ -110,16 +110,24 @@ class FactWriter
      */
     public function forget(Fact $fact): int
     {
-        return DB::transaction(function () use ($fact): int {
-            $ids = [$fact->id];
-            $frontier = [$fact->id];
+        return DB::transaction(fn (): int => Fact::query()->whereKey($this->chain($fact))->delete());
+    }
 
-            while ($frontier !== []) {
-                $frontier = Fact::query()->whereIn('superseded_by_id', $frontier)->pluck('id')->all();
-                $ids = [...$ids, ...$frontier];
-            }
+    /**
+     * A fact and every earlier version of it: everything forgetting it removes. The fact itself comes first.
+     *
+     * @return list<int>
+     */
+    public function chain(Fact $fact): array
+    {
+        $ids = [$fact->id];
+        $frontier = [$fact->id];
 
-            return Fact::query()->whereKey($ids)->delete();
-        });
+        while ($frontier !== []) {
+            $frontier = Fact::query()->whereIn('superseded_by_id', $frontier)->whereKeyNot($ids)->orderBy('id')->pluck('id')->all();
+            $ids = [...$ids, ...$frontier];
+        }
+
+        return $ids;
     }
 }

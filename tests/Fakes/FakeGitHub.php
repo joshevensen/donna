@@ -171,7 +171,24 @@ class FakeGitHub
         };
 
         $this->respond(self::APP.'/issues/42/labels', fn (): array => $onIssue());
-        $this->respond(self::APP.'/issues/42/labels/*', fn (): array => $onIssue());
+        // Taking off a label the issue doesn't carry is a 404, as on GitHub.
+        $this->respond(self::APP.'/issues/42/labels/*', function (Request $request) use ($onIssue): array|PromiseInterface {
+            $label = rawurldecode(basename(parse_url($request->url(), PHP_URL_PATH)));
+            $carried = ['migration'];
+
+            // Everything written before this request decides what the issue carried when it arrived.
+            foreach (array_slice($this->written(), 0, -1) as [$method, $path, $body]) {
+                if ($method === 'POST' && str_ends_with($path, '/issues/42/labels')) {
+                    $carried = [...$carried, ...$body['labels']];
+                }
+
+                if ($method === 'DELETE' && str_contains($path, '/issues/42/labels/')) {
+                    $carried = array_diff($carried, [rawurldecode(basename($path))]);
+                }
+            }
+
+            return in_array($label, $carried, true) ? $onIssue() : Http::response(['message' => 'Label does not exist'], 404);
+        });
         $this->respond(self::APP.'/issues/42', fn (): array => $issue(['labels' => $onIssue()]));
 
         return $this;

@@ -30,7 +30,10 @@ class NoteOutsideText
      */
     public function handleStepCompleted(StepCompleted $event): void
     {
-        $readTheWeb = collect($event->response->providerToolCalls)->contains(fn (ProviderToolCall $call): bool => in_array($call->data['name'] ?? null, ['web_search', 'web_fetch'], true));
+        // Anything the provider ran for her brings in text from outside, except looking up
+        // her own tools. A tool this doesn't know by name counts: it fails toward asking.
+        $readTheWeb = collect($event->response->providerToolCalls)
+            ->contains(fn (ProviderToolCall $call): bool => ! str_contains((string) ($call->data['name'] ?? ''), 'tool_search'));
 
         if ($readTheWeb) {
             $this->attempt->noteOutsideText();

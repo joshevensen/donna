@@ -75,8 +75,10 @@ class Trust
             ->where('type', $type)
             ->where('repository_id', $repository->id)
             ->where('autonomous', false)
-            ->when($since !== null, fn ($query) => $query->where('proposed_at', '>', $since))
+            // By when Josh decided, not when she proposed: a card left waiting and then declined is his latest word.
+            ->when($since !== null, fn ($query) => $query->where('decided_at', '>', $since))
             ->whereIn('status', [ActionStatus::Executed, ActionStatus::Declined, ActionStatus::Superseded])
+            ->orderByDesc('decided_at')
             ->orderByDesc('id')
             ->limit(config('donna.actions.trust_after'))
             ->get(['id', 'status', 'autonomous', 'supersedes_id']);
@@ -183,6 +185,19 @@ class Trust
             ->where('repository_id', $repository->id)
             ->where('state', TrustGrantState::Offered)
             ->update(['state' => TrustGrantState::Declined, 'updated_at' => now()]);
+    }
+
+    /**
+     * An offer Josh never saw is forgotten: the reply that carried its card
+     * failed, so the question hasn't been put to him.
+     */
+    public function withdrawOffer(ActionType $type, Repository $repository): void
+    {
+        TrustGrant::query()
+            ->where('action_type', $type)
+            ->where('repository_id', $repository->id)
+            ->where('state', TrustGrantState::Offered)
+            ->delete();
     }
 
     /**

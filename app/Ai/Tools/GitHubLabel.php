@@ -2,13 +2,14 @@
 
 namespace App\Ai\Tools;
 
+use App\Actions\ActionFailed;
 use App\Actions\Actions;
 use App\Ai\Contracts\Classified;
 use App\Ai\Tools\Concerns\ProposesActions;
 use App\Code\RepositoryFinder;
 use App\Enums\ActionType;
 use App\Integrations\GitHub\Writes\Access;
-use App\Integrations\GitHub\Writes\ChangeLabels;
+use App\Integrations\GitHub\Writes\Labels;
 use App\Models\Issue;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Ai\Contracts\Tool;
@@ -27,7 +28,7 @@ class GitHubLabel implements Classified, Tool
     public function __construct(
         private RepositoryFinder $repositories,
         private Access $access,
-        private ChangeLabels $labels,
+        private Labels $labels,
         private Actions $actions,
     ) {}
 
@@ -94,10 +95,14 @@ class GitHubLabel implements Classified, Tool
         }
 
         // Checked against the repo now: syncing every repo's labels would only go stale.
-        foreach ([...$add, ...$remove] as $label) {
-            if (! $this->labels->exists($repository, $label)) {
-                return "Nothing was proposed. The label \"{$label}\" doesn't exist in {$repository->displayName()}, and you never create one. Josh can add it on GitHub.";
+        try {
+            foreach ([...$add, ...$remove] as $label) {
+                if (! $this->labels->exists($repository, $label)) {
+                    return "Nothing was proposed. The label \"{$label}\" doesn't exist in {$repository->displayName()}, and you never create one. Josh can add it on GitHub.";
+                }
             }
+        } catch (ActionFailed $unreachable) {
+            return "Nothing was proposed. {$unreachable->getMessage()}";
         }
 
         $on = "{$repository->displayName()} #{$issue->number}";

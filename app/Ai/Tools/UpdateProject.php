@@ -86,6 +86,9 @@ class UpdateProject implements Classified, Tool
         $changed = array_keys($project->getDirty());
 
         if (! $created && $changed === []) {
+            // Its topics may have been named since: the link is refreshed either way, as before.
+            $this->links->linkProject($project);
+
             return "{$project->name} (project #{$project->id}) is already that way. Nothing changed.";
         }
 

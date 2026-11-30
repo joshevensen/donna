@@ -12,7 +12,6 @@ use App\Models\Action;
 use App\Models\Repository;
 use App\Models\TrustGrant;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
-use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
@@ -55,7 +54,7 @@ class RevokeTrust implements Classified, Tool
             'kind' => ['nullable', Rule::in(array_keys(ActionType::trustable()))],
         ]);
 
-        $repositories = $this->scope($input['where']);
+        $repositories = $this->repositories->everything($input['where']);
 
         if ($repositories->isEmpty()) {
             return "Nothing is called \"{$input['where']}\": no repo, project or account. list_repositories shows what there is. Nothing changed.";
@@ -64,15 +63,16 @@ class RevokeTrust implements Classified, Tool
         $types = isset($input['kind']) ? [ActionType::trustable()[$input['kind']]] : array_values(ActionType::trustable());
 
         return $this->actions->once(ActionType::TrustRevoke, ['revoke_trust', $repositories->modelKeys(), $input['kind'] ?? null], function () use ($repositories, $types): Change|string {
-            $revoked = $this->trust->revoke($repositories, $types);
-
-            // A card asking to loosen it there is answered by this too.
+            // A card asking to loosen it there is answered by this too. Cards first, then
+            // the grants: the same order a tap on Decline takes them in.
             $cards = Action::query()->pending()
                 ->where('type', ActionType::TrustGrant)
                 ->whereIn('repository_id', $repositories->modelKeys())
                 ->get()
                 ->filter(fn (Action $card): bool => in_array(ActionType::from($card->payload['action_type']), $types, true))
                 ->each(fn (Action $card) => $this->actions->decline($card));
+
+            $revoked = $this->trust->revoke($repositories, $types);
 
             $where = $repositories->count() > 3
                 ? $repositories->count().' repos'
@@ -82,11 +82,19 @@ class RevokeTrust implements Classified, Tool
                 return "You weren't trusted with that in {$where}, and nothing was counting toward it: you already ask every time. Nothing changed.";
             }
 
-            $kinds = collect($types)->map(fn (ActionType $type): string => $type->plural())->implode(', ');
+            // Named by what was actually held or counting there, not by everything that was asked about.
+            $affected = $revoked->map(fn (TrustGrant $grant): ActionType => $grant->action_type)
+                ->concat($cards->map(fn (Action $card): ActionType => ActionType::from($card->payload['action_type'])))
+                ->unique()
+                ->sortBy(fn (ActionType $type): int => (int) array_search($type, array_values(ActionType::trustable()), true))
+                ->map(fn (ActionType $type): string => $type->plural())
+                ->implode(', ');
 
             return new Change(
-                message: "Done, at once: you ask before {$kinds} in {$where} again. You offer to stop asking there only after ten new approvals as written. Tell Josh in a line.",
-                summary: "Trust taken back: {$kinds} on {$where}",
+                message: "Done, at once: you ask before {$affected} in {$where} again"
+                    .(count($types) > 1 ? ', and before anything else there' : '')
+                    .'. You offer to stop asking there only after ten new approvals as written. Tell Josh in a line.',
+                summary: "Trust taken back: {$affected} on {$where}",
                 payload: [
                     'repository_ids' => $repositories->modelKeys(),
                     'action_types' => array_map(fn (ActionType $type): string => $type->value, $types),
@@ -95,21 +103,6 @@ class RevokeTrust implements Classified, Tool
                 repository: $repositories->count() === 1 ? $repositories->first() : null,
             );
         });
-    }
-
-    /**
-     * Every repo the name could stand for: a repo of that name, a tracked
-     * project's repos, and every repo on an account of that name.
-     *
-     * @return Collection<int, Repository>
-     */
-    private function scope(string $where): Collection
-    {
-        $account = Repository::query()->active()->byName()
-            ->whereRaw('lower(owner) = ?', [mb_strtolower(trim($where))])
-            ->get();
-
-        return $this->repositories->named($where)->concat($account)->unique('id')->values();
     }
 
     public function schema(JsonSchema $schema): array

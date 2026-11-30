@@ -3,6 +3,7 @@
 namespace App\Actions;
 
 use App\Actions\Contracts\Executor;
+use App\Actions\Executors\DecideCharacter;
 use App\Actions\Executors\ForgetFact;
 use App\Actions\Executors\GrantTrust;
 use App\Enums\ActionStatus;
@@ -14,6 +15,7 @@ use App\Integrations\GitHub\Writes\PostComment;
 use App\Models\Action;
 use App\Models\Message;
 use App\Models\Repository;
+use App\Models\TrustGrant;
 use Closure;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -36,6 +38,18 @@ use Throwable;
  */
 class Actions
 {
+    /**
+     * Kept in a failed action's `result.outcome`: nobody knows whether it
+     * happened. The card says so, and it is never sent again without a tap.
+     */
+    public const string UNKNOWN = 'unknown';
+
+    /**
+     * Kept in a failed action's `result.outcome`: the reply it was proposed
+     * in failed for good, so Josh never saw its card.
+     */
+    public const string ABANDONED = 'abandoned';
+
     public function __construct(
         private ReplyAttempt $attempt,
         private Trust $trust,
@@ -81,8 +95,8 @@ class Actions
      */
     public function record(ActionType $type, Change $change, ?string $operationHash = null): Action
     {
-        if ($type->tier() === ActionTier::External) {
-            throw new LogicException("{$type->value} reaches outside Donna: it has to be proposed, not recorded.");
+        if (self::carriedOutBy($type) !== null) {
+            throw new LogicException("{$type->value} can wait for Josh's tap: it has to be proposed, not recorded.");
         }
 
         return Action::create([
@@ -103,16 +117,16 @@ class Actions
      * @param  array<string, mixed>  $payload  Exactly what will be done. Never a credential.
      * @param  int|null  $replaces  A pending action this is a changed draft of.
      */
-    public function propose(ActionType $type, string $summary, array $payload, ?Repository $repository = null, ?int $replaces = null): Action|string
+    public function propose(ActionType $type, string $summary, array $payload, ?Repository $repository = null, ?int $replaces = null, bool $mustAsk = false): Action|string
     {
         $operationHash = self::hash([$type->value, $repository?->id, $payload]);
 
-        $action = DB::transaction(function () use ($type, $summary, $payload, $repository, $replaces, $operationHash): Action|string {
+        [$action, $grant] = DB::transaction(function () use ($type, $summary, $payload, $repository, $replaces, $mustAsk, $operationHash): array {
             // A retried reply proposes the same thing again; it is the same proposal.
             $earlier = $this->attempt->alreadyDid($operationHash);
 
             if ($earlier !== null) {
-                return $earlier->refresh();
+                return [$earlier->refresh(), false];
             }
 
             $attributes = $this->attributes($type, $summary, $payload, $repository, $operationHash);
@@ -120,10 +134,16 @@ class Actions
             // Serialized, so two proposals can't both squeeze under the cap.
             DB::select('select pg_advisory_xact_lock(?)', [crc32('donna:actions:pending')]);
 
-            $waiting = Action::query()->pending()->where('payload_hash', $attributes['payload_hash'])->where('type', $type)->where('repository_id', $repository?->id)->first();
+            // The same thing is already waiting: its card is the one to tap. A card that
+            // waits is never run by proposing it again, whatever has changed since.
+            $waiting = Action::query()->pending()
+                ->where('type', $type)
+                ->where('repository_id', $repository?->id)
+                ->where('payload_hash', $attributes['payload_hash'])
+                ->first();
 
             if ($waiting !== null && $waiting->id !== $replaces) {
-                return $waiting;
+                return [$waiting, false];
             }
 
             $replaced = null;
@@ -131,34 +151,90 @@ class Actions
             if ($replaces !== null) {
                 $replaced = Action::query()->lockForUpdate()->find($replaces);
 
-                if ($replaced === null || ! $replaced->isPending() || $replaced->type !== $type) {
-                    return $replaced === null || $replaced->type !== $type
-                        ? "Action #{$replaces} isn't a waiting {$type->value} to replace. Propose this without `replaces`."
-                        : "Action #{$replaces} isn't waiting any more ({$replaced->status->value}), so there is nothing to replace. Propose this without `replaces` if Josh still wants it.";
+                $refusal = match (true) {
+                    $replaced === null || $replaced->type !== $type => "Action #{$replaces} isn't a waiting {$type->value} to replace. Propose this without `replaces`.",
+                    ! $replaced->isPending() => "Action #{$replaces} isn't waiting any more ({$replaced->status->value}), so there is nothing to replace. Propose this without `replaces` if Josh still wants it.",
+                    // A changed draft is for the same thing in the same place. Anything else would let one card quietly knock out another.
+                    $replaced->repository_id !== $repository?->id || ($replaced->payload['number'] ?? null) !== ($payload['number'] ?? null) => "Action #{$replaces} is about something else ({$replaced->summary}), so this can't replace it. Propose this without `replaces`.",
+                    default => null,
+                };
+
+                if ($refusal !== null) {
+                    return [$refusal, false];
                 }
 
                 $replaced->update(['status' => ActionStatus::Superseded, 'decided_at' => now()]);
             }
 
-            if (Action::query()->pending()->count() >= config('donna.actions.max_pending')) {
-                return config('donna.actions.max_pending').' approvals are already waiting for Josh, which is the most there can be. Nothing was proposed. '
-                    .'Tell him so: he can approve or decline some, or type /decline to clear them all.';
+            $attributes['supersedes_id'] = $replaced?->id;
+
+            // Whether it may run now is decided before the cap: what doesn't wait is never held up by what does.
+            $grant = $mustAsk ? false : $this->mayRunNow((new Action($attributes))->setRelation('repository', $repository));
+
+            if ($grant === false && Action::query()->pending()->count() >= config('donna.actions.max_pending')) {
+                return [config('donna.actions.max_pending').' approvals are already waiting for Josh, which is the most there can be. Nothing was proposed. '
+                    .'Tell him so: he can approve or decline some, or type /decline to clear them all.', false];
             }
 
-            return Action::create([...$attributes, 'supersedes_id' => $replaced?->id]);
+            return [Action::create($attributes), $grant];
         });
 
-        if (is_string($action) || ! $action->wasRecentlyCreated) {
+        if (is_string($action) || $grant === false) {
             return $action;
         }
 
-        return match (true) {
-            $action->tier === ActionTier::Permanent && ! $action->read_outside_text => $this->run($action, autonomous: true),
-            $action->tier === ActionTier::External => ($grant = $this->trust->covering($action)) !== null
-                ? $this->run($action, autonomous: true, grantId: $grant->id)
-                : $action,
-            default => $action,
-        };
+        return $this->run($action, autonomous: true, grantId: $grant instanceof TrustGrant ? $grant->id : null);
+    }
+
+    /**
+     * Whether a new proposal runs now, without a tap: the grant that lets
+     * it, true when it needs none, false when it has to wait.
+     */
+    private function mayRunNow(Action $proposed): TrustGrant|bool
+    {
+        // On Josh's word, unless this reply read text from outside. Saying no to something never waits.
+        if ($proposed->tier === ActionTier::Permanent) {
+            return ! $proposed->read_outside_text || ($proposed->payload['approved'] ?? null) === false;
+        }
+
+        if ($proposed->tier !== ActionTier::External || $this->spentForThisReply() || $this->leftUnknown($proposed)) {
+            return false;
+        }
+
+        return $this->trust->covering($proposed) ?? false;
+    }
+
+    /**
+     * Whether this reply has already done as much outside Donna, without
+     * asking, as one reply may. Past that the rest wait for a tap, so text
+     * she read can't have her post everywhere at once.
+     */
+    private function spentForThisReply(): bool
+    {
+        $reply = $this->attempt->reply();
+
+        return $reply !== null && Action::query()
+            ->where('message_id', $reply->id)
+            ->where('tier', ActionTier::External)
+            ->where('autonomous', true)
+            ->count() >= config('donna.actions.autonomous_per_reply');
+    }
+
+    /**
+     * Whether something of this kind, on the same issue, was lately sent
+     * with its outcome left unknown. It may have gone through, so nothing
+     * like it goes out again on her own, however it is worded.
+     */
+    private function leftUnknown(Action $proposed): bool
+    {
+        return Action::query()
+            ->where('type', $proposed->type)
+            ->where('repository_id', $proposed->repository_id)
+            ->where('status', ActionStatus::Failed)
+            ->where('result->outcome', self::UNKNOWN)
+            ->where('decided_at', '>=', now()->subDay())
+            ->get(['id', 'payload'])
+            ->contains(fn (Action $earlier): bool => ($earlier->payload['number'] ?? null) === ($proposed->payload['number'] ?? null));
     }
 
     /**
@@ -194,7 +270,7 @@ class Actions
     public function declineAll(): int
     {
         return DB::transaction(function (): int {
-            $pending = Action::query()->pending()->lockForUpdate()->get();
+            $pending = Action::query()->pending()->with('repository')->lockForUpdate()->get();
 
             $pending->each($this->drop(...));
 
@@ -205,16 +281,28 @@ class Actions
     /**
      * A reply failed for good: whatever it had proposed and Josh hasn't
      * answered goes with it, since its card would sit under a reply that
-     * was never written. Not a decline: it says nothing about her judgment.
+     * was never written. Not a decline: it says nothing about her judgment,
+     * and it isn't shown as a card if the reply is tried again.
      */
     public function abandon(Message $reply): void
     {
-        Action::query()->pending()->where('message_id', $reply->id)->update([
-            'status' => ActionStatus::Failed,
-            'error' => 'The reply this was part of failed, so it was never shown. Ask again.',
-            'decided_at' => now(),
-            'updated_at' => now(),
-        ]);
+        DB::transaction(function () use ($reply): void {
+            $pending = Action::query()->pending()->where('message_id', $reply->id)->with('repository')->lockForUpdate()->get();
+
+            foreach ($pending as $action) {
+                $action->update([
+                    'status' => ActionStatus::Failed,
+                    'error' => 'The reply this was part of failed, so it was never shown. Ask again.',
+                    'result' => ['outcome' => self::ABANDONED],
+                    'decided_at' => now(),
+                ]);
+
+                // He never saw the question, so it doesn't count as having been put to him.
+                if ($action->type === ActionType::TrustGrant && $action->repository !== null) {
+                    $this->trust->withdrawOffer(ActionType::from($action->payload['action_type']), $action->repository);
+                }
+            }
+        });
     }
 
     /**
@@ -232,7 +320,12 @@ class Actions
         return $stuck->filter(fn (Action $action): bool => Action::query()
             ->whereKey($action->id)
             ->where('status', ActionStatus::Executing)
-            ->update(['status' => ActionStatus::Failed, 'error' => $this->executor($action->type)->unknown(), 'updated_at' => now()]) === 1)->count();
+            ->update([
+                'status' => ActionStatus::Failed,
+                'error' => $this->executor($action->type)->unknown(),
+                'result' => json_encode(['outcome' => self::UNKNOWN]),
+                'updated_at' => now(),
+            ]) === 1)->count();
     }
 
     /**
@@ -241,16 +334,16 @@ class Actions
      */
     private function run(Action $action, bool $autonomous, ?int $grantId = null): Action
     {
-        $executor = $this->executor($action->type);
-
         // Claimed under a lock and saved as `executing` before anything is sent: whatever
         // happens next, a second tap finds it no longer pending and runs nothing.
-        [$claimed, $mine] = DB::transaction(function () use ($action, $executor, $autonomous, $grantId): array {
+        [$claimed, $executor] = DB::transaction(function () use ($action, $autonomous, $grantId): array {
             $locked = Action::query()->lockForUpdate()->findOrFail($action->id);
 
             if (! $locked->isPending()) {
-                return [$locked, false];
+                return [$locked, null];
             }
+
+            $executor = $this->executor($locked->type);
 
             // An approval never expires, so what it is about may be gone by now.
             $stale = $executor->stale($locked);
@@ -263,10 +356,10 @@ class Actions
                 'trust_grant_id' => $grantId,
             ]);
 
-            return [$locked, $stale === null];
+            return [$locked, $stale === null ? $executor : null];
         });
 
-        if (! $mine) {
+        if ($executor === null) {
             return $claimed;
         }
 
@@ -274,6 +367,8 @@ class Actions
             $result = $executor->execute($claimed);
 
             $claimed->update(['status' => ActionStatus::Executed, 'result' => $result, 'executed_at' => now()]);
+        } catch (ActionUnclear $unclear) {
+            $claimed->update(['status' => ActionStatus::Failed, 'error' => self::plain($unclear->getMessage()), 'result' => ['outcome' => self::UNKNOWN]]);
         } catch (ActionFailed $failed) {
             $claimed->update(['status' => ActionStatus::Failed, 'error' => self::plain($failed->getMessage())]);
         } catch (Throwable $exception) {
@@ -281,7 +376,7 @@ class Actions
             // happened, so it is never sent again.
             Log::warning('An action ended without a clear result.', ['action_id' => $claimed->id, 'exception' => $exception::class]);
 
-            $claimed->update(['status' => ActionStatus::Failed, 'error' => $executor->unknown()]);
+            $claimed->update(['status' => ActionStatus::Failed, 'error' => $executor->unknown(), 'result' => ['outcome' => self::UNKNOWN]]);
         }
 
         return $claimed;
@@ -302,14 +397,23 @@ class Actions
      */
     private function executor(ActionType $type): Executor
     {
-        return resolve(match ($type) {
+        return resolve(self::carriedOutBy($type) ?? throw new LogicException("{$type->value} doesn't wait for a tap: it is recorded as it happens."));
+    }
+
+    /**
+     * @return class-string<Executor>|null Null for a type that never waits: it is recorded as it happens.
+     */
+    private static function carriedOutBy(ActionType $type): ?string
+    {
+        return match ($type) {
             ActionType::GitHubComment => PostComment::class,
             ActionType::GitHubIssueCreate => CreateIssue::class,
             ActionType::GitHubLabel => ChangeLabels::class,
             ActionType::TrustGrant => GrantTrust::class,
             ActionType::MemoryForget => ForgetFact::class,
-            default => throw new LogicException("{$type->value} doesn't wait for a tap: it is recorded as it happens."),
-        });
+            ActionType::CharacterDecide => DecideCharacter::class,
+            default => null,
+        };
     }
 
     /**
@@ -329,7 +433,8 @@ class Actions
             'payload_hash' => self::hash($payload),
             'message_id' => $this->attempt->reply()?->id,
             'operation_hash' => $operationHash,
-            'read_outside_text' => $this->attempt->hasReadOutsideText(),
+            // Outside a reply nothing is known about what was read, so the careful answer is assumed.
+            'read_outside_text' => $this->attempt->reply() === null || $this->attempt->hasReadOutsideText(),
             'proposed_at' => now(),
         ];
     }

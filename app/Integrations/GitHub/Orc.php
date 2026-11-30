@@ -137,6 +137,7 @@ class Orc
             ->where('path', config('donna.github.orc.readme'))
             ->whereHas('repository', fn ($query) => $query->active()->where('name', config('donna.github.orc.repository'))
                 ->whereIn(DB::raw('lower(owner)'), array_map(mb_strtolower(...), config('donna.github.accounts'))))
+            ->orderBy('id')
             ->value('body');
 
         return self::labels($readme);

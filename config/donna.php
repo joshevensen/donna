@@ -298,11 +298,18 @@ return [
     'actions' => [
         'trust_after' => 10,
         'max_pending' => 20,
+
+        // The most she does outside herself without asking in one reply, where she is
+        // trusted. Past it the rest wait for a tap.
+        'autonomous_per_reply' => 5,
         'settle_after_minutes' => 10,
 
         // What Josh declined lately is told to her each turn, so she doesn't propose it again.
         'declined_days' => 7,
         'declined_shown' => 5,
+
+        // How much of a waiting draft she is shown each turn, so she can reword it when asked.
+        'draft_characters' => 1500,
     ],
 
     /*

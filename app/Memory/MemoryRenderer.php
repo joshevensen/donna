@@ -394,8 +394,18 @@ class MemoryRenderer
      */
     private function waitingAction(Action $action): string
     {
+        // Her own draft, as it stands: without it she couldn't change one word of it when he asks.
+        $draft = Str::limit(trim($action->words()), config('donna.actions.draft_characters'), '… (cut; action_log with waiting=true has all of it)');
+
+        $labels = collect(['add' => 'add', 'remove' => 'remove'])
+            ->map(fn (string $verb, string $key): ?string => empty($action->payload[$key]) ? null : $verb.' '.implode(', ', $action->payload[$key]))
+            ->filter()
+            ->implode('; ');
+
         return "- Action #{$action->id} waits for his tap on its card, proposed ".$this->timestamp($action->proposed_at).": {$this->contained($action->summary)}."
-            .' Only his tap runs it. If he wants it changed, propose the new version with replaces='.$action->id.'.';
+            .' Only his tap runs it. If he wants it changed, propose the new version with replaces='.$action->id.'.'
+            .($labels === '' ? '' : " It would {$this->contained($labels)}.")
+            .($draft === '' ? '' : "\n  Your draft, exactly:\n".Str::of($this->contained($draft))->explode("\n")->map(fn (string $line): string => "    {$line}")->implode("\n"));
     }
 
     /**

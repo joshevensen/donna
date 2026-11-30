@@ -69,10 +69,11 @@ class GitHub
      */
     public function write(int $installationId, string $method, string $path, array $body = []): Response
     {
-        $this->waitIfSpent($installationId);
-
+        // A redirect is never followed: a POST that is redirected is sent on as a GET,
+        // which would come back as a success having posted nothing.
         $response = Tokens::request()
-            ->withToken($this->tokens->forInstallation($installationId))
+            ->withoutRedirecting()
+            ->withToken($this->readyToWrite($installationId))
             ->send($method, $path, $body === [] ? [] : ['json' => $body]);
 
         if ($response->status() === 401) {
@@ -83,6 +84,29 @@ class GitHub
         rescue(fn () => $this->noteAllowance($installationId, $response), report: false);
 
         return $response;
+    }
+
+    /**
+     * Everything a write needs before it is sent: room in the rate limit,
+     * and a token. Called on its own first, so a failure here is known to
+     * have sent nothing.
+     *
+     * @throws RateLimited
+     */
+    public function readyToWrite(int $installationId): string
+    {
+        $this->waitIfSpent($installationId);
+
+        return $this->tokens->forInstallation($installationId);
+    }
+
+    /**
+     * A token keeps the permissions it was made with, so one made before
+     * the installation's permissions changed is dropped.
+     */
+    public function forgetToken(int $installationId): void
+    {
+        $this->tokens->forget($installationId);
     }
 
     /**

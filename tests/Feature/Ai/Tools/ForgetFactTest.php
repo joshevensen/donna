@@ -31,6 +31,6 @@ it('logs the forgetting with the fact\'s number and none of its words', function
 
     $logged = Action::query()->sole();
 
-    expect($logged->payload)->toBe(['fact_id' => $fact->id])
+    expect($logged->payload)->toBe(['fact_id' => $fact->id, 'fact_ids' => [$fact->id]])
         ->and(json_encode($logged->getAttributes()))->not->toContain('4471');
 });

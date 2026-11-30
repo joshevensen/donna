@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Actions\Actions;
 use App\Actions\Pings;
 use App\Enums\ActionStatus;
 use App\Enums\ActionTier;
@@ -13,6 +14,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Log;
 use LogicException;
 
 /**
@@ -44,6 +46,23 @@ class Action extends Model
         'autonomous' => false,
         'read_outside_text' => false,
     ];
+
+    /**
+     * Every change of state also goes to the server's log, as one line:
+     * the summary code wrote, never the payload.
+     */
+    protected static function booted(): void
+    {
+        static::saved(function (Action $action): void {
+            if ($action->wasRecentlyCreated || $action->wasChanged('status')) {
+                Log::info("Action #{$action->id} {$action->status->value}: {$action->summary}", array_filter([
+                    'type' => $action->type->value,
+                    'autonomous' => $action->autonomous,
+                    'error' => $action->error,
+                ]));
+            }
+        });
+    }
 
     /**
      * The log is permanent.
@@ -100,21 +119,34 @@ class Action extends Model
         $query->where('status', ActionStatus::Pending);
     }
 
-    /**
-     * What Josh is, or was, asked about: anything that didn't run on its
-     * own. These are the cards under a reply.
-     *
-     * @param  Builder<Action>  $query
-     */
-    #[Scope]
-    protected function needingATap(Builder $query): void
-    {
-        $query->where('autonomous', false);
-    }
-
     public function isPending(): bool
     {
         return $this->status === ActionStatus::Pending;
+    }
+
+    /**
+     * It was sent and nobody knows whether it happened: the answer was
+     * lost, or came back as an error after the request went out.
+     */
+    public function outcomeIsUnknown(): bool
+    {
+        return $this->status === ActionStatus::Failed && ($this->result['outcome'] ?? null) === Actions::UNKNOWN;
+    }
+
+    /**
+     * Its reply failed for good before Josh ever saw its card.
+     */
+    public function wasAbandoned(): bool
+    {
+        return $this->status === ActionStatus::Failed && ($this->result['outcome'] ?? null) === Actions::ABANDONED;
+    }
+
+    /**
+     * It ran, or was tried, without a tap, under trust Josh had granted.
+     */
+    public function ranUnderTrust(): bool
+    {
+        return $this->autonomous && $this->tier === ActionTier::External;
     }
 
     /**

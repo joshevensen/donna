@@ -2,6 +2,8 @@
 
 namespace App\Actions;
 
+use App\Enums\ActionStatus;
+use App\Enums\ActionTier;
 use App\Enums\ActionType;
 use App\Models\Action;
 use App\Models\Message;
@@ -14,7 +16,9 @@ use App\Models\Message;
 class Report
 {
     /**
-     * The lines for a reply: one per action that ran in it under a grant.
+     * The lines for a reply: one per action that ran in it under a grant,
+     * and one per action that was tried under a grant and failed, since
+     * that has no card to say so.
      *
      * @return list<string>
      */
@@ -22,12 +26,15 @@ class Report
     {
         return Action::query()
             ->where('message_id', $reply->id)
-            ->whereNotNull('trust_grant_id')
-            ->where('status', 'executed')
+            ->where('tier', ActionTier::External)
+            ->where('autonomous', true)
+            ->whereIn('status', [ActionStatus::Executed, ActionStatus::Failed])
             ->with('repository')
             ->orderBy('id')
             ->get()
-            ->map(self::line(...))
+            ->map(fn (Action $action): string => $action->status === ActionStatus::Executed
+                ? self::line($action)
+                : "Tried without asking, and it failed: {$action->summary}. {$action->error}")
             ->all();
     }
 

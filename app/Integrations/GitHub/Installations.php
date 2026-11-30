@@ -33,6 +33,11 @@ class Installations
 
         $known = $this->all()[(string) $id]['permissions'] ?? null;
 
+        // A cached token keeps the permissions it was made with: a change means a new one is needed.
+        if ($permissions !== null && $permissions != $known) {
+            resolve(Tokens::class)->forget($id);
+        }
+
         $this->put($id, array_filter([
             'account' => $account,
             'status' => $allowed ? self::ALLOWED : self::IGNORED,

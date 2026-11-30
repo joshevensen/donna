@@ -10,7 +10,7 @@ enum ActionTier: string
     /** Inside Donna's own records and reversible: runs at once. */
     case Internal = 'internal';
 
-    /** Permanent, but done on Josh's word: runs at once unless the reply read outside text. */
+    /** Permanent, or a change to who Donna is, done on Josh's word: runs at once unless the reply read outside text. */
     case Permanent = 'permanent';
 
     /** Outside Donna: waits for a tap until trust is earned where it happens. */

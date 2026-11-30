@@ -7,6 +7,7 @@ use App\Actions\ReplyAttempt;
 use App\Actions\Report;
 use App\Actions\Trust;
 use App\Ai\Agents\Donna;
+use App\Code\SyncedText;
 use App\Enums\MessageStatus;
 use App\Files\Looks;
 use App\Files\ModelFile;
@@ -22,6 +23,7 @@ use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\Middleware\WithoutOverlapping;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Laravel\Ai\Files\File as Attachment;
 use Laravel\Ai\Responses\AgentResponse;
 use Laravel\Ai\Responses\Data\Citation;
@@ -161,13 +163,10 @@ class GenerateReply implements ShouldQueue
                 'sources' => $context->sources,
                 // Buttons Donna offered with `app_action` while writing this reply.
                 'actions' => $this->reply->meta['actions'] ?? [],
+                // Whether this reply read text from outside: GitHub or the web.
+                'read_outside_text' => $attempt->hasReadOutsideText(),
             ]),
         ]);
-
-        // An offer to stop asking is made once: it is noted now that she has been told to make it.
-        foreach ($context->memory->trustOffers as $offer) {
-            $trust->noteOffered($offer['type'], $offer['repository']);
-        }
 
         EmbedMessage::dispatch($this->reply);
 
@@ -177,6 +176,10 @@ class GenerateReply implements ShouldQueue
         }
 
         $this->notifyUnlessWatching($presence);
+
+        // An offer to stop asking is made once: it is noted now that she has been told to
+        // make it. Last, and never fatal: the reply is already written.
+        rescue(fn () => $context->memory->trustOffers->each(fn (array $offer) => $trust->noteOffered($offer['type'], $offer['repository'])));
     }
 
     /**
@@ -227,7 +230,7 @@ class GenerateReply implements ShouldQueue
 
         return $done === [] ? '' : "\n\n[An earlier attempt at this reply was cut short after it had already done these things. "
             ."They are saved: do not do them again. Carry on from there, and tell Josh about them as part of this reply.\n- "
-            .implode("\n- ", $done).']';
+            .implode("\n- ", array_map(fn (string $line): string => str_replace(['[', ']'], ['(', ')'], SyncedText::contain(Str::squish($line))), $done)).']';
     }
 
     /**

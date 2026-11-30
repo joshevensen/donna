@@ -2,6 +2,7 @@
 
 namespace App\Actions;
 
+use App\Enums\ActionStatus;
 use App\Models\Action;
 use App\Models\Message;
 use Illuminate\Support\Collection;
@@ -50,6 +51,12 @@ class ReplyAttempt
             ->where('message_id', $reply->id)
             ->orderBy('id')
             ->get();
+
+        // What an earlier attempt at this reply read is remembered, though that attempt's words are gone:
+        // what it saved is still here, and may have been written under that text's influence.
+        $this->readOutsideText = $this->readOutsideText
+            || $this->earlier->contains('read_outside_text', true)
+            || Message::query()->whereKey($reply->id)->where('meta->read_outside_text', true)->exists();
     }
 
     /**
@@ -67,6 +74,11 @@ class ReplyAttempt
      */
     public function noteOutsideText(): void
     {
+        if (! $this->readOutsideText && $this->reply !== null) {
+            // Kept on the reply itself at once, so a retry of it knows without having read anything.
+            Message::query()->whereKey($this->reply->id)->update(['meta->read_outside_text' => true]);
+        }
+
         $this->readOutsideText = true;
     }
 
@@ -77,11 +89,13 @@ class ReplyAttempt
 
     /**
      * The action an identical operation already recorded, if it still
-     * stands: one that failed, was declined or was replaced may be tried again.
+     * stands. One that was declined or replaced, or failed before anything
+     * was sent, may be tried again. One that was tried on her own and
+     * failed is not: it may have gone through, and is never sent twice.
      */
     public function alreadyDid(string $operationHash): ?Action
     {
-        return $this->earlier->first(fn (Action $action): bool => $action->operation_hash === $operationHash && $action->status->isLive());
+        return $this->earlier->first(fn (Action $action): bool => $action->operation_hash === $operationHash && $this->stands($action));
     }
 
     /**
@@ -92,11 +106,18 @@ class ReplyAttempt
     public function summaries(): array
     {
         return $this->earlier
-            ->filter(fn (Action $action): bool => $action->status->isLive())
-            ->map(fn (Action $action): string => $action->isPending()
-                ? "{$action->summary} (action #{$action->id}: proposed, and waiting for Josh's tap)"
-                : $action->summary)
+            ->filter($this->stands(...))
+            ->map(fn (Action $action): string => match (true) {
+                $action->isPending() => "{$action->summary} (action #{$action->id}: proposed, and waiting for Josh's tap)",
+                $action->status === ActionStatus::Failed => "{$action->summary} (tried, and it failed: {$action->error} Do not try it again; tell Josh)",
+                default => $action->summary,
+            })
             ->values()
             ->all();
+    }
+
+    private function stands(Action $action): bool
+    {
+        return $action->status->isLive() || ($action->status === ActionStatus::Failed && $action->ranUnderTrust());
     }
 }

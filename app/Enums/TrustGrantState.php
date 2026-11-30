@@ -11,12 +11,4 @@ enum TrustGrantState: string
     case Granted = 'granted';
     case Declined = 'declined';
     case Revoked = 'revoked';
-
-    /**
-     * At most one row per action type and repo is live at a time.
-     */
-    public function isLive(): bool
-    {
-        return $this === self::Offered || $this === self::Granted;
-    }
 }
