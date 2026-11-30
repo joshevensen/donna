@@ -4,7 +4,7 @@
 
 Donna is a self-hosted AI agent I built to be my chief of staff. She keeps one memory across my whole life, so she knows my work, my projects and the people in it. She stays three steps ahead and holds me to what I say I'll do. As she earns my trust, she gets the authority to act on my behalf.
 
-She's a GUPPI of my own: built for one person, and built around exactly how I work.
+Think JARVIS, but she has to earn the keys: built for one person, around exactly how I work.
 
 ---
 
