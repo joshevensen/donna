@@ -2,6 +2,8 @@
 
 namespace App\Ai\Tools;
 
+use App\Ai\Contracts\Classified;
+use App\Enums\ActionType;
 use App\Files\FileEditor;
 use App\Files\FileFinder;
 use App\Models\Message;
@@ -14,7 +16,7 @@ use Laravel\Ai\Tools\Request;
  * One tool for the four ways Donna changes a markdown file. Which one, and
  * the new words, are her call; applying it is code.
  */
-class EditFile implements Tool
+class EditFile implements Classified, Tool
 {
     private const array OPERATIONS = ['replace_section', 'replace', 'append', 'delete_lines'];
 
@@ -26,6 +28,11 @@ class EditFile implements Tool
         private FileFinder $files,
         private FileEditor $editor,
     ) {}
+
+    public static function changes(): array
+    {
+        return [ActionType::FileEdit];
+    }
 
     public function name(): string
     {

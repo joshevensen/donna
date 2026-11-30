@@ -2,6 +2,10 @@
 
 namespace App\Ai\Tools;
 
+use App\Actions\Actions;
+use App\Actions\Change;
+use App\Ai\Contracts\Classified;
+use App\Enums\ActionType;
 use App\Enums\FileRole;
 use App\Files\FileFinder;
 use App\Files\FileLibrary;
@@ -15,13 +19,19 @@ use Laravel\Ai\Tools\Request;
  * confirmation. The card under her reply carries the Kept badge, so a keep
  * she made on her own is visible even if Josh skims the reply.
  */
-class KeepFile implements Tool
+class KeepFile implements Classified, Tool
 {
     public function __construct(
         private Message $reply,
         private FileFinder $files,
         private FileLibrary $library,
+        private Actions $actions,
     ) {}
+
+    public static function changes(): array
+    {
+        return [ActionType::FileKeep];
+    }
 
     public function name(): string
     {
@@ -59,15 +69,19 @@ class KeepFile implements Tool
             return $keep ? "{$file->name} is already kept." : "{$file->name} isn't kept.";
         }
 
-        $this->library->keep($file, $keep);
-        $this->library->touch($file, $this->reply, FileRole::Opened);
+        return $this->actions->once(ActionType::FileKeep, ['keep_file', $file->id, $keep], function () use ($file, $keep): Change {
+            $this->library->keep($file, $keep);
+            $this->library->touch($file, $this->reply, FileRole::Opened);
 
-        if (! $keep) {
-            return "{$file->name} is no longer kept. The file itself is still there.";
-        }
-
-        return "Kept {$file->name}. Its card under your reply shows it. Say in a line that you kept it, so Josh can tell you to forget it."
-            .(blank(trim((string) $file->body(), " \n\r\t\f")) ? ' It has no text, so you won\'t find it by what it says: link it to who or what it is about with link_file.' : '');
+            return new Change(
+                message: $keep
+                    ? "Kept {$file->name}. Its card under your reply shows it. Say in a line that you kept it, so Josh can tell you to forget it."
+                        .(blank(trim((string) $file->body(), " \n\r\t\f")) ? ' It has no text, so you won\'t find it by what it says: link it to who or what it is about with link_file.' : '')
+                    : "{$file->name} is no longer kept. The file itself is still there.",
+                summary: ($keep ? 'Kept' : 'Stopped keeping')." {$file->name} (file #{$file->id})",
+                payload: ['file_id' => $file->id, 'keep' => $keep],
+            );
+        });
     }
 
     public function schema(JsonSchema $schema): array

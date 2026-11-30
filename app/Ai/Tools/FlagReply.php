@@ -2,6 +2,10 @@
 
 namespace App\Ai\Tools;
 
+use App\Actions\Actions;
+use App\Actions\Change;
+use App\Ai\Contracts\Classified;
+use App\Enums\ActionType;
 use App\Enums\EvalRating;
 use App\Enums\MessageAuthor;
 use App\Enums\MessageStatus;
@@ -12,9 +16,14 @@ use Illuminate\Validation\Rule;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
 
-class FlagReply implements Tool
+class FlagReply implements Classified, Tool
 {
-    public function __construct(private Message $message) {}
+    public function __construct(private Message $message, private Actions $actions) {}
+
+    public static function changes(): array
+    {
+        return [ActionType::ReplyFlag];
+    }
 
     public function name(): string
     {
@@ -46,12 +55,18 @@ class FlagReply implements Tool
             return 'There is no earlier reply of yours to flag.';
         }
 
-        EvalExample::updateOrCreate(
-            ['message_id' => $reply->id],
-            ['rating' => $input['rating'], 'note' => $input['note'] ?? null],
-        );
+        return $this->actions->once(ActionType::ReplyFlag, ['flag_reply', $reply->id, $input], function () use ($reply, $input): Change {
+            EvalExample::updateOrCreate(
+                ['message_id' => $reply->id],
+                ['rating' => $input['rating'], 'note' => $input['note'] ?? null],
+            );
 
-        return "Flagged your reply #{$reply->id} as a {$input['rating']} example.";
+            return new Change(
+                message: "Flagged your reply #{$reply->id} as a {$input['rating']} example.",
+                summary: "Flagged reply #{$reply->id} as a {$input['rating']} example",
+                payload: ['flagged_message_id' => $reply->id, 'rating' => $input['rating']],
+            );
+        });
     }
 
     public function schema(JsonSchema $schema): array

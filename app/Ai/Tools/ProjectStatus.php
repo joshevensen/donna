@@ -2,6 +2,7 @@
 
 namespace App\Ai\Tools;
 
+use App\Ai\Contracts\Classified;
 use App\Code\ProjectLines;
 use App\Code\SyncedText;
 use App\Code\WorkText;
@@ -13,13 +14,18 @@ use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
 
-class ProjectStatus implements Tool
+class ProjectStatus implements Classified, Tool
 {
     public function __construct(
         private ProjectLines $lines,
         private WorkText $text,
         private SubjectResolver $subjects,
     ) {}
+
+    public static function changes(): array
+    {
+        return [];
+    }
 
     public function name(): string
     {

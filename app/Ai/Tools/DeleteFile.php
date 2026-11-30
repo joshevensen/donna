@@ -2,6 +2,10 @@
 
 namespace App\Ai\Tools;
 
+use App\Actions\Actions;
+use App\Actions\Change;
+use App\Ai\Contracts\Classified;
+use App\Enums\ActionType;
 use App\Enums\FileRole;
 use App\Files\FileFinder;
 use App\Files\FileLibrary;
@@ -14,13 +18,19 @@ use Laravel\Ai\Tools\Request;
  * There is no delete button in the app: Josh asks Donna. The delete is
  * soft, so she can bring the file back if he changes his mind.
  */
-class DeleteFile implements Tool
+class DeleteFile implements Classified, Tool
 {
     public function __construct(
         private Message $reply,
         private FileFinder $files,
         private FileLibrary $library,
+        private Actions $actions,
     ) {}
+
+    public static function changes(): array
+    {
+        return [ActionType::FileDelete];
+    }
 
     public function name(): string
     {
@@ -42,10 +52,16 @@ class DeleteFile implements Tool
             return $file;
         }
 
-        $this->library->delete($file);
-        $this->library->touch($file, $this->reply, FileRole::Opened);
+        return $this->actions->once(ActionType::FileDelete, ['delete_file', $file->id], function () use ($file): Change {
+            $this->library->delete($file);
+            $this->library->touch($file, $this->reply, FileRole::Opened);
 
-        return "Deleted \"{$file->name}\" (file #{$file->id}). You can bring it back with restore_file if Josh changes his mind.";
+            return new Change(
+                message: "Deleted \"{$file->name}\" (file #{$file->id}). You can bring it back with restore_file if Josh changes his mind.",
+                summary: "Deleted {$file->name} (file #{$file->id})",
+                payload: ['file_id' => $file->id],
+            );
+        });
     }
 
     public function schema(JsonSchema $schema): array

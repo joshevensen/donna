@@ -282,6 +282,31 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Actions and trust
+    |--------------------------------------------------------------------------
+    |
+    | Everything Donna changes goes through the action service and into the
+    | `actions` log. What she does outside herself waits for Josh's tap until
+    | he has approved `trust_after` of that kind in a row, as written, in
+    | that repo. At most `max_pending` approvals can wait at once, so text
+    | she reads can't bury the real ones. An action still marked as running
+    | after `settle_after_minutes` was cut off partway: it is closed as
+    | "unknown", never sent again.
+    |
+    */
+
+    'actions' => [
+        'trust_after' => 10,
+        'max_pending' => 20,
+        'settle_after_minutes' => 10,
+
+        // What Josh declined lately is told to her each turn, so she doesn't propose it again.
+        'declined_days' => 7,
+        'declined_shown' => 5,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | GitHub
     |--------------------------------------------------------------------------
     |

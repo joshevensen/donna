@@ -2,17 +2,25 @@
 
 namespace App\Ai\Tools;
 
+use App\Actions\Actions;
+use App\Actions\Change;
+use App\Ai\Contracts\Classified;
+use App\Enums\ActionType;
 use App\Enums\CharacterProfileStatus;
 use App\Models\CharacterProfile;
 use App\Models\Message;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
-use Illuminate\Support\Facades\DB;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
 
-class DecideCharacterChange implements Tool
+class DecideCharacterChange implements Classified, Tool
 {
-    public function __construct(private Message $message) {}
+    public function __construct(private Message $message, private Actions $actions) {}
+
+    public static function changes(): array
+    {
+        return [ActionType::CharacterDecide];
+    }
 
     public function name(): string
     {
@@ -41,21 +49,25 @@ class DecideCharacterChange implements Tool
             return 'Josh has not seen this proposal yet. Ask him, and record his decision once he answers.';
         }
 
-        if (! $input['approve']) {
-            $proposal->update(['status' => CharacterProfileStatus::Rejected, 'decided_at' => now()]);
+        $approve = (bool) $input['approve'];
 
-            return "Version {$proposal->version} rejected. You stay as you are.";
-        }
+        return $this->actions->once(ActionType::CharacterDecide, ['decide_character_change', $proposal->id, $approve], function () use ($proposal, $approve): Change {
+            if ($approve) {
+                CharacterProfile::query()
+                    ->where('status', CharacterProfileStatus::Active)
+                    ->update(['status' => CharacterProfileStatus::Superseded]);
+            }
 
-        DB::transaction(function () use ($proposal): void {
-            CharacterProfile::query()
-                ->where('status', CharacterProfileStatus::Active)
-                ->update(['status' => CharacterProfileStatus::Superseded]);
+            $proposal->update(['status' => $approve ? CharacterProfileStatus::Active : CharacterProfileStatus::Rejected, 'decided_at' => now()]);
 
-            $proposal->update(['status' => CharacterProfileStatus::Active, 'decided_at' => now()]);
+            return new Change(
+                message: $approve
+                    ? "Version {$proposal->version} is now your character profile, starting with your next reply."
+                    : "Version {$proposal->version} rejected. You stay as you are.",
+                summary: ($approve ? 'Approved' : 'Rejected')." character profile version {$proposal->version}, on Josh's answer",
+                payload: ['character_profile_id' => $proposal->id, 'version' => $proposal->version, 'approved' => $approve],
+            );
         });
-
-        return "Version {$proposal->version} is now your character profile, starting with your next reply.";
     }
 
     public function schema(JsonSchema $schema): array

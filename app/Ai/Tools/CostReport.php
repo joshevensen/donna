@@ -2,6 +2,7 @@
 
 namespace App\Ai\Tools;
 
+use App\Ai\Contracts\Classified;
 use App\Costs\CostReport as Report;
 use App\Enums\CostPeriod;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
@@ -10,9 +11,14 @@ use Illuminate\Validation\Rule;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
 
-class CostReport implements Tool
+class CostReport implements Classified, Tool
 {
     public function __construct(private Report $report) {}
+
+    public static function changes(): array
+    {
+        return [];
+    }
 
     public function name(): string
     {

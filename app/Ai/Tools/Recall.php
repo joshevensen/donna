@@ -2,6 +2,7 @@
 
 namespace App\Ai\Tools;
 
+use App\Ai\Contracts\Classified;
 use App\Memory\Context\RelatedChunk;
 use App\Memory\Context\RelatedExchange;
 use App\Memory\Context\RelatedFact;
@@ -15,7 +16,7 @@ use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
 
-class Recall implements Tool
+class Recall implements Classified, Tool
 {
     public function __construct(
         private Message $message,
@@ -24,6 +25,11 @@ class Recall implements Tool
         private Recollection $recollection,
         private MemoryRenderer $renderer,
     ) {}
+
+    public static function changes(): array
+    {
+        return [];
+    }
 
     public function name(): string
     {

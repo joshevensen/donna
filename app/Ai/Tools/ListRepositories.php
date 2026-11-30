@@ -2,6 +2,7 @@
 
 namespace App\Ai\Tools;
 
+use App\Ai\Contracts\Classified;
 use App\Code\SyncedText;
 use App\Code\WorkText;
 use App\Models\Repository;
@@ -9,9 +10,14 @@ use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
 
-class ListRepositories implements Tool
+class ListRepositories implements Classified, Tool
 {
     public function __construct(private WorkText $text) {}
+
+    public static function changes(): array
+    {
+        return [];
+    }
 
     public function name(): string
     {

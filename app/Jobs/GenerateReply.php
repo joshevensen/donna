@@ -2,11 +2,12 @@
 
 namespace App\Jobs;
 
+use App\Actions\Actions;
+use App\Actions\ReplyAttempt;
 use App\Ai\Agents\Donna;
 use App\Enums\MessageStatus;
 use App\Files\Looks;
 use App\Files\ModelFile;
-use App\Files\ReplyAttempt;
 use App\Memory\ContextBuilder;
 use App\Memory\Embedder;
 use App\Models\File;
@@ -101,9 +102,10 @@ class GenerateReply implements ShouldQueue
         $context = $contexts->build($message);
         $looks = new Looks;
 
-        // If an earlier attempt at this reply already changed files, she is told, so
-        // she doesn't make the same changes in different words.
-        $attempt->begin($this->reply);
+        // If an earlier attempt at this reply already did things, she is told, so she
+        // doesn't do them again in different words. What the reply has read from
+        // outside is noted too: it decides whether a forgotten fact needs Josh's tap.
+        $attempt->begin($this->reply, readOutsideText: $context->memory->sources->isNotEmpty());
         $prompt = $context->prompt.$this->retryNote($attempt);
 
         $responses = collect([
@@ -199,18 +201,21 @@ class GenerateReply implements ShouldQueue
             'status' => MessageStatus::Failed,
             'error' => 'Donna could not reply. Your message is saved; send it again in a moment.',
         ]);
+
+        // A card can't wait under a reply that was never written.
+        resolve(Actions::class)->abandon($this->reply);
     }
 
     /**
      * What Donna is told when a reply is being written again after an
-     * earlier attempt already changed files.
+     * earlier attempt already did things: the actions logged for it.
      */
     private function retryNote(ReplyAttempt $attempt): string
     {
         $done = $attempt->summaries();
 
-        return $done === [] ? '' : "\n\n[An earlier attempt at this reply was cut short after it had already made these changes. "
-            ."They are saved: do not make them again. Carry on from there, and tell Josh about them as part of this reply.\n- "
+        return $done === [] ? '' : "\n\n[An earlier attempt at this reply was cut short after it had already done these things. "
+            ."They are saved: do not do them again. Carry on from there, and tell Josh about them as part of this reply.\n- "
             .implode("\n- ", $done).']';
     }
 

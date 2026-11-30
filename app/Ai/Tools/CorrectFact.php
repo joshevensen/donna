@@ -2,6 +2,10 @@
 
 namespace App\Ai\Tools;
 
+use App\Actions\Actions;
+use App\Actions\Change;
+use App\Ai\Contracts\Classified;
+use App\Enums\ActionType;
 use App\Enums\FactProvenance;
 use App\Memory\FactWriter;
 use App\Models\Fact;
@@ -10,12 +14,18 @@ use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
 
-class CorrectFact implements Tool
+class CorrectFact implements Classified, Tool
 {
     public function __construct(
         private Message $message,
         private FactWriter $facts,
+        private Actions $actions,
     ) {}
+
+    public static function changes(): array
+    {
+        return [ActionType::MemoryCorrect];
+    }
 
     public function name(): string
     {
@@ -46,15 +56,21 @@ class CorrectFact implements Tool
             return "Fact #{$fact->id} was already replaced".($fact->superseded_by_id !== null ? " by fact #{$fact->superseded_by_id}" : '').'. Correct that one instead.';
         }
 
-        $new = $this->facts->supersede(
-            old: $fact,
-            statement: $input['statement'],
-            provenance: FactProvenance::Correction,
-            notableChange: (bool) ($input['notable_change'] ?? false),
-            source: $this->message,
-        );
+        return $this->actions->once(ActionType::MemoryCorrect, ['correct_fact', $input], function () use ($fact, $input): Change {
+            $new = $this->facts->supersede(
+                old: $fact,
+                statement: $input['statement'],
+                provenance: FactProvenance::Correction,
+                notableChange: (bool) ($input['notable_change'] ?? false),
+                source: $this->message,
+            );
 
-        return "Fact #{$fact->id} is now history. The current version is fact #{$new->id}.";
+            return new Change(
+                message: "Fact #{$fact->id} is now history. The current version is fact #{$new->id}.",
+                summary: "Corrected fact #{$fact->id}: the current version is fact #{$new->id}",
+                payload: ['fact_id' => $new->id, 'replaced_fact_id' => $fact->id],
+            );
+        });
     }
 
     public function schema(JsonSchema $schema): array

@@ -2,6 +2,8 @@
 
 namespace App\Ai\Tools;
 
+use App\Ai\Contracts\Classified;
+use App\Enums\ActionType;
 use App\Files\FileEditor;
 use App\Files\FileFinder;
 use App\Models\Message;
@@ -9,13 +11,18 @@ use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
 
-class RevertFile implements Tool
+class RevertFile implements Classified, Tool
 {
     public function __construct(
         private Message $reply,
         private FileFinder $files,
         private FileEditor $editor,
     ) {}
+
+    public static function changes(): array
+    {
+        return [ActionType::FileRevert];
+    }
 
     public function name(): string
     {

@@ -2,6 +2,7 @@
 
 namespace App\Ai\Tools;
 
+use App\Ai\Contracts\Classified;
 use App\Files\FileFinder;
 use App\Files\Looks;
 use App\Files\ModelFile;
@@ -14,13 +15,18 @@ use Laravel\Ai\Tools\Request;
  * one notes that she asked; when her current call finishes, the reply job
  * makes one more with the file attached, and that call writes the reply.
  */
-class ViewFile implements Tool
+class ViewFile implements Classified, Tool
 {
     public function __construct(
         private Looks $looks,
         private FileFinder $files,
         private ModelFile $shown,
     ) {}
+
+    public static function changes(): array
+    {
+        return [];
+    }
 
     public function name(): string
     {

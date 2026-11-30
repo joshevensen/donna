@@ -2,15 +2,24 @@
 
 namespace App\Ai\Tools;
 
+use App\Actions\Actions;
+use App\Actions\Change;
+use App\Ai\Contracts\Classified;
+use App\Enums\ActionType;
 use App\Memory\SubjectResolver;
 use App\Models\Person;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
 
-class SavePerson implements Tool
+class SavePerson implements Classified, Tool
 {
-    public function __construct(private SubjectResolver $subjects) {}
+    public function __construct(private SubjectResolver $subjects, private Actions $actions) {}
+
+    public static function changes(): array
+    {
+        return [ActionType::PersonSave];
+    }
 
     public function name(): string
     {
@@ -34,6 +43,14 @@ class SavePerson implements Tool
             'summary' => ['nullable', 'string', 'max:5000'],
         ]);
 
+        return $this->actions->once(ActionType::PersonSave, ['save_person', $input], fn (): Change|string => $this->save($input));
+    }
+
+    /**
+     * @param  array<string, mixed>  $input
+     */
+    private function save(array $input): Change|string
+    {
         $person = $this->subjects->person($input['name']);
         $created = $person === null;
         $person ??= new Person(['name' => trim($input['name'])]);
@@ -53,9 +70,19 @@ class SavePerson implements Tool
                 ->all();
         }
 
+        $changed = array_keys($person->getDirty());
+
+        if (! $created && $changed === []) {
+            return "{$person->name} (person #{$person->id}) is already saved that way. Nothing changed.";
+        }
+
         $person->save();
 
-        return ($created ? 'Added' : 'Updated')." {$person->name} (person #{$person->id}).";
+        return new Change(
+            message: ($created ? 'Added' : 'Updated')." {$person->name} (person #{$person->id}).",
+            summary: ($created ? 'Added' : 'Updated')." {$person->name} (person #{$person->id})",
+            payload: ['person_id' => $person->id, 'created' => $created, 'changed' => $changed],
+        );
     }
 
     public function schema(JsonSchema $schema): array

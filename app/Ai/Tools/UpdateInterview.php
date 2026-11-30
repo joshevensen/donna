@@ -2,6 +2,10 @@
 
 namespace App\Ai\Tools;
 
+use App\Actions\Actions;
+use App\Actions\Change;
+use App\Ai\Contracts\Classified;
+use App\Enums\ActionType;
 use App\Enums\InterviewAreaStatus;
 use App\Memory\NameMatcher;
 use App\Models\InterviewArea;
@@ -10,8 +14,15 @@ use Illuminate\Validation\Rule;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
 
-class UpdateInterview implements Tool
+class UpdateInterview implements Classified, Tool
 {
+    public function __construct(private Actions $actions) {}
+
+    public static function changes(): array
+    {
+        return [ActionType::InterviewUpdate];
+    }
+
     public function name(): string
     {
         return 'update_interview';
@@ -38,13 +49,19 @@ class UpdateInterview implements Tool
             return "There is no interview area called {$input['area']}. The areas are: ".$areas->implode('area', ', ').'.';
         }
 
-        $area->update(array_filter([
-            'status' => $input['status'],
-            'notes' => $input['notes'] ?? null,
-            'last_touched_at' => now(),
-        ], filled(...)));
+        return $this->actions->once(ActionType::InterviewUpdate, ['update_interview', $input], function () use ($area, $input): Change {
+            $area->update(array_filter([
+                'status' => $input['status'],
+                'notes' => $input['notes'] ?? null,
+                'last_touched_at' => now(),
+            ], filled(...)));
 
-        return "{$area->area} is now {$area->status->value}.";
+            return new Change(
+                message: "{$area->area} is now {$area->status->value}.",
+                summary: "Interview area {$area->area} is now {$area->status->value}",
+                payload: ['interview_area_id' => $area->id, 'status' => $area->status->value],
+            );
+        });
     }
 
     public function schema(JsonSchema $schema): array

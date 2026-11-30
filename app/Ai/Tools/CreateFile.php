@@ -2,16 +2,19 @@
 
 namespace App\Ai\Tools;
 
+use App\Actions\Actions;
+use App\Actions\Change;
+use App\Ai\Contracts\Classified;
+use App\Enums\ActionType;
 use App\Enums\FileRole;
 use App\Files\FileIntake;
 use App\Files\FileLibrary;
-use App\Files\ReplyAttempt;
 use App\Models\Message;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
 
-class CreateFile implements Tool
+class CreateFile implements Classified, Tool
 {
     /**
      * @param  Message  $reply  The reply being written; the new file's card goes under it.
@@ -20,8 +23,13 @@ class CreateFile implements Tool
         private Message $reply,
         private FileIntake $intake,
         private FileLibrary $library,
-        private ReplyAttempt $attempt,
+        private Actions $actions,
     ) {}
+
+    public static function changes(): array
+    {
+        return [ActionType::FileCreate];
+    }
 
     public function name(): string
     {
@@ -44,17 +52,17 @@ class CreateFile implements Tool
         $hash = hash('sha256', json_encode(['create', $input['name'], $input['content']]));
 
         // A retried reply repeats its tool calls; the file is only written once.
-        $existing = $this->attempt->alreadyDid($hash)?->file;
+        return $this->actions->once(ActionType::FileCreate, ['create_file', $hash], function () use ($input, $hash): Change {
+            $file = $this->intake->write($input['name'], $input['content'], $this->reply, $hash);
 
-        if ($existing !== null) {
-            return "Already created as file #{$existing->id} \"{$existing->name}\" earlier in this reply; not created again.";
-        }
+            $this->library->touch($file, $this->reply, FileRole::Created);
 
-        $file = $this->intake->write($input['name'], $input['content'], $this->reply, $hash);
-
-        $this->library->touch($file, $this->reply, FileRole::Created);
-
-        return "Created file #{$file->id} \"{$file->name}\". A card for it sits under your reply.";
+            return new Change(
+                message: "Created file #{$file->id} \"{$file->name}\". A card for it sits under your reply.",
+                summary: "Created {$file->name} (file #{$file->id})",
+                payload: ['file_id' => $file->id],
+            );
+        });
     }
 
     public function schema(JsonSchema $schema): array
