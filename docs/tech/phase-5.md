@@ -2,9 +2,9 @@
 
 Donna starts acting outside her own memory, so trust has to exist first. The first writes are on GitHub: a comment, a label that already exists, a new issue. Each waits for Josh's tap until he has approved ten of that kind unchanged, and then she can do them on her own. Everything she changes, her existing tools included, goes into a permanent log. This phase is small in what Josh sees and large in what later phases lean on: Phase 6's workers inherit this enforcement, and Phase 7's "doing it for him" is built on it. Scope is in [`phases.md`](../phases.md); concepts and invariants in [`domain.md`](../domain.md); the rules this enforces in [`vision.md`](../vision.md) (Graduated Autonomy); the integration it writes through is [`phase-4.md`](phase-4.md).
 
-**Status:** draft, not approved. Written from the discussion with Josh on 2026-11-29, who also settled its three open questions the same day. The user stories come first and are his to change; the design is mine, discussed with him.
+**Status:** draft, not approved. Written from the discussion with Josh on 2026-11-29, who also settled its three open questions the same day. Revised on 2026-11-30 after a review, with Josh: trust is per repo with no general group, a public repo never runs a comment or an issue silently, an approval is sent at most once, and `/decline` clears the waiting list. The user stories come first and are his to change; the design is mine, discussed with him.
 
-**Mockup:** eight phone screens on one canvas, [open the artifact](https://claude.ai/artifact/Ba8SouGtJLeuCukL8ryvBP) (private to Josh). The source is kept in [`phase-5/mockup/`](phase-5/mockup/) so the design survives if the link doesn't. They are static drawings of: a comment waiting for a tap; a draft replaced after "shorter"; a new issue and a label change waiting; the card after a tap (posted, declined) beside one still waiting; three failures; the offer to stop asking, with its ten-dot count; a trusted comment's one-line report, a mention that still asks, and trust taken back; and the push notification. The label names are examples. Where the mockup and this doc disagree, the doc wins.
+**Mockup:** eight phone screens on one canvas, [open the artifact](https://claude.ai/artifact/Ba8SouGtJLeuCukL8ryvBP) (private to Josh). The source is kept in [`phase-5/mockup/`](phase-5/mockup/) so the design survives if the link doesn't. They are static drawings of: a comment waiting for a tap; a draft replaced after "shorter"; a new issue and a label change waiting; the card after a tap (posted, declined) beside one still waiting; three failures; the offer to stop asking in one repo, with its ten-dot count, and a public repo that never gets it; a trusted comment's one-line report, a mention that still asks, and trust taken back; and the push notification. The label names are examples. Where the mockup and this doc disagree, the doc wins.
 
 ---
 
@@ -19,16 +19,18 @@ Donna starts acting outside her own memory, so trust has to exist first. The fir
 - An approval waits as long as I take. It doesn't expire. A push notification says an approval is waiting, and tapping it opens the app.
 - If what I approve has gone stale (the issue was deleted, say), the card says so in plain words and nothing breaks.
 - She can't approve for me. Only my tap in the app can.
+- If approvals pile up, I type `/decline` and everything waiting is declined at once.
 - If GitHub hasn't been given write access yet, she says so before proposing anything, and says how to fix it.
 
 ### Earning trust
 
-- After I have approved ten of one kind unchanged, in the same place, she offers to stop asking: "I've commented on ten issues for you unchanged. Want me to just handle those?"
+- After I have approved ten of one kind unchanged, in the same repo, she offers to stop asking: "I've commented on ten issues for you unchanged. Want me to just handle those?"
 - If I say yes, a card asks "Stop asking before commenting on issues?" and only my tap grants it. Saying yes in the chat is not enough.
-- Most of my repos and projects are one general group. A repo I call important ("fibermade-app needs its own approvals") has to earn its own ten and doesn't inherit what the general group earned.
+- Trust is per repo. Every repo earns its own ten, and nothing carries over: ten approved comments on `donna` do nothing for `ptrnformat`. A repo created later starts with none.
+- In a public repo she never comments or files an issue on her own, however many I have approved. What she writes there is visible to anyone, and a hostile issue could talk her into posting something she shouldn't. Those always wait for my tap. Labels carry no words of hers, so they can earn trust there like anywhere.
 - A decline, or a draft I had her change, starts the count again. So does taking trust back: she offers once more only after ten new unedited approvals. I can still give trust back at any time by asking, without waiting for ten.
-- I can take trust back by telling her ("check with me before commenting on ptrnformat"). That takes effect at once with no card. So does marking a repo as needing its own approvals. I can name a repo, a project or an account ("everything in ptrnformat"). It applies to the repos in it at that moment, and a repo created later starts in the general group. Going back the other way, to trusting a repo as part of the general group, needs a tap.
-- Once she is trusted, she posts straight away and her reply says so in a line ("Commented on #42."). Nothing else about it is reported unless I ask. A comment or an issue that `@mentions` someone still asks every time, even when she is trusted, because it notifies a real person.
+- I can take trust back by telling her ("check with me before commenting on ptrnformat"). That takes effect at once with no card. I can name a repo, a project or an account ("everything in ptrnformat"). It applies to the repos in it at that moment. Giving it back needs a tap, one repo at a time.
+- Once she is trusted, she posts straight away and her reply says so in a line ("Commented on #42."). Nothing else about it is reported unless I ask. A comment or an issue that `@mentions` someone, or points at another issue or pull request, still asks every time, even when she is trusted, because it notifies a real person.
 
 ### What she can do on GitHub
 
@@ -71,10 +73,10 @@ Where this section is silent, follow Laravel and React best practice, `CLAUDE.md
 |---|---|---|
 | Where it is enforced | On the server, in one service every action goes through (`App\Actions\Actions`). A tool that writes outside Donna never calls the outside service itself: it proposes an action, and the service decides whether it runs now or waits. The model has no tool that approves. | `vision.md`: "Enforced server-side. Clients can't bypass it." A rule the model is asked to follow is not a rule: issue text she reads can ask her to break it. |
 | What an approval approves | The exact payload stored when the action was proposed. The approval runs that, and nothing the model says afterwards can change it. A new wording is a new action that replaces the old. | An approval that can be altered after the tap is not an approval. |
-| Action types | A list in code (an enum), not a table: a key, a tier, whether trust can be offered for it, and whether it can be granted generally or only per repo. | Nothing about them changes at runtime. It also makes "every tool is classified" a test. |
+| Action types | A list in code (an enum), not a table: a key, a tier, whether trust can be offered for it, and whether trust can ever apply to it in a public repo. | Nothing about them changes at runtime. It also makes "every tool is classified" a test. |
 | What is an action | Anything Donna changes: a fact, a file, a link, a post on GitHub. Reads aren't. | Reads change nothing and are already in the traces. A log that included them would bury what matters. |
-| The unit of trust | An action type plus a scope: the general group, or one repo that has asked for its own. Ten unedited approvals earn an offer. | Josh's call. Scoping by repo is also what makes merging possible later. |
-| Loosening needs a tap, tightening doesn't | Granting trust, and making a repo trusted again, are actions that always need a tap. Revoking trust, and marking a repo as needing its own, take effect at once. | If saying yes in chat could grant trust, a hostile issue could grant it. Taking trust away can't hurt. |
+| The unit of trust | An action type in one repo. Ten unedited approvals in that repo earn an offer. Nothing is shared between repos. In a public repo, comments and issues never earn it. | Josh's call. One repo's habits can't unlock another, and it is what makes merging possible later. Public repos are visible to anyone, so text she posts there is never silent. |
+| Loosening needs a tap, tightening doesn't | Granting trust is an action that always needs a tap. Revoking trust takes effect at once. | If saying yes in chat could grant trust, a hostile issue could grant it. Taking trust away can't hurt. |
 | Taking trust back | At once, and it resets the count: she offers again only after ten new unedited approvals. Josh can give trust back at any time with a tap. | Josh's call. Otherwise the ten approvals that earned the old grant would still be in the log, and she would offer again on her next reply. |
 | Editing a draft | By chat only. A changed draft replaces the old one and counts as an edit. | Josh's call. It keeps the card simple and the correction is itself something she learns from. |
 | Expiry | None. | Josh's call. Staleness is handled when the approval runs, not by a clock. |
@@ -88,8 +90,8 @@ Where this section is silent, follow Laravel and React best practice, `CLAUDE.md
 |---|---|---|
 | **Internal** | Runs at once. Logged. | `memory.remember`, `memory.correct`, `person.save`, `project.propose`, `project.update`, `interview.update`, `character.propose`, `character.decide`, `reply.flag`, `repository.link`, `file.create`, `file.edit`, `file.rename`, `file.keep`, `file.link`, `file.delete` (soft), `file.restore`, `file.revert` |
 | **Permanent, on his word** | Runs at once on Josh's say-so, unless the reply read text from GitHub or a web page: then it waits for a tap. Logged without the text that was forgotten. Never offered for trust. | `memory.forget` |
-| **External** | Waits for a tap, until trust is earned for that scope. Offered after ten. | `github.comment`, `github.issue.create`, `github.label` (add or remove) |
-| **Trust itself** | Loosening always waits for a tap. Tightening runs at once. Neither is ever offered for trust. | `trust.grant`, `repository.trusted` (needs a tap); `trust.revoke`, `repository.careful` (at once; each can name a repo, a project or an account, and applies to the repos in it now) |
+| **External** | Waits for a tap, until trust is earned in that repo. Offered after ten. `github.comment` and `github.issue.create` always wait in a public repo. | `github.comment`, `github.issue.create`, `github.label` (add or remove) |
+| **Trust itself** | Loosening always waits for a tap. Tightening runs at once. Neither is ever offered for trust. | `trust.grant` (needs a tap); `trust.revoke` (at once; it can name a repo, a project or an account, and applies to the repos in it now) |
 
 Every tool she has is classified as one of these, or as read-only. A test fails for a tool that is neither, so a new tool can't skip the log.
 
@@ -97,35 +99,37 @@ Every tool she has is classified as one of these, or as read-only. A test fails 
 
 | Table | Columns and notes |
 |---|---|
-| `actions` | `id`, `type`, `tier`, `status` (`pending`, `executed`, `failed`, `declined`, `superseded`), `repository_id` (nullable: the repo it is about), `scope_repository_id` (nullable: the repo whose own trust it was judged under, or null for the general group), `summary` (one line written by code: "Comment on fibermade-app #42"), `payload` (jsonb: exactly what will be or was done; for `memory.forget`, ids only), `payload_hash`, `result` (jsonb: what came back, such as the comment's address), `error` (short, plain words), `message_id` (the reply it happened in), `operation_hash` (identifies it within that reply), `autonomous` (bool: it ran without a tap), `trust_grant_id` (nullable: the grant that let it), `supersedes_id` (nullable), `proposed_at`, `decided_at`, `executed_at`, timestamps. Never deleted. Never holds a credential or a token. |
-| `trust_grants` | `id`, `action_type`, `repository_id` (nullable: null is the general group), `state` (`offered`, `granted`, `declined`, `revoked`), `offered_at`, `granted_at`, `revoked_at`, `grant_action_id`, timestamps. At most one live row per type and scope. |
+| `actions` | `id`, `type`, `tier`, `status` (`pending`, `executing`, `executed`, `failed`, `declined`, `superseded`), `repository_id` (nullable: the repo it is about, and the repo whose trust it is judged under), `summary` (one line written by code: "Comment on fibermade-app #42"), `payload` (jsonb: exactly what will be or was done; for `memory.forget`, ids only), `payload_hash`, `result` (jsonb: what came back, such as the comment's address), `error` (short, plain words), `message_id` (the reply it happened in), `operation_hash` (identifies it within that reply), `autonomous` (bool: it ran without a tap), `read_outside_text` (bool: the reply it came from read synced GitHub text or a fetched web page, recorded on every action so a silent change can be audited later), `trust_grant_id` (nullable: the grant that let it), `supersedes_id` (nullable), `proposed_at`, `decided_at`, `executed_at`, timestamps. Never deleted. Never holds a credential or a token. |
+| `trust_grants` | `id`, `action_type`, `repository_id`, `state` (`offered`, `granted`, `declined`, `revoked`), `offered_at`, `granted_at`, `revoked_at`, `grant_action_id`, timestamps. At most one live row per type and repo. |
 
-**Existing tables:** `repositories` gains `own_trust_since` (nullable timestamp): when Josh said this repo has to earn trust on its own. Null means it is in the general group. `settings.installations` on `integrations` gains what each installation is allowed to do (its permissions, as GitHub reports them), so a missing write permission is known before anything is proposed. Nothing else changes.
+**Existing tables:** `repositories` is unchanged: whether a repo is public is the `private` column the sync already keeps, and the repository webhook keeps it current. `settings.installations` on `integrations` gains what each installation is allowed to do (its permissions, as GitHub reports them), so a missing write permission is known before anything is proposed. Nothing else changes.
 
-Every table is written by something: `actions` by the action service, called from her tools and from the approval endpoints; `trust_grants` by the offer, by approving a `trust.grant` action, and by `trust.revoke`; `repositories.own_trust_since` by `repository.careful` and `repository.trusted`; the installation permissions by `donna:github` and the hourly catch-up. Nothing is defined that nothing fills.
+Every table is written by something: `actions` by the action service, called from her tools and from the approval endpoints; `trust_grants` by the offer, by approving a `trust.grant` action, and by `trust.revoke`; the installation permissions by `donna:github` and the hourly catch-up. Nothing is defined that nothing fills.
 
 ### How an action runs
 
 1. A tool proposes an action: its type, the repo it is about, and its payload. The service writes the `actions` row.
 2. **Internal:** it runs now and the row is `executed`.
-3. **External:** if a live grant covers its type and scope, it runs now with `autonomous` set and the grant recorded. If not, the row stays `pending`, and the tool tells the model "waiting for Josh's approval: say what you are asking him to approve". The card goes under her reply.
-4. **Approve:** `POST /api/v1/actions/{id}/approve`, which only a signed-in session can make. The row is locked and must still be `pending`. The target is checked again (still there, repo still active, App still installed and allowed). The stored payload runs once. The row becomes `executed` or `failed`. A second tap returns the same result and runs nothing.
+3. **External:** if a live grant covers its type in that repo, and the action isn't text going to a public repo, it runs now with `autonomous` set and the grant recorded. If not, the row stays `pending`, and the tool tells the model "waiting for Josh's approval: say what you are asking him to approve". The card goes under her reply.
+4. **Approve:** `POST /api/v1/actions/{id}/approve`, which only a signed-in session can make. The row is locked and must still be `pending`. The target is checked again (still there, repo still active, App still installed and allowed). The row becomes `executing`, and that is saved before anything is sent. The stored payload runs once. The row becomes `executed` or `failed`. A second tap returns the same result and runs nothing. A trusted action takes the same path.
+   **Sent at most once.** If GitHub's answer is lost (a timeout, or the process dies while the row is `executing`), the row ends as `failed` with "Unknown whether it was posted: check GitHub", and is never retried. The hourly catch-up settles any `executing` row older than ten minutes the same way.
 5. **Decline:** `POST /api/v1/actions/{id}/decline`. The row becomes `declined`.
 6. **A changed draft:** the tool accepts the id of a pending action it replaces. That row becomes `superseded`, and the new one records `supersedes_id`.
-7. **At most 20 actions can be pending.** Past that, a proposal is refused and she is told to ask Josh to clear some. A hostile issue can't bury the real ones.
+7. **At most 20 actions can be pending.** Past that, a proposal is refused and she says so. `/decline` declines everything pending at once (`POST /api/v1/actions/decline`, run by the web app's command, not by the model). It is a tightening, so it needs no card. A hostile issue can fill the 20 but can't keep them filled, and the real ones are never silently dropped.
 8. **When it fails, nothing is thrown.** A 403 ("Resource not accessible by integration") says GitHub hasn't approved write access for the App on that account. A 404 or 410 says it is gone from GitHub. A 422 gives GitHub's reason (a label that doesn't exist, text too long). Anything else says GitHub answered with its status. The reason is stored short and plain. The card shows it.
 
 **A retried reply doesn't repeat what an earlier attempt did.** This is the Phase 3 rule for file edits, now for every action: the actions already recorded for the reply are told to her, and an identical one is refused as already done. A repeat inside one attempt is hers to make.
 
 ### Trust
 
-- **The count** is worked out by code from the log: the last ten actions of that type judged under that scope since its last reset, all approved as first proposed. A scope's reset point is the later of its last revoke and, for a repo with its own trust, the moment it was marked. A decline, or a draft that was replaced, starts it again too. Each action records the scope it was judged under (`scope_repository_id`), so a repo that moves between the general group and its own keeps both counts honest. The number is `donna.actions.trust_after`, 10.
-- **The scope** is the general group, or one repo if that repo has `own_trust_since`. Approvals in a repo with its own trust count only for that repo, from the moment it was marked, and the general group's count ignores it.
+- **The count** is worked out by code from the log: the last ten actions of that type in that repo since its last reset, all approved as first proposed. A repo's reset point is its last revoke. A decline, or a draft that was replaced, starts it again too. The number is `donna.actions.trust_after`, 10.
+- **The scope** is one repo. Nothing is shared: approvals in one repo count only there, and a repo created later has no count.
+- **Public repos.** `github.comment` and `github.issue.create` never run silently in a public repo (its synced `private` flag is false): no offer is made there, and a grant that exists for a repo that later becomes public stops applying while it is public. Labels can earn trust there. A private repo can still be written to by collaborators and bots, so every action records `read_outside_text`; if silent comments need holding back further, that is the data to decide with.
 - **The offer** is made once. It is noted when she is told to make it, and not repeated until another ten after a decline.
 - **Granting** is `trust.grant`: a pending action with its own card. Approving it makes the `trust_grants` row `granted`. Josh can also ask for it unprompted ("just handle comments from now on"): the same card.
-- **Revoking** takes effect at once, and it resets the count. With no repo named ("stop commenting without asking") it sets `revoked_at` on the general grant. Naming a repo, a project or an account ("always check with me before commenting on ptrnformat") sets `own_trust_since` on each repo in it now, so each starts its own count. A repo created later starts in the general group. Giving trust back is `trust.grant` again: a card, with no wait for ten.
+- **Revoking** takes effect at once, and it resets the count. It always names where: a repo, a project or an account ("check with me before commenting on ptrnformat"), and sets `revoked_at` on the grant of each repo in it now. A repo created later has none to revoke. Giving trust back is `trust.grant` again, for one repo: a card, with no wait for ten.
 - **Under a grant,** an action of that type in that scope runs at once, `autonomous`, and her reply gets the one-line mention.
-- **A mention always asks.** A comment or an issue whose text `@mentions` someone waits for a tap whatever she has earned, because it notifies a person. A mention is an `@name` or `@org/team` that isn't inside code and isn't part of an email address. The approval still counts toward the ten.
+- **A mention always asks.** A comment or an issue whose text, or whose title, `@mentions` someone waits for a tap whatever she has earned, because it notifies a person. A mention is an `@name` or `@org/team` that isn't inside code and isn't part of an email address. So is a reference to another issue or pull request (`owner/repo#123`, or a link to one) *(unverified: whether GitHub notifies anyone for these; asking costs one tap)*. The approval still counts toward the ten.
 - **What she is told** each turn: the approvals still waiting, the grants she holds, and any offer she should make. They go under "Waiting on Josh" in her memory block.
 
 ### Existing tools
@@ -139,8 +143,9 @@ Every table is written by something: `actions` by the action service, called fro
 
 - Three tools join the GitHub bundle: `github_comment`, `github_create_issue`, `github_label`. Like the others they are deferred behind `ToolSearch`. They only propose; they never post.
 - **The client gains writes:** create a comment, create an issue, add a label, remove a label, all through the same token exchange, rate-limit handling and error handling as the reads. Nothing else.
-- **The App's permissions change.** Issues becomes read and write, which covers issues, comments and labels. Pull requests may also need read and write for comments and labels on pull requests *(unverified: which of the two GitHub requires)*. GitHub emails each account's owner to approve the change, and until they do the installation keeps its read-only access. The App's event list doesn't change.
+- **The App's permissions change.** Issues becomes read and write, which covers issues, comments and labels. GitHub's documentation accepts write on Issues or on Pull requests for a comment on an issue, so comments on pull requests should need nothing more; Pull requests becomes read and write only if a first real call says it must *(check the `X-Accepted-GitHub-Permissions` header on comment and label calls; labels weren't checked)*. GitHub emails each account's owner to approve the change, and until they do the installation keeps its read-only access. The App's event list doesn't change.
 - **Orc's format.** A filed issue starts with Orc's `<!-- orc:idea -->` marker and follows its note format, so `/orc:ship {number}` picks it up. That knowledge stays in the `Orc` class.
+- **After a label change the issue is fetched again** and imported, because GitHub's answer to a label write is the label list, which has no `updated_at`. For a comment or an issue the answer is imported as it is. The importer already ignores a payload older than what it holds, so a webhook that arrives late can't undo a write.
 - **Limits.** A comment or issue body can be at most 65,536 characters. Titles are cut to GitHub's limit.
 - **Labels come from Orc.** The `Orc` class reads Orc's label set from Orc's own docs, which Donna already syncs: the `Labels` heading of the Orc plugin's README in the `hexbyte` repo, a table of label and meaning. A label has to be in that set, and has to exist in the repo, checked with one live request when it is proposed. Orc doesn't publish a set yet, so until Phase 6 adds one the set is empty and a label action is refused with "Orc hasn't defined any labels yet". The label tool is built and tested here; it has nothing to apply until Orc does.
 
@@ -159,12 +164,14 @@ All under `/api/v1`, JSON, `auth:sanctum`.
 |---|---|
 | `POST /actions/{id}/approve` | Runs a pending action once. Returns the action. |
 | `POST /actions/{id}/decline` | Declines a pending action. Returns the action. |
+| `POST /actions/decline` | Declines every pending action (the `/decline` command). Returns how many. |
 | `MessageResource` | Gains `approvals`: the actions waiting on or decided in that reply, each with its summary, the exact text, its repo and its status. |
 
 ### Security
 
-- **Text she reads is untrusted, and now it can try to make her act.** Every defence is in code: a write only runs after a tap or an earned grant; the model has no approve tool; an approval runs the stored payload only; a grant needs a tap; and at most 20 approvals can wait.
+- **Text she reads is untrusted, and now it can try to make her act.** Every defence is in code: a write only runs after a tap or an earned grant; the model has no approve tool; an approval runs the stored payload only and is sent at most once; a grant needs a tap; and at most 20 approvals can wait.
 - **Her own proposals are untrusted too until Josh sees them.** The card shows the text that will be posted, not a description of it.
+- **A trusted write could leak what she remembers.** A hostile issue could ask her to repeat something from memory. Her reply would hold it, a trusted comment would post it with no tap, and no `@mention` would give it away. So text going to a public repo is never silent. In a private repo only collaborators and bots can write issues, so the risk is small, and it is accepted; `read_outside_text` records every case so it can be revisited.
 - **Writes only reach repos she syncs,** on accounts named in `DONNA_GITHUB_ACCOUNTS`.
 - **Credentials** stay out of `actions`: not in `payload`, `result` or `error`.
 - **`memory.forget` has no card, by Josh's decision, except after outside text.** A hostile issue or page could try to make her forget a fact. When the reply read synced GitHub text (in her memory block, or through a GitHub tool) or a fetched web page, the action waits for a tap. This is a check in code, not a request to the model.
@@ -190,7 +197,7 @@ Merging is not built here, but the design is shaped for it. It is its own action
 ### Deployment and instructions
 
 - **`github-app.md`:** a step to change the App's permissions (Issues, and Pull requests if needed, to read and write), and a step per account to approve GitHub's email. `donna:github --status` shows whether each installation has write access, as GitHub reports it.
-- **`verify-setup.md`:** an Actions section (a comment proposed, approved once, appearing on GitHub; the same declined; a changed draft replaced; ten approvals and the offer; a grant by tap; a repo made careful; the log in the database).
+- **`verify-setup.md`:** an Actions section (a comment proposed, approved once, appearing on GitHub; the same declined; a changed draft replaced; ten approvals and the offer; a grant by tap; trust taken back; `/decline`; a public repo that still asks; the log in the database).
 - **`operating.md`:** how to read the log, with queries for what she did today and what is waiting, and that the log is never pruned.
 - **No new environment variables.** The threshold is `donna.actions.trust_after` in `config/donna.php`.
 - The build PR's "Before deploying" lists these in order.
@@ -213,8 +220,12 @@ Protect the stories and invariants, not coverage:
 - **Nothing is posted without a tap:** through the reply job with the model faked, a proposed comment leaves a `pending` action and sends GitHub nothing. Approving runs the stored payload once, and a second tap runs nothing.
 - **An approval is its payload:** a changed draft replaces the old action, and approving the old one is refused.
 - **The model can't approve:** none of her tools can.
-- **Trust:** ten unedited approvals make her offer, once. A decline or a changed draft resets the count. A grant needs a tap. After it, the same call runs at once, `autonomous`, with the one-line mention, and only in its scope. A repo with its own trust doesn't inherit. A revoke is immediate and loosening needs a card.
-- **Taking trust back resets the count:** after a revoke she doesn't offer again until ten new unedited approvals, and giving trust back needs only a tap. A repo marked as needing its own trust counts from the mark, not from earlier approvals. Naming a project or an account marks the repos in it now and not ones added later.
+- **Trust:** ten unedited approvals make her offer, once. A decline or a changed draft resets the count. A grant needs a tap. After it, the same call runs at once, `autonomous`, with the one-line mention, and only in that repo. Another repo doesn't inherit. A revoke is immediate and loosening needs a card.
+- **Taking trust back resets the count:** after a revoke she doesn't offer again until ten new unedited approvals, and giving trust back needs only a tap. Naming a project or an account revokes the repos in it now and not ones added later.
+- **Public repos:** a comment and an issue still wait for a tap in a public repo that holds a grant, and a label doesn't. A repo that becomes public stops running them silently.
+- **Sent at most once:** a timeout, or a crash after the call starts, leaves the row `failed` ("unknown"), and a second tap sends nothing.
+- **`/decline`** declines every pending action and changes nothing else.
+- **`read_outside_text`** is set on an action from a reply that read GitHub text.
 - **Stale and failed:** a deleted target, a missing permission, a label that doesn't exist and a 422 each fail with a plain reason and no stack trace.
 - **Limits:** the 20-pending cap; a label that doesn't exist is refused before anything is proposed.
 - **The log:** each existing tool that changes something writes one action with a summary, and a refused or no-op call writes none, as a dataset. A tool nobody classified fails a test. A retried reply doesn't repeat an action. `memory.forget` logs ids only.
@@ -222,13 +233,13 @@ Protect the stories and invariants, not coverage:
 - **Mentions:** a comment or issue with an `@mention` waits for a tap even under a grant, and one without it doesn't. An email address, and an `@name` in backticks, aren't mentions. A dataset.
 - **Forgetting:** `forget_fact` runs at once in an ordinary reply, and waits for a tap when the reply read GitHub text.
 - **Credentials** never appear in an action.
-- **After a write,** her own copy has the comment, issue or label without waiting for a webhook.
+- **After a write,** her own copy has the comment, issue or label without waiting for a webhook, and a late, older webhook doesn't undo it. After a label change the issue is fetched again.
 - **Web:** the card's states in Vitest. Playwright with a mocked API: approve, decline, and a changed draft.
 - No real GitHub: every call is faked.
 
 ### Risks to check early
 
-1. **Which GitHub permission covers comments and labels on pull requests,** and that an installation keeps working read-only until its owner approves the change. Josh checks both when changing the App.
+1. **Which GitHub permission covers comments and labels on pull requests** (the docs say Issues write is enough for comments), and that an installation keeps working read-only until its owner approves the change. Josh checks both when changing the App.
 2. **The existing tools.** About twenty-five tools change; each must keep its behaviour. The existing tests are the guard; run them after each group.
 3. **A retried reply.** A reply that fails after a tap-less action and is retried must not repeat it. Test it through the real job.
 4. **Knowing that a reply read outside text.** `memory.forget`'s guard needs it. GitHub text is known (her memory block, or a GitHub tool ran in the reply). A web page fetched by the provider's own tool may not be visible to a tool *(unverified)*. If it isn't, the guard covers GitHub text and a web search that was cited, and the doc says so.
@@ -236,4 +247,6 @@ Protect the stories and invariants, not coverage:
 
 ### Open questions
 
-None. Settled with Josh on 2026-11-29: labels come as a named set from Orc, applied only when they exist in the repo; `forget_fact` asks first when the reply read GitHub text or a web page; a trusted comment that `@mentions` someone still asks.
+One. **After a decline, how does she avoid asking again about the same thing?** The story says she doesn't, but nothing in code enforces it. Either a declined payload's hash is kept and an identical proposal is refused (a reworded one gets through), or the story is dropped. Josh decides.
+
+Settled with Josh on 2026-11-29: labels come as a named set from Orc, applied only when they exist in the repo; `forget_fact` asks first when the reply read GitHub text or a web page; a trusted comment that `@mentions` someone still asks. Settled on 2026-11-30: trust is per repo, ten each; public repos never run comments or issues silently.
