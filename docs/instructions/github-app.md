@@ -30,7 +30,7 @@ Copy what it prints. You will paste it twice in the next ten minutes: into GitHu
 
 | Field | Value |
 |---|---|
-| **GitHub App name** | `Donna for Josh`, or anything: the name has to be unique across GitHub, so yours may need to differ |
+| **GitHub App name** | `Donna Dispatch`, or anything: the name has to be unique across GitHub, so yours may need to differ |
 | **Homepage URL** | `https://donna.joshevensen.com` |
 | **Callback URL**, **Setup URL** | Leave empty |
 | **Expire user authorization tokens**, **Request user authorization (OAuth) during installation** | Leave as they are; Donna doesn't sign in as you |
@@ -94,7 +94,7 @@ Then delete the `.pem` file from your Mac, or keep it in your password manager. 
 **If the paste doesn't work**, copy the file to the server instead and point the command at it:
 
 ```bash
-scp ~/Downloads/donna-for-josh.*.private-key.pem forge@donna.joshevensen.com:/home/forge/donna-key.pem
+scp ~/Downloads/donna-dispatch.*.private-key.pem forge@donna.joshevensen.com:/home/forge/donna-key.pem
 ```
 
 ```bash
@@ -149,7 +149,7 @@ Donna comments, files issues and changes labels through the same App. That needs
 1. On GitHub, open your **Settings → Developer settings → GitHub Apps**, and **Edit** next to Donna's App *(unverified)*.
 2. Open **Permissions & events** in the left column. Under **Repository permissions**, change **Issues** from Read-only to **Read and write**. Change nothing else, and leave the events as they are *(unverified)*.
 3. Press **Save changes** at the bottom. GitHub warns that the owner of each account the App is installed on will be asked to accept the new permission *(unverified)*.
-4. **Accept it on your own account.** GitHub emails you "Donna for Josh is requesting updated permissions" *(unverified: the subject)*. Follow its link, or go to **Settings → Applications → Installed GitHub Apps**, press **Review request** next to the App *(unverified)*, and **Accept new permissions**.
+4. **Accept it on your own account.** GitHub emails you "Donna Dispatch is requesting updated permissions" *(unverified: the subject)*. Follow its link, or go to **Settings → Applications → Installed GitHub Apps**, press **Review request** next to the App *(unverified)*, and **Accept new permissions**.
 5. **Accept it on `ptrnformat`.** The same, on the org: open the org's **Settings → GitHub Apps** *(unverified: it may be under Third-party Access → GitHub Apps)*, press **Review request**, and accept. The email for this one goes to the org's owners.
 6. On the server, check what GitHub now allows (this asks GitHub each time it is run):
 
