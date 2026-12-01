@@ -2,6 +2,10 @@
 
 namespace App\Files;
 
+use App\Actions\Actions;
+use App\Actions\Change;
+use App\Actions\ReplyAttempt;
+use App\Enums\ActionType;
 use App\Enums\FileRole;
 use App\Enums\MessageAuthor;
 use App\Models\File;
@@ -22,6 +26,7 @@ class FileEditor
         private FileWriter $writer,
         private FileLibrary $library,
         private ReplyAttempt $attempt,
+        private Actions $actions,
     ) {}
 
     /**
@@ -152,7 +157,7 @@ class FileEditor
      */
     public function revert(File $file, Message $reply, ?int $number = null): string
     {
-        return $this->apply($file, $reply, ['revert', $number], function () use ($file, $number): array {
+        return $this->apply($file, $reply, ['revert', $number], type: ActionType::FileRevert, change: function () use ($file, $number): array {
             $number ??= $this->beforeDonnasLastEdits($file);
 
             $target = $file->versions()->where('number', $number)->first();
@@ -170,14 +175,14 @@ class FileEditor
      * with the file locked, and write the result as a new version.
      *
      * A reply that fails partway is written again from the start, and would
-     * repeat its edits. So each one is recorded against the reply, and an
+     * repeat its edits. So each one is logged as an action of the reply, and an
      * edit identical to one an earlier attempt (or an earlier call of this
      * one) already made is skipped and reported as already done.
      *
      * @param  list<mixed>  $operation  What identifies this edit: its kind and arguments.
      * @param  Closure(string): array{0: string, 1: string}  $change  Given the current text, returns the new text and a summary.
      */
-    private function apply(File $file, Message $reply, array $operation, Closure $change): string
+    private function apply(File $file, Message $reply, array $operation, Closure $change, ActionType $type = ActionType::FileEdit): string
     {
         if (! $file->kind->isEditable()) {
             return "{$file->name} is a {$file->kind->label()} file. Only markdown files (.md, .txt) can be edited; the others are read.";
@@ -186,7 +191,7 @@ class FileEditor
         $hash = hash('sha256', json_encode([$file->id, ...$operation]));
 
         try {
-            return DB::transaction(function () use ($file, $reply, $hash, $change): string {
+            return DB::transaction(function () use ($file, $reply, $hash, $change, $type): string {
                 $current = File::query()->lockForUpdate()->findOrFail($file->id)->currentVersion;
 
                 $done = $this->attempt->alreadyDid($hash);
@@ -204,6 +209,13 @@ class FileEditor
                 $version = $this->writer->write($file, $body, MessageAuthor::Donna, $summary, $reply, $hash);
 
                 $this->library->touch($file, $reply, FileRole::Edited);
+
+                // Logged in the same transaction as the version: one never exists without the other.
+                $this->actions->record($type, new Change(
+                    message: '',
+                    summary: "{$file->name} (file #{$file->id}): {$summary}, now version {$version->number}",
+                    payload: ['file_id' => $file->id, 'version_id' => $version->id, 'version' => $version->number],
+                ), $hash);
 
                 return "{$summary}. {$file->name} is now at version {$version->number}.";
             });

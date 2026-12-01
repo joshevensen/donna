@@ -11,9 +11,10 @@ use Illuminate\Support\Facades\Cache;
 use RuntimeException;
 
 /**
- * The one place that talks to GitHub's API. Read-only: every call is a GET,
- * apart from trading for a token and GraphQL queries, which are POSTs that
- * change nothing.
+ * The one place that talks to GitHub's API. Everything is a read (a GET, or
+ * a POST that changes nothing: trading for a token, a GraphQL query) except
+ * `write()`, which is the only way anything on GitHub is ever changed, and
+ * is only called to carry out an action Josh approved or trust allows.
  *
  * It watches the rate limit as it goes and stops before the allowance runs
  * out, by throwing RateLimited; the job that was asking picks up again after
@@ -42,6 +43,70 @@ class GitHub
     public function installations(): array
     {
         return iterator_to_array($this->pages($this->tokens->asApp(...), '/app/installations', ['per_page' => 100]), false);
+    }
+
+    /**
+     * One installation, as GitHub has it now: its account and what it is allowed to do.
+     *
+     * @return array<string, mixed>
+     */
+    public function installation(int $installationId): array
+    {
+        return $this->tokens->asApp()->get("/app/installations/{$installationId}")->throw()->json();
+    }
+
+    /**
+     * Change something on GitHub: a POST or a DELETE, sent exactly once.
+     *
+     * Unlike a read it is never retried here: a write that timed out may
+     * have happened. The response comes back whatever its status, for the
+     * caller to put into plain words. A dropped connection throws, and the
+     * caller treats that as "unknown whether it happened".
+     *
+     * @param  array<string, mixed>  $body
+     *
+     * @throws RateLimited Before anything is sent, when the allowance is already spent.
+     */
+    public function write(int $installationId, string $method, string $path, array $body = []): Response
+    {
+        // A redirect is never followed: a POST that is redirected is sent on as a GET,
+        // which would come back as a success having posted nothing.
+        $response = Tokens::request()
+            ->withoutRedirecting()
+            ->withToken($this->readyToWrite($installationId))
+            ->send($method, $path, $body === [] ? [] : ['json' => $body]);
+
+        if ($response->status() === 401) {
+            $this->tokens->forget($installationId);
+        }
+
+        // Noted for the calls that follow; this one has been sent either way.
+        rescue(fn () => $this->noteAllowance($installationId, $response), report: false);
+
+        return $response;
+    }
+
+    /**
+     * Everything a write needs before it is sent: room in the rate limit,
+     * and a token. Called on its own first, so a failure here is known to
+     * have sent nothing.
+     *
+     * @throws RateLimited
+     */
+    public function readyToWrite(int $installationId): string
+    {
+        $this->waitIfSpent($installationId);
+
+        return $this->tokens->forInstallation($installationId);
+    }
+
+    /**
+     * A token keeps the permissions it was made with, so one made before
+     * the installation's permissions changed is dropped.
+     */
+    public function forgetToken(int $installationId): void
+    {
+        $this->tokens->forget($installationId);
     }
 
     /**

@@ -71,7 +71,7 @@ Where this section is silent, follow Laravel and React best practice, `CLAUDE.md
 
 ### The GitHub App
 
-- **Permissions, all read-only:** Metadata, Contents, Issues, Pull requests, Checks, Commit statuses. Nothing else. Phase 5 adds write permissions, and Josh approves the change on GitHub when it does.
+- **Permissions, all read-only:** Metadata, Contents, Issues, Pull requests, Checks, Commit statuses. Nothing else. Phase 5 changed Issues to read and write, for comments, new issues and labels ([`phase-5.md`](phase-5.md)); each account's owner accepts that change on GitHub, and an installation stays read-only until they do.
 - **Webhook events:** Installation and installation repositories, Repository, Push, Milestone, Issues, Issue comment, Pull request, Pull request review, Pull request review comment, Check suite, Check run, Status.
 - **Webhook URL:** `https://{donna's host}/api/webhooks/github`, with the secret. Outside `/api/v1` because GitHub, not a Donna client, calls it.
 - **Who can install it:** an App that only its owner can install can't be installed on an org *(unverified)*, so the App is set to "Any account" and Donna only accepts installations on the accounts named in `DONNA_GITHUB_ACCOUNTS` (`joshevensen,ptrnformat`). An installation on any other account is recorded as ignored and never synced. Anyone could install a public App, so this check is what keeps a stranger's repos out.

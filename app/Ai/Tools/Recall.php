@@ -2,6 +2,8 @@
 
 namespace App\Ai\Tools;
 
+use App\Actions\ReplyAttempt;
+use App\Ai\Contracts\Classified;
 use App\Memory\Context\RelatedChunk;
 use App\Memory\Context\RelatedExchange;
 use App\Memory\Context\RelatedFact;
@@ -15,7 +17,7 @@ use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
 
-class Recall implements Tool
+class Recall implements Classified, Tool
 {
     public function __construct(
         private Message $message,
@@ -23,7 +25,13 @@ class Recall implements Tool
         private HybridSearch $search,
         private Recollection $recollection,
         private MemoryRenderer $renderer,
+        private ReplyAttempt $attempt,
     ) {}
+
+    public static function changes(): array
+    {
+        return [];
+    }
 
     public function name(): string
     {
@@ -63,6 +71,11 @@ class Recall implements Tool
             $this->search->sources($input['query'], $embedding, nearOnly: false)->scores,
             config('donna.context.related_sources'),
         );
+
+        // Synced repo text is other people's writing: the reply has now read some.
+        if ($sources->isNotEmpty()) {
+            $this->attempt->noteOutsideText();
+        }
 
         if ($exchanges->isEmpty() && $facts->isEmpty() && $chunks->isEmpty() && $sources->isEmpty()) {
             return 'Nothing in memory matches that.';

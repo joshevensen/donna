@@ -2,6 +2,8 @@
 
 namespace App\Ai\Tools;
 
+use App\Ai\Contracts\Classified;
+use App\Ai\Contracts\ReadsOutsideText;
 use App\Code\RepositoryFinder;
 use App\Code\SyncedText;
 use App\Code\WorkFinder;
@@ -14,13 +16,18 @@ use Illuminate\Validation\Rule;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
 
-class FindWork implements Tool
+class FindWork implements Classified, ReadsOutsideText, Tool
 {
     public function __construct(
         private RepositoryFinder $repositories,
         private WorkFinder $finder,
         private WorkText $text,
     ) {}
+
+    public static function changes(): array
+    {
+        return [];
+    }
 
     public function name(): string
     {

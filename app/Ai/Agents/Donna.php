@@ -5,6 +5,7 @@ namespace App\Ai\Agents;
 use App\Ai\Bundles\GitHubBundle;
 use App\Ai\Contracts\TracksCost;
 use App\Ai\Middleware\AnswerOnFinalStep;
+use App\Ai\Tools\ActionLog;
 use App\Ai\Tools\AppAction;
 use App\Ai\Tools\CorrectFact;
 use App\Ai\Tools\CostReport;
@@ -109,6 +110,7 @@ class Donna implements Agent, Conversational, HasMiddleware, HasProviderOptions,
             resolve(DecideCharacterChange::class, $about),
             resolve(UpdateInterview::class),
             resolve(CostReport::class),
+            resolve(ActionLog::class),
             resolve(AppAction::class, $writing),
             resolve(CreateFile::class, $writing),
             resolve(ReadFile::class),

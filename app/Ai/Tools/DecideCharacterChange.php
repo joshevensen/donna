@@ -2,17 +2,26 @@
 
 namespace App\Ai\Tools;
 
+use App\Actions\Actions;
+use App\Ai\Contracts\Classified;
+use App\Enums\ActionStatus;
+use App\Enums\ActionType;
 use App\Enums\CharacterProfileStatus;
+use App\Models\Action;
 use App\Models\CharacterProfile;
 use App\Models\Message;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
-use Illuminate\Support\Facades\DB;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
 
-class DecideCharacterChange implements Tool
+class DecideCharacterChange implements Classified, Tool
 {
-    public function __construct(private Message $message) {}
+    public function __construct(private Message $message, private Actions $actions) {}
+
+    public static function changes(): array
+    {
+        return [ActionType::CharacterDecide];
+    }
 
     public function name(): string
     {
@@ -41,21 +50,35 @@ class DecideCharacterChange implements Tool
             return 'Josh has not seen this proposal yet. Ask him, and record his decision once he answers.';
         }
 
-        if (! $input['approve']) {
-            $proposal->update(['status' => CharacterProfileStatus::Rejected, 'decided_at' => now()]);
+        $approve = (bool) $input['approve'];
 
-            return "Version {$proposal->version} rejected. You stay as you are.";
+        // If the proposal itself was written in a reply that had read text from outside, that
+        // text may have written it: approving it then takes his tap, as it would in such a reply.
+        $writtenAfterReadingOutside = Action::query()
+            ->where('type', ActionType::CharacterPropose)
+            ->where('payload->character_profile_id', $proposal->id)
+            ->where('read_outside_text', true)
+            ->exists();
+
+        $action = $this->actions->propose(
+            ActionType::CharacterDecide,
+            ($approve ? 'Approve' : 'Reject')." character profile version {$proposal->version}",
+            ['character_profile_id' => $proposal->id, 'version' => $proposal->version, 'approved' => $approve],
+            mustAsk: $approve && $writtenAfterReadingOutside,
+        );
+
+        if (is_string($action)) {
+            return $action;
         }
 
-        DB::transaction(function () use ($proposal): void {
-            CharacterProfile::query()
-                ->where('status', CharacterProfileStatus::Active)
-                ->update(['status' => CharacterProfileStatus::Superseded]);
-
-            $proposal->update(['status' => CharacterProfileStatus::Active, 'decided_at' => now()]);
-        });
-
-        return "Version {$proposal->version} is now your character profile, starting with your next reply.";
+        return match ($action->status) {
+            ActionStatus::Executed => $approve
+                ? "Version {$proposal->version} is now your character profile, starting with your next reply."
+                : "Version {$proposal->version} rejected. You stay as you are.",
+            ActionStatus::Failed => "Not changed: {$action->error}",
+            default => "Not changed yet (action #{$action->id}). Text from GitHub or the web was read on the way to this, so making version {$proposal->version} who you are waits for Josh's tap: "
+                .'a card showing the whole profile sits under a reply. Tell him you are asking him to confirm it there. Nothing about you has changed.',
+        };
     }
 
     public function schema(JsonSchema $schema): array

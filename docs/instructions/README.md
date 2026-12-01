@@ -19,15 +19,15 @@ Each file is one task. Do them in this order the first time. Afterwards they are
 | 7 | [`backups.md`](backups.md) | Droplet backups and database dumps to Spaces |
 | 8 | [`mail.md`](mail.md) | The email provider that delivers sign-in codes, its DNS records, and signing in without email |
 | 9 | [`web-push.md`](web-push.md) | Notification keys, installing Donna to the iPhone's Home Screen, and turning notifications on |
-| 10 | [`github-app.md`](github-app.md) | Donna's GitHub App: creating it, its read-only permissions and events, storing its secrets with `donna:github`, installing it on your account and `ptrnformat`, and checking the first sync |
-| 11 | [`verify-setup.md`](verify-setup.md) | How to tell it all works |
+| 10 | [`github-app.md`](github-app.md) | Donna's GitHub App: creating it, its permissions and events, storing its secrets with `donna:github`, installing it on your account and `ptrnformat`, checking the first sync, and letting it write (the permission change each account has to accept) |
+| 11 | [`verify-setup.md`](verify-setup.md) | How to tell it all works, including approving, declining and trusting what Donna does on GitHub |
 
 ## Optional and reference
 
 | File | What it covers |
 |---|---|
 | [`environment-variables.md`](environment-variables.md) | Every setting: where it lives, its default, what it does |
-| [`operating.md`](operating.md) | Resizing, spend, updating, what files accumulate, and what to look at when something is off |
+| [`operating.md`](operating.md) | Resizing, spend, updating, what files accumulate, reading the log of what Donna did, and what to look at when something is off |
 
 ## Conventions
 

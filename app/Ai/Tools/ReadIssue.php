@@ -2,6 +2,8 @@
 
 namespace App\Ai\Tools;
 
+use App\Ai\Contracts\Classified;
+use App\Ai\Contracts\ReadsOutsideText;
 use App\Code\RepositoryFinder;
 use App\Code\SyncedText;
 use App\Code\WorkText;
@@ -17,7 +19,7 @@ use Illuminate\Support\Collection;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
 
-class ReadIssue implements Tool
+class ReadIssue implements Classified, ReadsOutsideText, Tool
 {
     /**
      * How many of the newest comments are given at once.
@@ -28,6 +30,11 @@ class ReadIssue implements Tool
         private RepositoryFinder $repositories,
         private WorkText $text,
     ) {}
+
+    public static function changes(): array
+    {
+        return [];
+    }
 
     public function name(): string
     {

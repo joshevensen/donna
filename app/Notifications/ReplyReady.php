@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Conversation\Bubbles;
+use App\Models\Action;
 use App\Models\Message;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -57,6 +58,17 @@ class ReplyReady extends Notification implements ShouldQueue
      */
     private function preview(): string
     {
+        // A reply that carries an approval says so first: that is what needs him.
+        $waiting = Action::query()->pending()->where('message_id', $this->reply->id)->orderBy('id')->pluck('summary');
+
+        if ($waiting->isNotEmpty()) {
+            return Str::limit(
+                'Approval needed: '.$waiting->first().($waiting->count() > 1 ? ' (and '.($waiting->count() - 1).' more)' : ''),
+                config('donna.push.body_characters'),
+                '…',
+            );
+        }
+
         $first = Bubbles::split($this->reply->body)[0] ?? '';
 
         return Str::limit(

@@ -1,4 +1,4 @@
-import type { AppAction, FileItem, LookupMatch, Message, ProjectSummary, RepositorySummary, Source } from '../api/types';
+import type { AppAction, Approval, FileItem, LookupMatch, Message, ProjectSummary, RepositorySummary, Source } from '../api/types';
 import { dateLabel, dayKey } from './dates';
 import { type CardFile, type FileState, withState } from './files';
 import type { OutboxItem } from './storage';
@@ -57,6 +57,8 @@ export interface BubbleRow {
     sources: Source[];
     /** Buttons she offered, drawn under the last bubble of the reply. */
     actions: AppAction[];
+    /** What waits on Josh's tap, or was decided, drawn as cards under the last bubble of the reply. */
+    approvals: Approval[];
     /**
      * File cards: what Josh attached, at the top of his bubble; what Donna
      * created, edited or opened, under the last bubble of her reply.
@@ -75,7 +77,7 @@ export interface BubbleRow {
 export type Row =
     | { kind: 'date'; key: string; label: string }
     | BubbleRow
-    | { kind: 'reply-failed'; key: string; replyId: number }
+    | { kind: 'reply-failed'; key: string; replyId: number; did: string[] }
     | { kind: 'typing'; key: string; joins: boolean };
 
 interface Options {
@@ -120,6 +122,7 @@ function bubblesOf(item: TimelineItem, states: Options['fileStates']): Array<Dra
                 createdAt: item.item.createdAt,
                 sources: [],
                 actions: [],
+                approvals: [],
                 files: (item.item.files ?? []).map((file) => withState({ ...file, role: 'attached' as const, kept: false, deleted: false }, states)),
                 listing: null,
                 cards: null,
@@ -140,6 +143,7 @@ function bubblesOf(item: TimelineItem, states: Options['fileStates']): Array<Dra
                 createdAt: item.note.createdAt,
                 sources: [],
                 actions: [],
+                approvals: [],
                 files: [],
                 listing: item.note.files?.map((file) => withState(file, states)) ?? null,
                 cards: item.note.cards ?? null,
@@ -152,7 +156,7 @@ function bubblesOf(item: TimelineItem, states: Options['fileStates']): Array<Dra
     const { message } = item;
 
     if (message.author === 'donna' && message.status === 'failed') {
-        return [{ kind: 'reply-failed', key: `failed:${message.id}`, replyId: message.id }];
+        return [{ kind: 'reply-failed', key: `failed:${message.id}`, replyId: message.id, did: message.did ?? [] }];
     }
 
     // A reply she is still writing has no words yet: the dots stand in for it.
@@ -181,6 +185,7 @@ function bubblesOf(item: TimelineItem, states: Options['fileStates']): Array<Dra
         createdAt: message.created_at,
         sources: message.sources,
         actions: whole && index === visible.length - 1 ? message.actions : [],
+        approvals: whole && index === visible.length - 1 ? (message.approvals ?? []) : [],
         files: carriesFiles(index) ? files : [],
         listing: null,
         cards: null,

@@ -2,11 +2,15 @@
 
 namespace App\Jobs;
 
+use App\Actions\Actions;
+use App\Actions\ReplyAttempt;
+use App\Actions\Report;
+use App\Actions\Trust;
 use App\Ai\Agents\Donna;
+use App\Code\SyncedText;
 use App\Enums\MessageStatus;
 use App\Files\Looks;
 use App\Files\ModelFile;
-use App\Files\ReplyAttempt;
 use App\Memory\ContextBuilder;
 use App\Memory\Embedder;
 use App\Models\File;
@@ -19,6 +23,7 @@ use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\Middleware\WithoutOverlapping;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Laravel\Ai\Files\File as Attachment;
 use Laravel\Ai\Responses\AgentResponse;
 use Laravel\Ai\Responses\Data\Citation;
@@ -84,7 +89,7 @@ class GenerateReply implements ShouldQueue
         ];
     }
 
-    public function handle(Embedder $embedder, ContextBuilder $contexts, Presence $presence, ModelFile $files, ReplyAttempt $attempt): void
+    public function handle(Embedder $embedder, ContextBuilder $contexts, Presence $presence, ModelFile $files, ReplyAttempt $attempt, Trust $trust): void
     {
         if (! $this->reply->isPending()) {
             return;
@@ -101,9 +106,10 @@ class GenerateReply implements ShouldQueue
         $context = $contexts->build($message);
         $looks = new Looks;
 
-        // If an earlier attempt at this reply already changed files, she is told, so
-        // she doesn't make the same changes in different words.
-        $attempt->begin($this->reply);
+        // If an earlier attempt at this reply already did things, she is told, so she
+        // doesn't do them again in different words. What the reply has read from
+        // outside is noted too: it decides whether a forgotten fact needs Josh's tap.
+        $attempt->begin($this->reply, readOutsideText: $context->memory->sources->isNotEmpty());
         $prompt = $context->prompt.$this->retryNote($attempt);
 
         $responses = collect([
@@ -142,8 +148,12 @@ class GenerateReply implements ShouldQueue
             throw new RuntimeException('The model returned an empty reply.');
         }
 
+        // What she did outside herself without asking gets a line of its own, written
+        // by code from the log: a trusted write is never silent, whatever she said.
+        $done = Report::for($this->reply);
+
         $this->reply->update([
-            'body' => $declined ? self::DECLINED : trim($response->text),
+            'body' => implode("\n\n", [$declined ? self::DECLINED : trim($response->text), ...$done]),
             'status' => MessageStatus::Complete,
             'error' => null,
             'meta' => array_filter([
@@ -153,6 +163,8 @@ class GenerateReply implements ShouldQueue
                 'sources' => $context->sources,
                 // Buttons Donna offered with `app_action` while writing this reply.
                 'actions' => $this->reply->meta['actions'] ?? [],
+                // Whether this reply read text from outside: GitHub or the web.
+                'read_outside_text' => $attempt->hasReadOutsideText(),
             ]),
         ]);
 
@@ -164,6 +176,10 @@ class GenerateReply implements ShouldQueue
         }
 
         $this->notifyUnlessWatching($presence);
+
+        // An offer to stop asking is made once: it is noted now that she has been told to
+        // make it. Last, and never fatal: the reply is already written.
+        rescue(fn () => $context->memory->trustOffers->each(fn (array $offer) => $trust->noteOffered($offer['type'], $offer['repository'])));
     }
 
     /**
@@ -199,19 +215,22 @@ class GenerateReply implements ShouldQueue
             'status' => MessageStatus::Failed,
             'error' => 'Donna could not reply. Your message is saved; send it again in a moment.',
         ]);
+
+        // A card can't wait under a reply that was never written.
+        resolve(Actions::class)->abandon($this->reply);
     }
 
     /**
      * What Donna is told when a reply is being written again after an
-     * earlier attempt already changed files.
+     * earlier attempt already did things: the actions logged for it.
      */
     private function retryNote(ReplyAttempt $attempt): string
     {
         $done = $attempt->summaries();
 
-        return $done === [] ? '' : "\n\n[An earlier attempt at this reply was cut short after it had already made these changes. "
-            ."They are saved: do not make them again. Carry on from there, and tell Josh about them as part of this reply.\n- "
-            .implode("\n- ", $done).']';
+        return $done === [] ? '' : "\n\n[An earlier attempt at this reply was cut short after it had already done these things. "
+            ."They are saved: do not do them again. Carry on from there, and tell Josh about them as part of this reply.\n- "
+            .implode("\n- ", array_map(fn (string $line): string => str_replace(['[', ']'], ['(', ')'], SyncedText::contain(Str::squish($line))), $done)).']';
     }
 
     /**

@@ -58,6 +58,25 @@ After Phase 4 is deployed and [github-app.md](github-app.md) has been followed. 
 - **It costs nothing to look.** `/issue`, `/doc`, `/repos` and `/projects` don't move the spend line under the input. Asking her does.
 - **Is it syncing?** Ask her "is GitHub syncing?". She only brings it up herself when it is failing.
 
+## Actions and approvals
+
+After [github-app.md, step 7](github-app.md#7-let-donna-write-to-github): `donna:github --status` says each account `can write`. Use a private repo and an issue you don't mind a test comment on. None of this has been run against real GitHub, so every line here is *(unverified)* until you have done it once.
+
+- **A comment waits for your tap.** Ask "comment on donna #1: testing approvals". Under her reply is a card: "Comment on donna #1", the issue's title, the exact words, **Approve** and **Decline**. On GitHub the issue has no new comment yet.
+- **Approve posts it once.** Tap **Approve**. The card reads "Posted · View on GitHub", and the link opens the comment, posted by the App with a `bot` tag. Reload the page: the card still says Posted and has no buttons.
+- **Decline drops it.** Ask for another comment and tap **Decline**. The card reads "Declined. Nothing was posted.", and GitHub has nothing new.
+- **A changed draft replaces the old one.** Ask for a comment, then say "shorter". A second card appears, and the first reads "Replaced by a newer draft" with no buttons.
+- **An issue and a label.** "File an issue on donna: test idea" gives a card with the title and a body that starts `<!-- orc:idea -->`. "Mark donna #1 ready" is refused in words until Orc publishes its labels (Phase 6): she says Orc hasn't defined any yet.
+- **`/decline`.** Ask for two comments without tapping either, then type `/decline`. Both cards read Declined, and she says how many there were.
+- **A public repo still asks.** Ask for a comment on an issue in a public repo. It gets a card whatever you have granted, and the card says the repo is public.
+- **The notification.** With the app closed and notifications on, ask for a comment from another device. The push reads "Approval needed: Comment on donna #1", and tapping it opens the chat with the card waiting.
+- **Trust, the long way.** After ten comments approved as she wrote them in one repo, her next reply offers to stop asking there. Say yes: a card asks "Stop asking before commenting in donna?" with **Stop asking** and **Keep asking**. Nothing is granted until you tap. After **Stop asking**, the next comment in that repo is posted at once and her reply ends "Commented on donna #1. View on GitHub". A comment in another repo still gets a card.
+- **Trust, the short way.** You don't have to wait for ten: say "just handle comments on donna from now on" and the same card appears.
+- **Taking it back.** Say "ask me before commenting on donna again". No card: her reply shows "Trust taken back: comments on donna", and the next comment there gets a card again.
+- **A mention still asks.** While she is trusted in a repo, ask for a comment that @mentions someone. It gets a card, which says why.
+- **Forgetting after reading GitHub.** Ask her to read an issue and, in the same message, to forget something she knows. A card lists the fact (and any earlier versions of it) with **Forget it** and **Decline**; nothing is forgotten until you tap. "Forget that" in a message where she reads nothing from GitHub or the web forgets at once, as before.
+- **The log.** On the server, the query under [operating.md](operating.md#what-she-did-the-action-log) lists everything above, each with whether you approved it.
+
 ## On the iPhone
 
 These can only be checked on the phone itself:
@@ -69,6 +88,8 @@ These can only be checked on the phone itself:
 - **A repo, an issue, a pull request and a doc in the viewer.** `/repos`, tap a repo, tap an issue, tap its pull request. Each covers the whole screen; the back arrow at the top left goes back one step and the cross closes it. The three tabs are easy to hit. A wide table in an issue (Orc's Decisions) scrolls sideways inside itself without moving the page.
 - **`/issue` and `/doc` from the command list.** Tap `/`, tap `/issue`: it goes into the field followed by a space and the keyboard stays up for the repo and number. When it opens the viewer, the keyboard drops.
 - **"GitHub"** at the top right of the viewer opens the issue or doc on GitHub, in Safari or the GitHub app, and there is a way back to Donna from the installed app.
+
+- **An approval card**: its text wraps inside the card without widening the page, a long draft scrolls inside its own box with the buttons still in reach, and **Approve** and **Decline** are easy to tap apart from each other.
 
 - **The keyboard, in the installed app and in a Safari tab.** Tap the input: it opens three lines tall and sits directly above the keyboard, with the newest message still visible above it. Type until it grows to six lines, then scrolls. Send: the keyboard stays up. Tap the thread or swipe the keyboard away: the input drops back to the bottom as a slim bar, with no gap under it and nothing cut off. The page behind never scrolls or bounces.
 - **The top of the screen** in the installed app: messages scroll up to the status bar and stop under it; the clock stays readable.

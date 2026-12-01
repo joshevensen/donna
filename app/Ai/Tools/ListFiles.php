@@ -2,6 +2,7 @@
 
 namespace App\Ai\Tools;
 
+use App\Ai\Contracts\Classified;
 use App\Enums\FileRole;
 use App\Files\FileLibrary;
 use App\Files\FileText;
@@ -12,13 +13,18 @@ use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
 
-class ListFiles implements Tool
+class ListFiles implements Classified, Tool
 {
     public function __construct(
         private Message $reply,
         private FileLibrary $library,
         private MemoryRenderer $renderer,
     ) {}
+
+    public static function changes(): array
+    {
+        return [];
+    }
 
     public function name(): string
     {

@@ -2,6 +2,7 @@
 
 namespace App\Ai\Tools;
 
+use App\Ai\Contracts\Classified;
 use App\Enums\FileKind;
 use App\Files\FileFinder;
 use App\Files\FileText;
@@ -11,9 +12,14 @@ use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
 
-class ReadFile implements Tool
+class ReadFile implements Classified, Tool
 {
     public function __construct(private FileFinder $files) {}
+
+    public static function changes(): array
+    {
+        return [];
+    }
 
     public function name(): string
     {

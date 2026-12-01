@@ -2,6 +2,10 @@
 
 namespace App\Ai\Tools;
 
+use App\Actions\Actions;
+use App\Actions\Change;
+use App\Ai\Contracts\Classified;
+use App\Enums\ActionType;
 use App\Enums\ProjectStatus;
 use App\Enums\ProjectTier;
 use App\Memory\ProjectLinker;
@@ -12,12 +16,18 @@ use Illuminate\Validation\Rule;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
 
-class UpdateProject implements Tool
+class UpdateProject implements Classified, Tool
 {
     public function __construct(
         private SubjectResolver $subjects,
         private ProjectLinker $links,
+        private Actions $actions,
     ) {}
+
+    public static function changes(): array
+    {
+        return [ActionType::ProjectUpdate];
+    }
 
     public function name(): string
     {
@@ -44,6 +54,14 @@ class UpdateProject implements Tool
             'summary' => ['nullable', 'string', 'max:5000'],
         ]);
 
+        return $this->actions->once(ActionType::ProjectUpdate, ['update_project', $input], fn (): Change|string => $this->update($input));
+    }
+
+    /**
+     * @param  array<string, mixed>  $input
+     */
+    private function update(array $input): Change|string
+    {
         $project = $this->subjects->project($input['project']);
         $created = $project === null;
 
@@ -65,6 +83,15 @@ class UpdateProject implements Tool
             $project->aliases = collect([...$project->aliases, ...$input['aliases']])->unique()->values()->all();
         }
 
+        $changed = array_keys($project->getDirty());
+
+        if (! $created && $changed === []) {
+            // Its topics may have been named since: the link is refreshed either way, as before.
+            $this->links->linkProject($project);
+
+            return "{$project->name} (project #{$project->id}) is already that way. Nothing changed.";
+        }
+
         if ($created || $project->isDirty('status')) {
             $project->status_changed_at = now();
         }
@@ -74,9 +101,13 @@ class UpdateProject implements Tool
 
         $this->links->linkProject($project);
 
-        return ($created ? 'Now tracking' : 'Updated')." {$project->name} (project #{$project->id}): "
-            .implode(', ', array_filter([$project->tier?->value, $project->status->value]))
-            .", owned by {$project->owner->name}.";
+        $now = implode(', ', array_filter([$project->tier?->value, $project->status->value]));
+
+        return new Change(
+            message: ($created ? 'Now tracking' : 'Updated')." {$project->name} (project #{$project->id}): {$now}".($project->owner === null ? '.' : ", owned by {$project->owner->name}."),
+            summary: ($created ? 'Started tracking' : 'Updated')." {$project->name} (project #{$project->id}): {$now}",
+            payload: ['project_id' => $project->id, 'created' => $created, 'changed' => $changed],
+        );
     }
 
     public function schema(JsonSchema $schema): array

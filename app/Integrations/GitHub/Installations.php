@@ -23,15 +23,40 @@ class Installations
 
     /**
      * Note an installation, deciding from its account whether it is allowed.
+     *
+     * @param  array<string, string>|null  $permissions  What GitHub says the installation may do ("issues" => "write"). Null keeps what was known.
      */
-    public function record(int $id, string $account): bool
+    public function record(int $id, string $account, ?array $permissions = null): bool
     {
         $allowed = collect(config('donna.github.accounts'))
             ->contains(fn (string $name): bool => strcasecmp($name, $account) === 0);
 
-        $this->put($id, ['account' => $account, 'status' => $allowed ? self::ALLOWED : self::IGNORED]);
+        $known = $this->all()[(string) $id]['permissions'] ?? null;
+
+        // A cached token keeps the permissions it was made with: a change means a new one is needed.
+        if ($permissions !== null && $permissions != $known) {
+            resolve(Tokens::class)->forget($id);
+        }
+
+        $this->put($id, array_filter([
+            'account' => $account,
+            'status' => $allowed ? self::ALLOWED : self::IGNORED,
+            // An installation Donna ignores has nothing of it kept beyond its name.
+            'permissions' => $allowed ? ($permissions ?? $known) : null,
+        ], fn (mixed $value): bool => $value !== null));
 
         return $allowed;
+    }
+
+    /**
+     * Whether GitHub has let this installation write issues, comments and
+     * labels. Changing the App's permissions isn't enough: each account's
+     * owner has to accept the change, and until they do the installation
+     * stays read-only.
+     */
+    public function canWrite(int $id): bool
+    {
+        return ($this->all()[(string) $id]['permissions']['issues'] ?? null) === 'write';
     }
 
     /**
@@ -53,7 +78,7 @@ class Installations
 
             $listed[] = (int) $installation['id'];
 
-            $this->record((int) $installation['id'], $installation['account']['login']);
+            $this->record((int) $installation['id'], $installation['account']['login'], $installation['permissions'] ?? null);
         }
 
         foreach (array_keys($this->allowed()) as $id) {
@@ -117,7 +142,7 @@ class Installations
     }
 
     /**
-     * @return array<string, array{account: string, status: string}>
+     * @return array<string, array{account: string, status: string, permissions?: array<string, string>}>
      */
     public function all(): array
     {
@@ -125,7 +150,7 @@ class Installations
     }
 
     /**
-     * @param  array{account: string, status: string}  $installation
+     * @param  array{account: string, status: string, permissions?: array<string, string>}  $installation
      */
     private function put(int $id, array $installation): void
     {

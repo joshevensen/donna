@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { api, ApiError, NetworkError } from '../api/client';
-import type { Costs, FileItem, Message } from '../api/types';
+import type { Approval, Costs, FileItem, Message } from '../api/types';
 import type { AttachedFile } from '../lib/attachments';
 import type { FileState } from '../lib/files';
 import { uuid } from '../lib/platform';
@@ -42,6 +42,10 @@ export interface Conversation {
     addNote: (text: string, who?: Note['who'], files?: FileItem[], cards?: NoteCards) => void;
     /** Take in a file as the server just described it (the viewer saw it, or changed it). */
     noteFile: (file: FileState & { id: number }) => void;
+    /** Josh's tap on an approval card. Comes back with the approval as it now stands, and its card follows. */
+    decide: (id: number, decision: 'approve' | 'decline') => Promise<Approval>;
+    /** /decline: decline everything that is waiting. Comes back with how many there were. */
+    declineAll: () => Promise<number>;
 }
 
 function localTime(item: TimelineItem): string {
@@ -61,6 +65,9 @@ export function useMessages(): Conversation {
     const messages = useRef(new Map<number, Message>());
     const reveal = useRef<RevealQueue | null>(null);
     reveal.current ??= new RevealQueue(render);
+
+    // Whether the cards still waiting under older replies should be asked about on the next poll.
+    const cardsDue = useRef(false);
 
     const [outbox, setOutbox] = useState<OutboxItem[]>(() => storage.outbox());
     const [notes, setNotes] = useState<Note[]>([]);
@@ -149,6 +156,19 @@ export function useMessages(): Conversation {
             }
 
             noteFiles(incoming.flatMap((message) => message.files ?? []));
+
+            // A changed draft arrives in a new reply. The card it replaces is in an older one,
+            // which polling never fetches again, so it is marked here.
+            const replaced = new Set(incoming.flatMap((message) => (message.approvals ?? []).map((approval) => approval.supersedes_id)));
+
+            for (const [id, message] of messages.current) {
+                if ((message.approvals ?? []).some((approval) => approval.status === 'pending' && replaced.has(approval.id))) {
+                    messages.current.set(id, {
+                        ...message,
+                        approvals: message.approvals!.map((approval) => (approval.status === 'pending' && replaced.has(approval.id) ? { ...approval, status: 'superseded', pings: [] } : approval)),
+                    });
+                }
+            }
 
             render();
         },
@@ -278,6 +298,36 @@ export function useMessages(): Conversation {
             .finally(() => setLoadingOlder(false));
     }, [loadingOlder, merge, nextBefore, reach]);
 
+    /** Lay new approvals over the ones the loaded messages hold. */
+    const noteApprovals = useCallback((change: (approval: Approval) => Approval) => {
+        for (const [id, message] of messages.current) {
+            if ((message.approvals ?? []).length > 0) {
+                messages.current.set(id, { ...message, approvals: message.approvals!.map(change) });
+            }
+        }
+
+        render();
+    }, []);
+
+    const decide = useCallback(
+        async (id: number, decision: 'approve' | 'decline'): Promise<Approval> => {
+            const decided = await (decision === 'approve' ? api.approveAction(id) : api.declineAction(id));
+
+            noteApprovals((approval) => (approval.id === decided.id ? decided : approval));
+
+            return decided;
+        },
+        [noteApprovals],
+    );
+
+    const declineAll = useCallback(async (): Promise<number> => {
+        const declined = await api.declineAllActions();
+
+        noteApprovals((approval) => (approval.status === 'pending' ? { ...approval, status: 'declined', pings: [] } : approval));
+
+        return declined;
+    }, [noteApprovals]);
+
     const addNote = useCallback(
         (text: string, who: Note['who'] = 'donna', files?: FileItem[], cards?: NoteCards) => {
             setNotes((existing) => [...existing, { id: uuid(), who, text, ...(files ? { files } : {}), ...(cards ? { cards } : {}), createdAt: new Date().toISOString() }]);
@@ -354,12 +404,24 @@ export function useMessages(): Conversation {
             // dots, not the checking, give up on an old one.
             const pending = known.filter((message) => message.author === 'donna' && message.status === 'pending');
 
+            // A card under an older reply can change without that reply changing: it was tapped on
+            // another device, replaced or declined by a later reply, or closed after being cut off.
+            // One that is being sent is asked about every time; the rest when there is reason to.
+            const undecided = (statuses: Approval['status'][]) => (message: Message) =>
+                !pending.includes(message) && (message.approvals ?? []).some((approval) => statuses.includes(approval.status));
+            const cards = known.filter(undecided(cardsDue.current ? ['pending', 'executing'] : ['executing']));
+
+            cardsDue.current = false;
+
             try {
                 const [fresh, ...replies] = await reach(() =>
-                    Promise.all([api.messages({ after: newest, limit: 100 }), ...pending.map((message) => api.message(message.id))]),
+                    Promise.all([api.messages({ after: newest, limit: 100 }), ...[...pending, ...cards].map((message) => api.message(message.id))]),
                 );
 
                 if (!stopped) {
+                    // A reply that has just finished may have replaced or declined a card under an older one.
+                    cardsDue.current = [...replies, ...fresh.data].some((message) => message.author === 'donna' && message.status !== 'pending');
+
                     merge([...replies, ...fresh.data]);
                     setFailedJobs(fresh.meta.failed_jobs ?? 0);
                     setCosts((current) => fresh.meta.costs ?? current);
@@ -385,6 +447,8 @@ export function useMessages(): Conversation {
 
         const onVisible = () => {
             if (document.visibilityState === 'visible') {
+                // Coming back to the app: anything may have been decided elsewhere meanwhile.
+                cardsDue.current = true;
                 clearTimeout(timer);
                 run();
 
@@ -454,5 +518,7 @@ export function useMessages(): Conversation {
         loadOlder,
         addNote,
         noteFile,
+        decide,
+        declineAll,
     };
 }

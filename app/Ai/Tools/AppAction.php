@@ -2,6 +2,7 @@
 
 namespace App\Ai\Tools;
 
+use App\Ai\Contracts\Classified;
 use App\Enums\AppActionType;
 use App\Models\Message;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
@@ -15,12 +16,17 @@ use Laravel\Ai\Tools\Request;
  * confirm-first, and a browser only lets a tap ask for notification
  * permission anyway.
  */
-class AppAction implements Tool
+class AppAction implements Classified, Tool
 {
     /**
      * @param  Message  $reply  The reply being written. The job that finishes it saves the button with it.
      */
     public function __construct(private Message $reply) {}
+
+    public static function changes(): array
+    {
+        return [];
+    }
 
     public function name(): string
     {

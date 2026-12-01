@@ -2,17 +2,23 @@
 
 namespace App\Ai\Tools;
 
+use App\Actions\Actions;
+use App\Actions\Change;
+use App\Ai\Contracts\Classified;
+use App\Enums\ActionType;
 use App\Files\FileFinder;
 use App\Memory\SubjectResolver;
+use App\Models\File;
 use App\Models\Message;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
 
-class LinkFile implements Tool
+class LinkFile implements Classified, Tool
 {
     /**
      * @param  Message  $message  Josh's message, which a newly named topic's embedding is charged to.
@@ -21,7 +27,13 @@ class LinkFile implements Tool
         private Message $message,
         private FileFinder $files,
         private SubjectResolver $subjects,
+        private Actions $actions,
     ) {}
+
+    public static function changes(): array
+    {
+        return [ActionType::FileLink];
+    }
 
     public function name(): string
     {
@@ -50,35 +62,73 @@ class LinkFile implements Tool
             return $file;
         }
 
-        if ($input['unlink'] ?? false) {
-            $removed = collect($input['subjects'])
-                ->map(fn (array $subject): ?Model => match ($subject['type']) {
-                    'person' => $this->subjects->person($subject['name']),
-                    'project' => $this->subjects->project($subject['name']),
-                    default => $this->subjects->topic($subject['name']),
-                })
-                ->filter()
-                ->filter(fn (Model $subject): bool => DB::table('file_subjects')
-                    ->where(['file_id' => $file->id, 'subject_type' => $subject->getMorphClass(), 'subject_id' => $subject->getKey()])
-                    ->delete() > 0);
+        return $this->actions->once(ActionType::FileLink, ['link_file', $file->id, $input['subjects'], (bool) ($input['unlink'] ?? false)], fn (): Change|string => ($input['unlink'] ?? false)
+            ? $this->unlink($file, $input['subjects'])
+            : $this->link($file, $input['subjects']));
+    }
 
-            return $removed->isEmpty()
-                ? "{$file->name} wasn't linked to any of those."
-                : "{$file->name} is no longer linked to ".$removed->pluck('name')->implode(', ').'.';
+    /**
+     * @param  list<array{type: string, name: string}>  $named
+     */
+    private function unlink(File $file, array $named): Change|string
+    {
+        $removed = collect($named)
+            ->map(fn (array $subject): ?Model => match ($subject['type']) {
+                'person' => $this->subjects->person($subject['name']),
+                'project' => $this->subjects->project($subject['name']),
+                default => $this->subjects->topic($subject['name']),
+            })
+            ->filter()
+            ->filter(fn (Model $subject): bool => DB::table('file_subjects')
+                ->where(['file_id' => $file->id, 'subject_type' => $subject->getMorphClass(), 'subject_id' => $subject->getKey()])
+                ->delete() > 0);
+
+        if ($removed->isEmpty()) {
+            return "{$file->name} wasn't linked to any of those.";
         }
 
-        [$subjects, $missing] = $this->subjects->resolve($input['subjects'], $this->message);
+        return new Change(
+            message: "{$file->name} is no longer linked to ".$removed->pluck('name')->implode(', ').'.',
+            summary: "Unlinked {$file->name} (file #{$file->id}) from ".$removed->pluck('name')->implode(', '),
+            payload: ['file_id' => $file->id, 'unlinked' => $this->refs($removed)],
+        );
+    }
 
-        foreach ($subjects as $subject) {
-            DB::table('file_subjects')->insertOrIgnore([
-                'file_id' => $file->id,
-                'subject_type' => $subject->getMorphClass(),
-                'subject_id' => $subject->getKey(),
-            ]);
-        }
+    /**
+     * @param  list<array{type: string, name: string}>  $named
+     */
+    private function link(File $file, array $named): Change|string
+    {
+        [$subjects, $missing] = $this->subjects->resolve($named, $this->message);
 
-        return ($subjects === [] ? "{$file->name} wasn't linked to anything." : "{$file->name} is linked to ".collect($subjects)->pluck('name')->implode(', ').'.')
+        $added = collect($subjects)->filter(fn (Model $subject): bool => DB::table('file_subjects')->insertOrIgnore([
+            'file_id' => $file->id,
+            'subject_type' => $subject->getMorphClass(),
+            'subject_id' => $subject->getKey(),
+        ]) > 0);
+
+        $message = ($subjects === [] ? "{$file->name} wasn't linked to anything." : "{$file->name} is linked to ".collect($subjects)->pluck('name')->implode(', ').'.')
             .($missing === [] ? '' : ' Not linked to '.implode(', ', $missing).': no such project is tracked.');
+
+        // Already linked to all of them: nothing changed, so nothing to log.
+        if ($added->isEmpty()) {
+            return $message;
+        }
+
+        return new Change(
+            message: $message,
+            summary: "Linked {$file->name} (file #{$file->id}) to ".$added->pluck('name')->implode(', '),
+            payload: ['file_id' => $file->id, 'linked' => $this->refs($added)],
+        );
+    }
+
+    /**
+     * @param  Collection<int, Model>  $subjects
+     * @return list<array{type: string, id: int}>
+     */
+    private function refs(Collection $subjects): array
+    {
+        return $subjects->map(fn (Model $subject): array => ['type' => $subject->getMorphClass(), 'id' => $subject->getKey()])->values()->all();
     }
 
     public function schema(JsonSchema $schema): array

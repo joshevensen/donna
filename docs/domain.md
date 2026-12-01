@@ -40,9 +40,9 @@ Source of truth is [`vision.md`](vision.md). If this doc disagrees with it, one 
 
 ### Autonomy
 
-- **Action Type** — a kind of thing Donna can do (`email.send`, `calendar.hold`, `file.delete`). Has a **tier**: reversible-internal or external-irreversible.
-- **Action** — one attempt to do something. Proposed → (awaiting confirmation) → approved / edited / rejected → executed / failed. Records whether it ran autonomously. This is the audit log.
-- **Trust Grant** — permission to perform an Action Type without confirming, optionally scoped to a Person ("scheduling emails to Sarah"). Granted conversationally or accepted after Donna offers it. Revocable.
+- **Action Type** — a kind of thing Donna can change (`memory.remember`, `file.edit`, `github.comment`, `trust.grant`). A list in code, not rows. Has a **tier**: internal (runs at once), permanent on Josh's word (`memory.forget`), external (waits for a tap until trust is earned), or trust itself. A type also says whether trust can ever be offered for it, and whether it can apply in a public Repository.
+- **Action** — one thing Donna changed, or asked to. Pending → executing → executed / failed, or declined, or superseded by a changed draft. It holds exactly what will be or was done (its payload), the Repository it is about, the reply it happened in, whether it ran without a tap, the Trust Grant that let it, and whether that reply had read text from outside. Together the Actions are the audit log. Never deleted.
+- **Trust Grant** — permission to perform an Action Type without confirming, in one Repository. Offered by Donna after ten approvals as written, or asked for by Josh; granted only by his tap; declined, or revoked by his saying so. A Person as the scope ("scheduling emails to Sarah") arrives with email.
 
 ### Orchestration
 
@@ -93,9 +93,12 @@ Task / Goal ──< Nudge
 Device ──< Context Signal
 
 Action >── Action Type
-Action >── Person (optional)
-Action >── Job (optional)
-Trust Grant >── Action Type, Person (optional)
+Action >── Message (the reply it happened in)
+Action >── Repository (optional)
+Action >── Trust Grant (optional: the grant that let it run)
+Action >── Action (optional: the draft it replaced)
+Action >── Job (optional, with Orchestration)
+Trust Grant >── Action Type, Repository
 
 Job ──< Worker ──< Action
 Integration ──< Credential
@@ -141,12 +144,22 @@ Rules that hold everywhere, regardless of phase or which code path is running.
 - Something deleted on the host is gone from what Donna lists, finds and cites. It is marked removed, not deleted, and its Source Chunks go. An archived Repository contributes nothing until it is unarchived.
 - An event older than what is stored changes nothing, and a delivery is applied once, however many times it arrives. Something marked removed is never brought back by an event, only by the host listing it again.
 - An installation of Donna's app on an account Josh hasn't named is never read.
-- Linking a Repository to a Project changes Donna's records only. Nothing in this area writes to the host.
+- Linking a Repository to a Project changes Donna's records only. The sync never writes to the host. The only writes are Actions (a comment, an issue, a label), and they go through the action service like any other.
 
 **Autonomy**
-- An external-irreversible Action requires confirmation unless a matching Trust Grant exists.
-- Moving money and permanent deletion are never offered as Trust Grants — only granted when Josh asks explicitly.
-- Every Action Donna takes on her own is reported to Josh.
+- Everything Donna changes is an Action. A tool never changes anything outside Donna itself: it proposes, and one service decides whether it runs now or waits.
+- An external Action waits for Josh's tap unless a Trust Grant covers its type in that Repository. The model has no way to approve.
+- An approval runs the Action's stored payload, exactly once. It is marked executing before anything is sent, and an unclear result is failed ("unknown"), never retried.
+- A changed draft is a new Action that replaces the old one; the old one can no longer be approved.
+- Trust is per Action Type and per Repository. Nothing is shared between Repositories, and one created later starts with none. Ten approvals in a row, each as first proposed, earn one offer; a decline or a replaced draft starts the count again.
+- Loosening trust needs a tap; tightening doesn't. Granting is itself an Action that always waits for a tap. Taking trust back takes effect at once and starts the count again. Neither is ever covered by trust.
+- Donna's own words in a public Repository always wait for a tap, whatever has been granted. So does anything that @mentions someone or points at another issue or pull request.
+- Moving money and permanent deletion are never offered as Trust Grants — only granted when Josh asks explicitly. Forgetting a fact, and approving a change to Donna's character, run on Josh's word, unless text from outside was read on the way: then they wait for a tap. A forget also waits when he lately said no to it.
+- When nobody knows whether an external Action happened, it says so, and nothing like it is sent again without a tap.
+- Every Action is recorded, and reported when Josh asks. After an external Action that ran under trust, the reply says so in a line.
+- At most 20 Actions wait at once, and under trust at most a handful run in one reply. Declining everything that waits needs no confirmation.
+- Only Josh, signed in to the app, approves. No program does: not a token, not a Worker.
+- An Action never holds a credential, and a forgotten fact is logged by its number, never its words.
 - A Worker can never do something Donna herself isn't trusted to do.
 - Read access never implies write access. Reading email or texts grants nothing on the sending side.
 - Enforced server-side. Clients can't bypass it.

@@ -3,12 +3,12 @@
 namespace App\Providers;
 
 use Anthropic\Client;
+use App\Actions\ReplyAttempt;
 use App\Extraction\AnthropicBatchClient;
 use App\Extraction\Contracts\BatchClient;
 use App\Files\Pdf\ParserExtractor;
 use App\Files\Pdf\PdfTextExtractor;
 use App\Files\Pdf\PopplerExtractor;
-use App\Files\ReplyAttempt;
 use App\Models\Comment;
 use App\Models\Document;
 use App\Models\ExtractionRun;

@@ -115,6 +115,101 @@ class FakeGitHub
     }
 
     /**
+     * Accept writes to fibermade-app the way GitHub does: a comment or an
+     * issue comes back as GitHub would store it, and a label change comes
+     * back as the label list. The labels named exist in the repo.
+     *
+     * @param  list<string>  $labels  The labels the repo has.
+     */
+    public function acceptsWrites(array $labels = []): static
+    {
+        $bot = ['login' => 'donna-for-josh[bot]', 'id' => 990001, 'type' => 'Bot'];
+        $now = fn (): string => now()->utc()->toIso8601ZuluString();
+
+        $this->respond(self::APP.'/issues/*/comments', fn (Request $request): array => [
+            'id' => 9900 + count($this->written()),
+            'html_url' => 'https://github.com/joshevensen/fibermade-app/issues/'.basename(dirname(parse_url($request->url(), PHP_URL_PATH))).'#issuecomment-99',
+            'user' => $bot,
+            'body' => $request['body'],
+            'created_at' => $now(),
+            'updated_at' => $now(),
+        ], 201);
+
+        $issue = fn (array $with = []): array => [...self::fixture('issue-42'), 'updated_at' => $now(), ...$with];
+
+        $this->respond(self::APP.'/issues', fn (Request $request): array => $request->method() === 'GET' ? [] : $issue([
+            'id' => 5500077,
+            'number' => 77,
+            'html_url' => 'https://github.com/joshevensen/fibermade-app/issues/77',
+            'title' => $request['title'],
+            'body' => $request['body'],
+            'user' => $bot,
+            'labels' => [],
+            'milestone' => null,
+            'created_at' => $now(),
+        ]), 201);
+
+        foreach ($labels as $label) {
+            $this->respond(self::APP.'/labels/'.rawurlencode($label), ['id' => crc32($label), 'name' => $label, 'color' => 'ededed']);
+        }
+
+        // The issue as it is after whatever label changes were sent.
+        $onIssue = function (): array {
+            $have = ['migration'];
+
+            foreach ($this->written() as [$method, $path, $body]) {
+                if ($method === 'POST' && str_ends_with($path, '/issues/42/labels')) {
+                    $have = [...$have, ...$body['labels']];
+                }
+
+                if ($method === 'DELETE' && str_contains($path, '/issues/42/labels/')) {
+                    $have = array_diff($have, [rawurldecode(basename($path))]);
+                }
+            }
+
+            return array_map(fn (string $name): array => ['id' => crc32($name), 'name' => $name], array_values(array_unique($have)));
+        };
+
+        $this->respond(self::APP.'/issues/42/labels', fn (): array => $onIssue());
+        // Taking off a label the issue doesn't carry is a 404, as on GitHub.
+        $this->respond(self::APP.'/issues/42/labels/*', function (Request $request) use ($onIssue): array|PromiseInterface {
+            $label = rawurldecode(basename(parse_url($request->url(), PHP_URL_PATH)));
+            $carried = ['migration'];
+
+            // Everything written before this request decides what the issue carried when it arrived.
+            foreach (array_slice($this->written(), 0, -1) as [$method, $path, $body]) {
+                if ($method === 'POST' && str_ends_with($path, '/issues/42/labels')) {
+                    $carried = [...$carried, ...$body['labels']];
+                }
+
+                if ($method === 'DELETE' && str_contains($path, '/issues/42/labels/')) {
+                    $carried = array_diff($carried, [rawurldecode(basename($path))]);
+                }
+            }
+
+            return in_array($label, $carried, true) ? $onIssue() : Http::response(['message' => 'Label does not exist'], 404);
+        });
+        $this->respond(self::APP.'/issues/42', fn (): array => $issue(['labels' => $onIssue()]));
+
+        return $this;
+    }
+
+    /**
+     * Everything that was sent to change something on GitHub, in order.
+     *
+     * @return list<array{0: string, 1: string, 2: array<string, mixed>}>
+     */
+    public function written(): array
+    {
+        return collect($this->requests)
+            ->filter(fn (Request $request): bool => $request->method() !== 'GET'
+                && ! Str::is(['*/access_tokens', '/graphql'], parse_url($request->url(), PHP_URL_PATH)))
+            ->map(fn (Request $request): array => [$request->method(), parse_url($request->url(), PHP_URL_PATH), $request->data()])
+            ->values()
+            ->all();
+    }
+
+    /**
      * The paths asked for so far, in order, optionally only those matching a pattern.
      *
      * @return list<string>

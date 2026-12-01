@@ -2,6 +2,7 @@
 
 namespace App\Ai\Tools;
 
+use App\Ai\Contracts\Classified;
 use App\Enums\FileKind;
 use App\Files\Csv;
 use App\Files\CsvQuery;
@@ -17,12 +18,17 @@ use Throwable;
  * Totals, counts and filtered rows from a CSV, worked out in PHP. Donna
  * chooses the question; the arithmetic is never hers.
  */
-class QueryCsv implements Tool
+class QueryCsv implements Classified, Tool
 {
     public function __construct(
         private FileFinder $files,
         private CsvQuery $query,
     ) {}
+
+    public static function changes(): array
+    {
+        return [];
+    }
 
     public function name(): string
     {

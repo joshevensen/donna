@@ -32,7 +32,7 @@ class DonnaGitHub extends Command
     public function handle(GitHub $github): int
     {
         if ($this->option('status')) {
-            return $this->status();
+            return $this->status($github);
         }
 
         if ($this->option('sync')) {
@@ -165,7 +165,7 @@ class DonnaGitHub extends Command
     /**
      * What is connected, what has been read, and whether anything is wrong.
      */
-    private function status(): int
+    private function status(GitHub $github): int
     {
         $integration = Integration::github();
 
@@ -182,8 +182,18 @@ class DonnaGitHub extends Command
             $this->components->twoColumnDetail('Last error', $integration->last_error_at?->timezone(config('donna.timezone'))->format('M j, g:i A').': '.$integration->last_error);
         }
 
-        foreach ((new Installations($integration))->all() as $installation) {
-            $this->components->twoColumnDetail("Installed on {$installation['account']}", $installation['status']);
+        $installations = new Installations($integration);
+
+        // What each installation may do is asked of GitHub now, so this never shows an hour-old answer.
+        if (rescue(fn () => $installations->reconcile($github->installations()) ?? true, false, report: false) === false) {
+            $this->components->warn('Couldn\'t reach GitHub just now: what follows is as of the last sync.');
+        }
+
+        foreach ($installations->all() as $id => $installation) {
+            $this->components->twoColumnDetail("Installed on {$installation['account']}", $installation['status']
+                .($installation['status'] !== Installations::ALLOWED ? '' : ($installations->canWrite((int) $id)
+                    ? ', can write (issues, comments, labels)'
+                    : ', read-only: the new permissions haven\'t been accepted there yet')));
         }
 
         $this->components->twoColumnDetail('Repos', Repository::query()->active()->count().' ('.Repository::query()->active()->whereNull('synced_at')->count().' not read yet)');

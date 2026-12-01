@@ -2,18 +2,28 @@
 
 namespace App\Ai\Tools;
 
+use App\Actions\Actions;
+use App\Actions\Change;
+use App\Ai\Contracts\Classified;
 use App\Code\RepositoryFinder;
+use App\Enums\ActionType;
 use App\Memory\SubjectResolver;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
 
-class LinkRepository implements Tool
+class LinkRepository implements Classified, Tool
 {
     public function __construct(
         private RepositoryFinder $repositories,
         private SubjectResolver $subjects,
+        private Actions $actions,
     ) {}
+
+    public static function changes(): array
+    {
+        return [ActionType::RepositoryLink];
+    }
 
     public function name(): string
     {
@@ -41,24 +51,43 @@ class LinkRepository implements Tool
             return $repository;
         }
 
-        if ($input['unlink'] ?? false) {
-            $was = $repository->project?->name;
-            $repository->update(['project_id' => null]);
+        return $this->actions->once(ActionType::RepositoryLink, ['link_repository', $repository->id, $input], function () use ($repository, $input): Change|string {
+            if ($input['unlink'] ?? false) {
+                $was = $repository->project;
 
-            return $was === null
-                ? "{$repository->displayName()} wasn't in a project."
-                : "{$repository->displayName()} is no longer part of {$was}.";
-        }
+                if ($was === null) {
+                    return "{$repository->displayName()} wasn't in a project.";
+                }
 
-        $project = $this->subjects->project($input['project']);
+                $repository->update(['project_id' => null]);
 
-        if ($project === null) {
-            return "There is no project called \"{$input['project']}\". Propose it with propose_project (naming the repo), or use update_project if Josh has already said to track it.";
-        }
+                return new Change(
+                    message: "{$repository->displayName()} is no longer part of {$was->name}.",
+                    summary: "Took {$repository->displayName()} out of {$was->name}",
+                    payload: ['repository_id' => $repository->id, 'project_id' => null, 'was_project_id' => $was->id],
+                    repository: $repository,
+                );
+            }
 
-        $repository->update(['project_id' => $project->id]);
+            $project = $this->subjects->project($input['project']);
 
-        return "{$repository->displayName()} is now part of {$project->name} ({$project->status->value}).";
+            if ($project === null) {
+                return "There is no project called \"{$input['project']}\". Propose it with propose_project (naming the repo), or use update_project if Josh has already said to track it.";
+            }
+
+            if ($repository->project_id === $project->id) {
+                return "{$repository->displayName()} is already part of {$project->name}. Nothing changed.";
+            }
+
+            $repository->update(['project_id' => $project->id]);
+
+            return new Change(
+                message: "{$repository->displayName()} is now part of {$project->name} ({$project->status->value}).",
+                summary: "Made {$repository->displayName()} part of {$project->name}",
+                payload: ['repository_id' => $repository->id, 'project_id' => $project->id],
+                repository: $repository,
+            );
+        });
     }
 
     public function schema(JsonSchema $schema): array

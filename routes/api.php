@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\ActionController;
 use App\Http\Controllers\Api\V1\Auth\LoginCodeController;
 use App\Http\Controllers\Api\V1\Auth\SessionController;
 use App\Http\Controllers\Api\V1\CostController;
@@ -74,6 +75,12 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::post('push-subscriptions', [PushSubscriptionController::class, 'store'])->name('push-subscriptions.store');
         Route::delete('push-subscriptions', [PushSubscriptionController::class, 'destroy'])->name('push-subscriptions.destroy');
         Route::delete('presence', [PresenceController::class, 'destroy'])->name('presence.destroy');
+
+        // Josh's taps on an approval card, and /decline. The only way a waiting action ever runs:
+        // Donna has no tool that calls these.
+        Route::post('actions/decline', [ActionController::class, 'declineAll'])->name('actions.decline-all');
+        Route::post('actions/{action}/approve', [ActionController::class, 'approve'])->name('actions.approve');
+        Route::post('actions/{action}/decline', [ActionController::class, 'decline'])->name('actions.decline');
 
         // What the slash commands show: read-only, answered by queries, no model call.
         Route::get('projects', [ProjectController::class, 'index'])->name('projects.index');

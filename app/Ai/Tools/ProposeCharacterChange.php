@@ -2,6 +2,10 @@
 
 namespace App\Ai\Tools;
 
+use App\Actions\Actions;
+use App\Actions\Change;
+use App\Ai\Contracts\Classified;
+use App\Enums\ActionType;
 use App\Enums\CharacterProfileStatus;
 use App\Models\CharacterProfile;
 use App\Models\Message;
@@ -9,9 +13,14 @@ use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
 
-class ProposeCharacterChange implements Tool
+class ProposeCharacterChange implements Classified, Tool
 {
-    public function __construct(private Message $message) {}
+    public function __construct(private Message $message, private Actions $actions) {}
+
+    public static function changes(): array
+    {
+        return [ActionType::CharacterPropose];
+    }
 
     public function name(): string
     {
@@ -37,15 +46,21 @@ class ProposeCharacterChange implements Tool
             return "Version {$pending->version} is still waiting on Josh: \"{$pending->change_summary}\". Settle that one first.";
         }
 
-        $profile = CharacterProfile::create([
-            'version' => CharacterProfile::query()->max('version') + 1,
-            'body' => $input['body'],
-            'status' => CharacterProfileStatus::Proposed,
-            'change_summary' => $input['change_summary'],
-            'proposed_in_message_id' => $this->message->id,
-        ]);
+        return $this->actions->once(ActionType::CharacterPropose, ['propose_character_change', $input], function () use ($input): Change {
+            $profile = CharacterProfile::create([
+                'version' => CharacterProfile::query()->max('version') + 1,
+                'body' => $input['body'],
+                'status' => CharacterProfileStatus::Proposed,
+                'change_summary' => $input['change_summary'],
+                'proposed_in_message_id' => $this->message->id,
+            ]);
 
-        return "Proposed as version {$profile->version}. Tell Josh what would change and ask him. It takes effect only if he says yes.";
+            return new Change(
+                message: "Proposed as version {$profile->version}. Tell Josh what would change and ask him. It takes effect only if he says yes.",
+                summary: "Proposed character profile version {$profile->version}",
+                payload: ['character_profile_id' => $profile->id, 'version' => $profile->version],
+            );
+        });
     }
 
     public function schema(JsonSchema $schema): array

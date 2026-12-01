@@ -273,7 +273,7 @@ it('stops syncing an installation GitHub no longer lists or has suspended, and t
     fakeGitHub()->respond('/app/installations', $listed);
     $repository = Repository::factory()->named('fibermade-app')->create();
 
-    (new CatchUp)->handle(app(GitHub::class));
+    app()->call([new CatchUp, 'handle']);
 
     expect($integration->refresh()->settings['installations']['1001']['status'])->toBe('removed')
         ->and($repository->refresh()->removed_at)->not->toBeNull();

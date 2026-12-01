@@ -2,7 +2,9 @@
 
 namespace App\Memory;
 
+use App\Actions\Trust;
 use App\Code\SyncedText;
+use App\Enums\ActionStatus;
 use App\Enums\CharacterProfileStatus;
 use App\Enums\FileRole;
 use App\Enums\InterviewAreaStatus;
@@ -20,6 +22,7 @@ use App\Memory\Context\RelatedPerson;
 use App\Memory\Context\RelatedSource;
 use App\Memory\Context\RelatedTopic;
 use App\Memory\Context\ReplyContext;
+use App\Models\Action;
 use App\Models\CharacterProfile;
 use App\Models\File;
 use App\Models\Integration;
@@ -50,6 +53,7 @@ class ContextBuilder
         private MemoryRenderer $renderer,
         private MentionResolver $mentions,
         private ContextSources $sources,
+        private Trust $trust,
         private FileContext $files,
         private FileLibrary $library,
     ) {}
@@ -187,6 +191,15 @@ class ContextBuilder
             sources: $this->relatedSources($message, $embedding, $relatedProjectIds),
             unlinkedRepositories: $this->unlinkedRepositories(),
             syncProblem: $this->syncProblem(),
+            waitingActions: Action::query()->pending()->with('repository')->orderBy('id')->get(),
+            declinedActions: Action::query()
+                ->where('status', ActionStatus::Declined)
+                ->where('decided_at', '>=', now()->subDays(config('donna.actions.declined_days')))
+                ->latest('decided_at')
+                ->limit(config('donna.actions.declined_shown'))
+                ->get(),
+            trustHeld: $this->trust->held(),
+            trustOffers: $this->trust->offersDue(),
         );
     }
 

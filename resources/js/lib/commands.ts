@@ -3,7 +3,7 @@
  | cost nothing. Anything else that starts with "/" is an ordinary message.
  */
 
-export type CommandName = 'cost' | 'doc' | 'files' | 'issue' | 'people' | 'projects' | 'repos' | 'settings';
+export type CommandName = 'cost' | 'decline' | 'doc' | 'files' | 'issue' | 'people' | 'projects' | 'repos' | 'settings';
 
 export interface CommandInfo {
     name: CommandName;
@@ -25,6 +25,7 @@ export interface ParsedCommand {
 /** Every command, alphabetical, as the command list shows them. */
 export const COMMANDS: CommandInfo[] = [
     { name: 'cost', text: '/cost', description: "What I've cost today and this month" },
+    { name: 'decline', text: '/decline', description: 'Decline everything waiting for your approval' },
     { name: 'doc', text: '/doc', args: 'repo doc', description: 'A doc from a repo, as written', usage: 'Use it like this: `/doc donna vision`' },
     { name: 'files', text: '/files', description: 'Your files, kept ones first' },
     { name: 'issue', text: '/issue', args: 'repo number', description: 'An issue or pull request, as written', usage: 'Use it like this: `/issue donna 42`' },

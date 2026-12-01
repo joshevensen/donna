@@ -205,6 +205,8 @@ describe('show', function () {
                 ],
                 'actions' => [['type' => 'enable_notifications', 'label' => 'Turn on notifications']],
                 'files' => [],
+                'approvals' => [],
+                'did' => [],
                 'client_key' => null,
                 'created_at' => $reply->created_at->toJSON(),
             ]]);

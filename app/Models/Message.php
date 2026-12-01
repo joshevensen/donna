@@ -84,6 +84,16 @@ class Message extends Model
     }
 
     /**
+     * What Donna changed, or asked to, while writing this reply.
+     *
+     * @return HasMany<Action, $this>
+     */
+    public function actions(): HasMany
+    {
+        return $this->hasMany(Action::class);
+    }
+
+    /**
      * @return HasOne<EvalExample, $this>
      */
     public function evalExample(): HasOne

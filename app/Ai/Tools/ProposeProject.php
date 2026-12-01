@@ -2,7 +2,11 @@
 
 namespace App\Ai\Tools;
 
+use App\Actions\Actions;
+use App\Actions\Change;
+use App\Ai\Contracts\Classified;
 use App\Code\RepositoryFinder;
+use App\Enums\ActionType;
 use App\Enums\ProjectStatus;
 use App\Enums\ProjectTier;
 use App\Memory\ProjectLinker;
@@ -13,13 +17,19 @@ use Illuminate\Validation\Rule;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
 
-class ProposeProject implements Tool
+class ProposeProject implements Classified, Tool
 {
     public function __construct(
         private SubjectResolver $subjects,
         private ProjectLinker $links,
         private RepositoryFinder $repositories,
+        private Actions $actions,
     ) {}
+
+    public static function changes(): array
+    {
+        return [ActionType::ProjectPropose];
+    }
 
     public function name(): string
     {
@@ -51,19 +61,26 @@ class ProposeProject implements Tool
                 .(empty($input['repositories']) ? '' : ' To make a repo part of it, use link_repository.');
         }
 
-        $project = Project::create([
-            'name' => trim($input['name']),
-            'summary' => $input['summary'] ?? null,
-            'owner_person_id' => $this->subjects->person($input['owner'] ?? 'Josh', create: true)->id,
-            'tier' => $input['tier'] ?? null,
-            'status' => ProjectStatus::Proposed,
-            'status_changed_at' => now(),
-        ]);
+        return $this->actions->once(ActionType::ProjectPropose, ['propose_project', $input], function () use ($input): Change {
+            $project = Project::create([
+                'name' => trim($input['name']),
+                'summary' => $input['summary'] ?? null,
+                'owner_person_id' => $this->subjects->person($input['owner'] ?? 'Josh', create: true)->id,
+                'tier' => $input['tier'] ?? null,
+                'status' => ProjectStatus::Proposed,
+                'status_changed_at' => now(),
+            ]);
 
-        $this->links->linkProject($project);
+            $this->links->linkProject($project);
 
-        return "Saved as a proposal (project #{$project->id}). It is not tracked until Josh says yes."
-            .$this->linkRepositories($project, $input['repositories'] ?? []);
+            $repositories = $this->linkRepositories($project, $input['repositories'] ?? []);
+
+            return new Change(
+                message: "Saved as a proposal (project #{$project->id}). It is not tracked until Josh says yes.".$repositories,
+                summary: "Proposed tracking {$project->name} (project #{$project->id})",
+                payload: ['project_id' => $project->id, 'repository_ids' => $project->repositories()->pluck('id')->all()],
+            );
+        });
     }
 
     /**

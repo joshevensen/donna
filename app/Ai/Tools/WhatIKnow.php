@@ -2,6 +2,7 @@
 
 namespace App\Ai\Tools;
 
+use App\Ai\Contracts\Classified;
 use App\Memory\MemoryRenderer;
 use App\Memory\SubjectResolver;
 use App\Models\Fact;
@@ -10,12 +11,17 @@ use Illuminate\Validation\Rule;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
 
-class WhatIKnow implements Tool
+class WhatIKnow implements Classified, Tool
 {
     public function __construct(
         private SubjectResolver $subjects,
         private MemoryRenderer $renderer,
     ) {}
+
+    public static function changes(): array
+    {
+        return [];
+    }
 
     public function name(): string
     {

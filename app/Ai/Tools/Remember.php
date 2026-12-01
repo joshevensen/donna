@@ -2,6 +2,10 @@
 
 namespace App\Ai\Tools;
 
+use App\Actions\Actions;
+use App\Actions\Change;
+use App\Ai\Contracts\Classified;
+use App\Enums\ActionType;
 use App\Enums\FactKind;
 use App\Enums\FactProvenance;
 use App\Memory\FactWriter;
@@ -14,13 +18,19 @@ use Illuminate\Validation\Rule;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
 
-class Remember implements Tool
+class Remember implements Classified, Tool
 {
     public function __construct(
         private Message $message,
         private FactWriter $facts,
         private SubjectResolver $subjects,
+        private Actions $actions,
     ) {}
+
+    public static function changes(): array
+    {
+        return [ActionType::MemoryRemember];
+    }
 
     public function name(): string
     {
@@ -55,18 +65,25 @@ class Remember implements Tool
             return "Already remembered as fact #{$existing->id}.";
         }
 
-        [$subjects, $missing] = $this->subjects->resolve($input['subjects'] ?? [], $this->message);
+        return $this->actions->once(ActionType::MemoryRemember, ['remember', $input], function () use ($input): Change {
+            [$subjects, $missing] = $this->subjects->resolve($input['subjects'] ?? [], $this->message);
 
-        $fact = $this->facts->write(
-            statement: $input['statement'],
-            kind: FactKind::from($input['kind'] ?? FactKind::Fact->value),
-            provenance: FactProvenance::Remember,
-            subjects: $subjects === [] ? [Person::josh()] : $subjects,
-            source: $this->message,
-        );
+            $fact = $this->facts->write(
+                statement: $input['statement'],
+                kind: FactKind::from($input['kind'] ?? FactKind::Fact->value),
+                provenance: FactProvenance::Remember,
+                subjects: $subjects === [] ? [Person::josh()] : $subjects,
+                source: $this->message,
+            );
 
-        return "Remembered as fact #{$fact->id}."
-            .($missing === [] ? '' : ' Not linked to '.implode(', ', $missing).': no such project is tracked.');
+            // The fact holds its own words; the log holds its number.
+            return new Change(
+                message: "Remembered as fact #{$fact->id}."
+                    .($missing === [] ? '' : ' Not linked to '.implode(', ', $missing).': no such project is tracked.'),
+                summary: "Remembered fact #{$fact->id}",
+                payload: ['fact_id' => $fact->id],
+            );
+        });
     }
 
     public function schema(JsonSchema $schema): array

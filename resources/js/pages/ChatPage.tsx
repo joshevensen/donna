@@ -75,7 +75,7 @@ export function ChatPage({ me }: { me: Me }) {
     // The shell is what rides above the keyboard: the chat's input, and the file's editor too.
     useKeyboardViewport(shell);
 
-    const { items, typing, fileStates, addNote, send, noteFile } = conversation;
+    const { items, typing, fileStates, addNote, send, noteFile, declineAll } = conversation;
 
     const rows = useMemo(
         () => buildRows(items, { timeZone: me.timezone, now: new Date(), typing, fileStates }),
@@ -123,6 +123,16 @@ export function ChatPage({ me }: { me: Me }) {
                 case 'people':
                     ANSWERS[command.name]()
                         .then((text) => addNote(text))
+                        .catch(failed);
+
+                    return;
+
+                // A tightening, so it needs no confirmation: nothing waiting can run after this.
+                case 'decline':
+                    declineAll()
+                        .then((declined) =>
+                            addNote(declined === 0 ? 'Nothing was waiting for your approval.' : `Declined ${declined === 1 ? 'the one thing' : `all ${declined} things`} that ${declined === 1 ? 'was' : 'were'} waiting. Nothing was posted or changed.`),
+                        )
                         .catch(failed);
 
                     return;
@@ -188,7 +198,7 @@ export function ChatPage({ me }: { me: Me }) {
                 }
             }
         },
-        [addNote, openViewer],
+        [addNote, declineAll, openViewer],
     );
 
     const onSend = useCallback(
@@ -274,6 +284,7 @@ export function ChatPage({ me }: { me: Me }) {
                         onProject={openProject}
                         onCommand={runCommand}
                         runAction={run}
+                        onDecide={conversation.decide}
                     />
 
                     {conversation.offline && (
