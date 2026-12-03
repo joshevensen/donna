@@ -54,12 +54,22 @@ Source of truth is [`vision.md`](vision.md). If this doc disagrees with it, one 
 What is synced, read-only, from where Josh's code lives (GitHub). The names are Donna's, not the host's, so another host could fill them.
 
 - **Repository** — one of Josh's code repos. Belongs to at most one Project; a Project can have several. An archived Repository, or one Donna can no longer see, is marked and leaves her lists and search; its rows stay, and it comes back whole if it returns. Forks are never synced.
-- **Issue** — an issue in a Repository, as written on the host: open or closed, with labels, assignees and maybe a Milestone. There is no status beyond that.
+- **Issue** — an issue in a Repository, as written on the host: open or closed, with labels, assignees and maybe a Milestone. There is no status beyond that. Since Phase 6 Issues are the old backlog only: new code work is a Code Task.
 - **Pull Request** — open, closed or merged, with the commit its branch is on now. May close Issues, as the host reports it.
 - **Milestone** — a name and maybe a due date in a Repository, with the Issues in it. What gives "what's left before the 25th?" an answer.
 - **Comment** — something someone wrote on an Issue or a Pull Request: in the conversation, as a review, or on a line of the diff. Never a Message: these are other people's words on the host, not the conversation.
 - **Check** — one CI result on one commit of a Pull Request. A Pull Request's **CI** (passing, failing, running, none) is worked out by code from the latest run of each Check on its current head commit only.
 - **Document** — a markdown file from a Repository's default branch: a README, a doc, one of Orc's rules. Read-only in Donna; unlike a File it has no versions and is never edited here.
+- **Source** — the code of a Repository's default branch, read through a working copy Donna keeps on her server. Read on demand by her code tools; never indexed, chunked or embedded, and never edited by Donna.
+
+### Work
+
+How Josh's code work is specced, queued and built. Lives in Donna; GitHub only holds the code and the Pull Requests.
+
+- **Code Task** — one unit of code work in one Repository: a title, a **tier** (trivial, normal, ui, exploratory), a **risk** (normal, money, auth), a position in the queue, and a **spec**, which is a File (so every edit is a version). Status: idea → draft → ready → building → review → done, with blocked, revise and dropped. Not a Task: a Task is something Josh has to do; a Code Task is something Claude Code builds.
+- **Parent Code Task** — groups Code Tasks for work across Repositories. Has no Repository, spec or Pull Request of its own; done when every child is.
+- **Dependency** — a Code Task that must be done before another can start.
+- **Run** — one Claude Code session working on a Code Task, started by Donna or the schedule. Donna knows its session link and when it started; nothing reports its tokens.
 
 ### Integrations and cost
 
@@ -111,8 +121,14 @@ Pull Request >──< Issue                 (the Issues it closes)
 Issue / Pull Request ──< Comment
 Pull Request ──< Check
 Document / Issue / Pull Request / Comment ──< Source Chunk
+Project ──< Code Task >── Repository
+Code Task ──< Code Task                 (parent and children)
+Code Task >──< Code Task                (depends on)
+Code Task ──> File                      (its spec; mockups and other attachments too)
+Code Task ──> Pull Request (optional)
+Code Task ──< Run ──< Cost
 
-Message / Job / extraction batch ──< Cost
+Message / Job / Run / extraction batch ──< Cost
 ```
 
 ---
@@ -145,6 +161,16 @@ Rules that hold everywhere, regardless of phase or which code path is running.
 - An event older than what is stored changes nothing, and a delivery is applied once, however many times it arrives. Something marked removed is never brought back by an event, only by the host listing it again.
 - An installation of Donna's app on an account Josh hasn't named is never read.
 - Linking a Repository to a Project changes Donna's records only. The sync never writes to the host. The only writes are Actions (a comment, an issue, a label), and they go through the action service like any other.
+- Source is read, never written. Donna's code tools read only the working copy of a synced Repository, and refuse a path outside it.
+
+**Work**
+- Only Josh marks a Code Task ready or says go on a revision, on his word in the chat. The model has no way to do either on its own.
+- At most one Code Task is building at a time, and a run builds only a Code Task it has claimed. A claim succeeds once.
+- A Code Task starts only when every Code Task it depends on is done. Dependencies never form a cycle.
+- A Code Task's Repository belongs to its Project.
+- A Pull Request counts as a Code Task's only when its marker was written from an account Orc posts from.
+- Neither Donna nor a run ever merges. Merging is Josh's.
+- A run's token reaches only the Code Task endpoints, and no other token is accepted there.
 
 **Autonomy**
 - Everything Donna changes is an Action. A tool never changes anything outside Donna itself: it proposes, and one service decides whether it runs now or waits.
@@ -169,7 +195,7 @@ Rules that hold everywhere, regardless of phase or which code path is running.
 - Donna never claims feelings, needs, or a human life she doesn't have, and never engages romantically.
 
 **Cost**
-- Every LLM call records exactly one Cost. A Job's cost is the sum of its Workers' Costs.
+- Every LLM call records exactly one Cost. A Job's cost is the sum of its Workers' Costs. A Run records one Cost with no token figures, because nothing reports them.
 - Every model call records exactly one Trace, including a call that failed (which has no Cost).
 - Deterministic work (fetch, filter, file ops, totals) never makes an LLM call.
 

@@ -112,19 +112,24 @@ Merging comes later, per repo, never offered after a count.
 
 **Done when:** Josh has Donna commenting, labelling and filing issues from the chat, approving each until she has earned trust, and can find everything she did in the log.
 
-## Phase 6 — Orchestration + Code Work
+## Phase 6 — Tasks + Code Work
 
-Donna runs the work, not just watches it.
+Josh and Donna write specs together; Claude Code builds them unattended and leaves a pull request for Josh to merge. Design in [`tech/phase-6.md`](tech/phase-6.md).
 
-- Jobs and scoped Workers on durable workflows, parallel by default. Durable workflows are introduced here
-- Per-job budgets and cost totals — including the declined attempts of refusal fallbacks, which Phase 1 doesn't record yet
-- Orc is adjusted to add labels (an issue's status) and to publish the set in its README under a `Labels` heading, which Donna reads and applies using Phase 5's write access
-- Checkpoints — jobs pause for confirmation and resume. Where an Orc run stops and asks (its interview, a mockup to approve, a scope that grew), that becomes a Donna question in the web chat
-- "What are you working on?"
-- Headless Claude Code runs with Orc on a droplet, when Josh is away; Donna watches the PR and CI and reports. Donna herself never merges; how that fits Orc, which merges its own pull requests once CI is green, is decided here
-- The token-economics question (Max subscription vs. headless credit or API) gets answered with real usage data
+- Code Tasks in Donna: a versioned markdown spec, tier, risk, dependencies, a parent for work across repositories, and a status. Only Josh marks one ready or says go on a revision
+- Spec sessions in the web chat: Donna proposes the tier, interviews and writes; Josh decides and attaches approved mockup screenshots
+- Donna reads the source of every synced repository (a working copy on her server, read-only tools), so specs fit the code
+- The queue: dependency order, one task building at a time to start
+- Unattended runs as Claude Code cloud scheduled tasks with Orc's new `/orc:task` (hexbyte#45), fired by Donna through the API trigger, hourly as a fallback. A draft PR first, tests from the acceptance criteria, CI green, a PR written for a two-minute review. Never merged by Donna or Orc
+- A small token-scoped API for the run: next, claim, report the PR, blocked, finished
+- Donna follows each task's PR through the existing GitHub sync, brings a run's questions to Josh as push notifications, and reports stalls
+- "What are you working on?" / "What's next?" answer from the queue
+- The old GitHub backlog is turned into Code Tasks in the chat; Josh closes the issues
+- Each code run records a cost row (trigger and duration; no token figures are available)
+- The usage question gets answered with real data: how many runs a week fit in the Max pool alongside Josh's own sessions, and how often a run is rejected for limits
+- *Under discussion: Jobs, Workers and durable workflows, with per-job budgets and the declined attempts of refusal fallbacks, were in this phase. Code work no longer needs them, and the proposal is to move them to Phase 7 ([open question](tech/phase-6.md#open-questions)).*
 
-**Done when:** Josh can hand Donna a specced issue and come back to a PR.
+**Done when:** Josh can mark a spec ready, do something else, and come back to a green PR that he can review in two minutes and merge.
 
 ## Phase 7 — Presence v1 + the native iOS app
 

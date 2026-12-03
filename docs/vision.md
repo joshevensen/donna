@@ -299,16 +299,21 @@ This is not a general-purpose agent harness. Orchestration exists to serve one p
 
 ### Code Work
 
-Donna doesn't write code herself — she runs Claude Code, which does, using the Orc plugin (in the `hexbyte` repo) for issue-to-merged-code work. Rebuilding a coding agent in Laravel would mean spending a year recreating something Anthropic ships and improves constantly. Same principle as Orc itself: orchestrate existing coding agents, don't replace them.
+Donna doesn't write code herself — she runs Claude Code, which does, using the Orc plugin (in the `hexbyte` repo). Rebuilding a coding agent in Laravel would mean spending a year recreating something Anthropic ships and improves constantly. Same principle as Orc itself: orchestrate existing coding agents, don't replace them.
 
-- **What Orc is today** — three skills. `ship` takes an idea, or an issue, to merged code in one session: a short interview, build-ready issues, mockups Josh approves, then it builds, checks and squash-merges on its own once CI is green, stopping only when the scope grew or it can't make progress. `idea` files an idea as an issue for later. `discuss` talks something through and changes nothing. It never deploys. Orc may change; Phase 6 decides how Donna uses it.
-- **Josh triggers, Donna tends** — Donna tracks which issues are ready and where each one stands, preps context, and nudges: "#42 is ready to ship." Josh runs Orc in Claude Code himself, on his Max subscription.
-- **Unattended runs** — when Josh is away, Donna can run Claude Code headless on a droplet with Orc installed. Where Orc would stop and ask (the interview, a mockup to approve, a scope that grew), that becomes a Donna question; the run resumes on Josh's answer.
-- **Donna watches GitHub** — PR status, CI, review comments, and Orc's decision records come back through the GitHub integration and are reported in her voice. She knows how Orc works because its own instructions are among the docs she syncs.
-- **Donna never merges** — Orc merges its own pull requests, by its own rules, inside a session Josh started. Donna herself never merges anything: when a merge is hers to bring about, she asks.
-- **No workarounds** — automated runs use only the headless channels Anthropic permits (the subscription's Agent SDK credit, or an API key). Donna never drives the interactive Claude Code interface to make automated use look interactive.
+- **Josh is the CEO, Donna the manager, Claude Code the engineer** — Josh decides what gets built and merges it. Donna interviews him and writes the specs, keeps the queue, and reports. Claude Code builds.
+- **Specs and the queue live in Donna, not on GitHub** — a unit of code work is a Code Task: a markdown spec (goal, decisions, testable acceptance criteria, what's out of scope, mockups for anything with screens), with a tier, a risk flag, dependencies and a status. Ordering and status never go through git or GitHub issues. GitHub is where the code and the pull requests are, nothing more. GitHub Projects ruled itself out: Claude Code can't reach it.
+- **Specs are written just in time** — only the next few tasks get a full spec; the rest stay ideas. Specs are for decisions, not discovery: when Josh won't know what he wants until he sees it, a throwaway prototype comes first.
+- **Donna reads the code** — she has read access to every synced repository's source, so her questions and specs fit what's actually there.
+- **Only Josh marks a task ready** — and only he says go on a revision. Then the work starts without him.
+- **Unattended runs** — a ready task runs as a Claude Code cloud scheduled task with Orc's `/orc:task` skill, in dependency order, one at a time to start. It opens a draft PR first, writes tests from the acceptance criteria, builds, gets CI green and leaves the PR ready for review. When it's stuck it asks one question on the PR and stops; Donna brings the question to Josh. It never guesses.
+- **The PR is the review** — written to be read in two minutes: the outcome, each acceptance criterion and the test that proves it, mockup beside result, deviations, what to read closely, what only Josh can check. It carries a snapshot of the spec, so the repo records what was built and why.
+- **Donna watches GitHub** — PR status, CI and review comments come back through the GitHub integration and move a task's status; she reports in her voice.
+- **Nobody merges but Josh** — neither Donna nor `/orc:task` ever merges. Josh's own Orc skills (`ship`, `idea`, `discuss`) stay for work he does outside Donna; `ship` merges its own pull requests there, in sessions he started.
+- **Keep it thin** — every feature has to answer: does the queue need it to order and run the work? No boards, labels, comment threads, due dates or estimates. Building a project-management tool is more fun than the projects it manages; that's the trap.
+- **No workarounds** — automated runs use only the headless channels Anthropic provides: cloud scheduled tasks on the Max subscription now, an API key if that goes away. The code worker sits behind one interface so the second driver can be added without changing the rest; it isn't built until it's needed. Donna never drives the interactive Claude Code interface to make automated use look interactive.
 
-**End goal:** Josh stops using Claude directly and works only through Donna — including the parts of an Orc run that need him. The open problem is token economics: interactive Claude Code draws from the Max subscription pool, while anything Donna drives draws from the headless credit or the API. Revisit with real usage data, and as Anthropic's terms evolve.
+**End goal:** Josh stops using Claude directly for code work on his projects and works through Donna. The open problem is usage: cloud runs draw from the same Max pool as his interactive sessions, so the question is how many runs fit alongside his own work. Revisit with real usage data, and as Anthropic's terms evolve.
 
 ---
 
@@ -477,16 +482,16 @@ Push notifications are required for Presence — Donna coming to Josh is the who
 
 Donna is paid for out of Josh's pocket, so cost discipline is a feature, not an afterthought.
 
-- **Subscription credit first** — Josh's Claude plan includes a monthly Agent SDK credit that covers headless Claude Code and Agent SDK use. Donna spends that first, tracks the balance, and warns before it runs out. An API key is the fallback — never the only option, and nothing in Donna depends on the subscription path, because Anthropic has changed these rules repeatedly.
-- **Model routing** — Haiku for simple tasks and workers doing retrieval, formatting, and simple tool calls; Sonnet for conversation and orchestration; Opus sparingly, only when deep reasoning is genuinely needed. Orc builds on small, low-risk issues run on Sonnet.
+- **Subscription first** — code work runs as Claude Code cloud scheduled tasks, drawn from Josh's Max subscription pool. Donna can't read that pool's balance; Josh sees it at claude.ai/settings/usage. Her own model calls use the API key. Nothing in Donna depends on the subscription path, because Anthropic has changed these rules repeatedly: code work can move to an API key behind the same interface.
+- **Model routing** — Haiku for simple tasks and workers doing retrieval, formatting, and simple tool calls; Sonnet for conversation and orchestration; Opus sparingly, only when deep reasoning is genuinely needed. Orc builds on small, low-risk tasks run on Sonnet.
 - **On-device triage is free** — high-volume classification on the Home Node runs on Apple's on-device model at no per-call cost
 - **Batch API** — passive memory extraction and other non-urgent background work run through Anthropic's batch API
 - **Prompt caching** — stable context (personality, profile, tool definitions) is cached; tool definitions are most of an agent's input tokens, which is why an integration's tools are only loaded when asked for
 - **Lean context** — only relevant memory chunks and skills are retrieved per message; the last stretch of conversation goes in as written, and anything older comes in only if it's relevant
 - **Code before LLM** — deterministic steps run as code, never as model calls
-- **Cost tracking** — every LLM call records one row in the `costs` table: model, tokens in, tokens out, cost in USD, which capability or job triggered it. Every orchestrated job tracks its total across all workers.
+- **Cost tracking** — every LLM call records one row in the `costs` table: model, tokens in, tokens out, cost in USD, which capability or job triggered it. Every orchestrated job tracks its total across all workers. The exception is a cloud code run: nothing reports its tokens or dollars, so it records one row with what triggered it and how long it ran, and no token figures.
 - **Visible to Josh** — "what did you cost me this month?" gets a straight answer
-- **Spend cap** — a hard monthly limit on the Anthropic API key, plus per-job budgets so a runaway autonomous task can't burn money unattended
+- **Spend cap** — a hard monthly limit on the Anthropic API key, plus per-job budgets so a runaway autonomous task can't burn money unattended. *(Open: for code runs, which report no dollars, the budget would be attempts and runs instead; see [`tech/phase-6.md`](tech/phase-6.md#open-questions).)*
 
 ---
 
