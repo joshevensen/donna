@@ -2,7 +2,7 @@
 
 Josh and Donna write specs together. Claude Code builds them unattended, in dependency order, while Josh is doing something else, and leaves a pull request for him to review and merge. Specs, ordering and status live in Donna, not on GitHub. GitHub is only where the code and the pull requests are. Scope is in [`phases.md`](../phases.md); concepts in [`domain.md`](../domain.md); the GitHub sync this watches pull requests through is [`phase-4.md`](phase-4.md); the approvals it gates "ready" with are [`phase-5.md`](phase-5.md). The Orc side is [hexbyte#45](https://github.com/joshevensen/hexbyte/issues/45).
 
-**Status:** draft, rewritten from scratch on 2026-12-03 from Josh's discussions with Donna (Dec 2–3) and with Claude Code (Dec 3). This replaces the earlier draft, which handed Orc specced GitHub issues and tracked them with labels. The user stories are proposed and still need Josh's pass. Nothing here is built. Josh answered the first round of open questions on 2026-12-03 (Donna reads all code; tests first; the backlog becomes Code Tasks in the chat; `Orc::idea()` goes), and the Vision, `phases.md`, `domain.md` and `CLAUDE.md` were updated to match; see [Docs this changes](#docs-this-changes). Two questions are still open.
+**Status:** draft, rewritten from scratch on 2026-12-03 from Josh's discussions with Donna (Dec 2–3) and with Claude Code (Dec 3). This replaces the earlier draft, which handed Orc specced GitHub issues and tracked them with labels. The user stories are proposed and still need Josh's pass. Nothing here is built. Josh answered the first round of open questions on 2026-12-03 (Donna reads all code; tests first; the backlog becomes Code Tasks in the chat; `Orc::idea()` goes), and the Vision, `phases.md`, `domain.md` and `CLAUDE.md` were updated to match; see [Docs this changes](#docs-this-changes). On 2026-12-03 Josh also settled the last two: Jobs and Workers move to Phase 7, and budgets are attempts.
 
 ---
 
@@ -48,7 +48,7 @@ Josh and Donna write specs together. Claude Code builds them unattended, in depe
 - Boards, labels, comment threads, notifications beyond the push for a question, due dates, estimates. The queue needs none of them.
 - Running several tasks at once.
 - Donna driving the mockup tool. Josh makes mockups himself.
-- Jobs, Workers and durable workflows in general (see [What happened to Jobs and Workers](#what-happened-to-jobs-and-workers)).
+- Jobs, Workers and durable workflows: moved to Phase 7 (see [What happened to Jobs and Workers](#what-happened-to-jobs-and-workers)).
 
 ---
 
@@ -208,11 +208,11 @@ The web app gets read-only `GET /code-tasks` and `GET /code-tasks/{id}` under th
 
 ### Cost
 
-Nothing returns tokens or dollars for a cloud run. Each run records a `costs` row with the trigger, task and duration, and no token figures. Josh sees real usage only at claude.ai/settings/usage. The task's budget is in attempts and runs, not USD: Orc stops after a fixed number of failed CI attempts and asks, and Donna won't fire a task that has already been run three times without reaching `review` until Josh says go. This breaks the Vision's rule that every call records tokens and USD; see below.
+Nothing returns tokens or dollars for a cloud run. Each run records a `costs` row with the trigger, task and duration, and no token figures. Josh sees real usage only at claude.ai/settings/usage. The task's budget is in attempts and runs, not USD: Orc stops after a fixed number of failed CI attempts and asks, and Donna won't fire a task that has already been run three times without reaching `review` until Josh says go. Decided 2026-12-03. The aim isn't to save usage for Josh's own sessions (those move to Donna too) but to make sure a stuck run doesn't spend what another task could use. The Vision's cost rule carries the exception.
 
 ### What happened to Jobs and Workers
 
-The old Phase 6 introduced Jobs, Workers and durable workflows for code work. With specs locked before a run starts, there are no gates mid-run, and a task's state is a row moved by the API and the webhook. No long-lived workflow is needed. The proposal is to move Jobs, Workers and durable workflows to the first phase that needs them, which is Presence (Phase 7). Per-job budgets go with them; the task's budget above covers code work.
+The old Phase 6 introduced Jobs, Workers and durable workflows for code work. With specs locked before a run starts, there are no gates mid-run, and a task's state is a row moved by the API and the webhook. No long-lived workflow is needed. Jobs, Workers and durable workflows move to Phase 7 (Presence), the first phase that needs them; decided 2026-12-03. Per-job budgets go with them; the attempt budget above covers code work. The only effect here: until Phase 7, "what are you working on?" covers Code Tasks only.
 
 ### Orc changes in Donna
 
@@ -220,7 +220,7 @@ The old Phase 6 introduced Jobs, Workers and durable workflows for code work. Wi
 
 ### Docs this changes
 
-Applied on 2026-12-03, except where a change waits on an open question (Jobs and Workers, budgets), which is marked in each doc:
+Applied on 2026-12-03:
 
 1. **`vision.md` → Code Work:**
    - "Josh triggers, Donna tends" and "Unattended runs" become: specs and the queue live in Donna; ready tasks run unattended as cloud scheduled tasks with `/orc:task`.
@@ -271,7 +271,4 @@ Run one small real task through the whole loop with the least that works: spec, 
 
 ### Open questions
 
-1. **Jobs, Workers and durable workflows move to Phase 7?** Code work doesn't need them. Until decided, `phases.md` keeps them in Phase 6, marked.
-2. **Budgets in attempts and runs** instead of dollars: acceptable? Until decided, the Vision's per-job USD budget stands, with the code-work exception marked.
-
-Settled 2026-12-03: Donna reads all code ([Reading the code](#reading-the-code)); tests first on every tier but `trivial`; the backlog becomes Code Tasks in the chat and Josh closes the issues by hand; `Orc::idea()` goes.
+None open. Settled 2026-12-03: Donna reads all code ([Reading the code](#reading-the-code)); tests first on every tier but `trivial`; the backlog becomes Code Tasks in the chat and Josh closes the issues by hand; `Orc::idea()` goes; Jobs, Workers and durable workflows move to Phase 7; budgets are attempts, not dollars.

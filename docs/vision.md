@@ -313,7 +313,7 @@ Donna doesn't write code herself — she runs Claude Code, which does, using the
 - **Keep it thin** — every feature has to answer: does the queue need it to order and run the work? No boards, labels, comment threads, due dates or estimates. Building a project-management tool is more fun than the projects it manages; that's the trap.
 - **No workarounds** — automated runs use only the headless channels Anthropic provides: cloud scheduled tasks on the Max subscription now, an API key if that goes away. The code worker sits behind one interface so the second driver can be added without changing the rest; it isn't built until it's needed. Donna never drives the interactive Claude Code interface to make automated use look interactive.
 
-**End goal:** Josh stops using Claude directly for code work on his projects and works through Donna. The open problem is usage: cloud runs draw from the same Max pool as his interactive sessions, so the question is how many runs fit alongside his own work. Revisit with real usage data, and as Anthropic's terms evolve.
+**End goal:** Josh stops using Claude directly for code work on his projects and works through Donna. Josh's own sessions move to Donna as this takes hold, so the Max pool is for the queue: the open problem is getting the most built from it, which is why a run that's stuck stops and asks instead of spending. Revisit with real usage data, and as Anthropic's terms evolve.
 
 ---
 
@@ -491,7 +491,7 @@ Donna is paid for out of Josh's pocket, so cost discipline is a feature, not an 
 - **Code before LLM** — deterministic steps run as code, never as model calls
 - **Cost tracking** — every LLM call records one row in the `costs` table: model, tokens in, tokens out, cost in USD, which capability or job triggered it. Every orchestrated job tracks its total across all workers. The exception is a cloud code run: nothing reports its tokens or dollars, so it records one row with what triggered it and how long it ran, and no token figures.
 - **Visible to Josh** — "what did you cost me this month?" gets a straight answer
-- **Spend cap** — a hard monthly limit on the Anthropic API key, plus per-job budgets so a runaway autonomous task can't burn money unattended. *(Open: for code runs, which report no dollars, the budget would be attempts and runs instead; see [`tech/phase-6.md`](tech/phase-6.md#open-questions).)*
+- **Spend cap** — a hard monthly limit on the Anthropic API key, plus per-job budgets so a runaway autonomous task can't burn money unattended. Code runs report no dollars, so their budget is attempts: a run stops after a fixed number of failed CI attempts and asks, and a task that has failed to reach review three times waits for Josh. The aim is that no run wastes usage another task could have used.
 
 ---
 

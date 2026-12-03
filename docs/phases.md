@@ -127,7 +127,8 @@ Josh and Donna write specs together; Claude Code builds them unattended and leav
 - The old GitHub backlog is turned into Code Tasks in the chat; Josh closes the issues
 - Each code run records a cost row (trigger and duration; no token figures are available)
 - The usage question gets answered with real data: how many runs a week fit in the Max pool alongside Josh's own sessions, and how often a run is rejected for limits
-- *Under discussion: Jobs, Workers and durable workflows, with per-job budgets and the declined attempts of refusal fallbacks, were in this phase. Code work no longer needs them, and the proposal is to move them to Phase 7 ([open question](tech/phase-6.md#open-questions)).*
+- Budgets are attempts, not dollars: Orc stops after a fixed number of failed CI attempts and asks; Donna won't start a Code Task again after three runs that didn't reach review until Josh says go
+- Jobs, Workers and durable workflows moved to Phase 7: code work doesn't need them
 
 **Done when:** Josh can mark a spec ready, do something else, and come back to a green PR that he can review in two minutes and merge.
 
@@ -145,9 +146,13 @@ Donna comes to Josh. The native app starts here, because Presence needs what the
 - UI starting points from the original vision draft: max chat width 600px centered on Mac with no panel open; input shows up to 15 lines then scrolls; three input rows (text / controls: settings + mic left, paperclip + submit right / attachment tags, only when present); initial load of the last 2–3 days
 
 **API**
+- Jobs and scoped Workers on durable workflows, parallel by default, moved from Phase 6. Durable workflows are introduced here; reminders that wait and follow-ups that chase need them
+- Per-job budgets and cost totals — including the declined attempts of refusal fallbacks, which Phase 1 doesn't record yet
+- Checkpoints — jobs pause for confirmation and resume
+- "What are you working on?" grows from Code Tasks to every job in flight
 - Tasks and Goals — captured explicitly or noticed in chat
 - Rule-based timing — not while driving or in a calendar block, batch at transitions
-- Code nudges, moved from Phase 4: "#42 is ready", a failing CI run, a PR waiting on Josh
+- Code nudges, moved from Phase 4: a PR waiting on Josh's review, a task blocked on his answer, a spec waiting for "ready"
 - Nudges with outcomes, persistent until done; "done," "snooze," "tomorrow" from chat or notification
 - "What's on my plate?"
 - Accountability — stall detection, asks why, dial set conversationally
