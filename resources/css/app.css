@@ -5,21 +5,22 @@
  */
 
 :root {
-    --donna-canvas: #0f0b0b;
-    --donna-inset: #1a1414;
-    --donna-panel: #1f1718;
-    --donna-raised: #2d2223;
-    --donna-hover: #3a2d2e;
-    --donna-accent: #7c3aed;
-    --donna-plum: #3a1a4d;
-    --donna-charcoal: #2a2a2a;
+    --donna-canvas: #07001a;
+    --donna-inset: #0e0326;
+    --donna-panel: #0b0221;
+    --donna-raised: #1a0b38;
+    --donna-hover: #26144a;
+    --donna-accent: #7b2cbf;
+    --donna-plum: #3c096c;
+    --donna-plum-deep: #10002b;
+    --donna-charcoal: #211c30;
     --donna-error: #e05a55;
     --donna-shirt: #f4ebe1;
-    --donna-tie: #1e1718;
+    --donna-tie: #10002b;
 
     --donna-shirt-65: rgb(244 235 225 / 65%);
     --donna-shirt-35: rgb(244 235 225 / 35%);
-    --donna-canvas-45: rgb(15 11 11 / 45%);
+    --donna-canvas-45: rgb(7 0 26 / 45%);
 
     --font-sans: ui-sans-serif, -apple-system, system-ui, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
     --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
@@ -648,6 +649,11 @@ button:disabled {
     cursor: auto;
 }
 
+/* In Donna's bubbles, code sits on the darkest indigo. */
+.row[data-who="donna"] .code-block {
+    background: var(--donna-plum-deep);
+}
+
 .code-block__bar {
     display: flex;
     align-items: center;
@@ -692,7 +698,7 @@ button:disabled {
     align-items: center;
     gap: 5px;
     padding: 15px 16px;
-    background: var(--donna-accent);
+    background: var(--donna-plum);
 }
 
 .typing__dot {

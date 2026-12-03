@@ -2,7 +2,7 @@
 
 How Donna looks and feels. [`vision.md`](vision.md) (UI section) says what the interface is — chat, dark mode only; this doc says what it's made of. Phase docs reference this for color, type, and components rather than redefining them, and put their own mockups in `docs/tech/phase-N.md`.
 
-Status: color, icon, and principles are settled (the palette was reworked before Phase 2: dark neutrals and a purple icon). The chat, its input, errors and the sign-in screen were built in Phase 2 ([`tech/phase-2.md`](tech/phase-2.md)), and the web app's stylesheet, `resources/css/app.css`, is where their exact sizes live. Attachments, file cards and the file viewer were built in Phase 3 ([`tech/phase-3.md`](tech/phase-3.md)). The project lines, repo cards and the repo, issue, pull request and doc views were built in Phase 4 ([`tech/phase-4.md`](tech/phase-4.md)). The approval card was built in Phase 5 ([`tech/phase-5.md`](tech/phase-5.md)). The components nothing has built yet (quick capture, the native apps) are still first drafts.
+Status: color, icon, and principles are settled (the palette was reworked before Phase 2, and again after Phase 5 to an indigo ramp from one purple scale). The chat, its input, errors and the sign-in screen were built in Phase 2 ([`tech/phase-2.md`](tech/phase-2.md)), and the web app's stylesheet, `resources/css/app.css`, is where their exact sizes live. Attachments, file cards and the file viewer were built in Phase 3 ([`tech/phase-3.md`](tech/phase-3.md)). The project lines, repo cards and the repo, issue, pull request and doc views were built in Phase 4 ([`tech/phase-4.md`](tech/phase-4.md)). The approval card was built in Phase 5 ([`tech/phase-5.md`](tech/phase-5.md)). The components nothing has built yet (quick capture, the native apps) are still first drafts.
 
 ---
 
@@ -10,7 +10,7 @@ Status: color, icon, and principles are settled (the palette was reworked before
 
 - **Dark only** — one theme, no toggle, no light variant. The web app and the native apps all declare dark.
 - **Chat is the interface** — the design is a quiet frame around a conversation. Chrome is minimal; color is used for meaning, not decoration.
-- **Dark neutrals, one purple** — surfaces are a ramp of warm near-blacks. Purple is the brand and the single interactive color: Donna's bubbles (a deep plum), the send button, the selected marker. Nothing else is purple, so in a conversation purple means her; Josh's bubbles are a neutral charcoal so the plum is the only color in the thread.
+- **Indigo dark, one purple voice** — surfaces are a ramp of near-blacks tinted indigo. Purple is the brand: Donna's bubbles are a deep plum, and the brighter Accent is the single interactive color (send, the selected marker). Josh's bubbles are a muted gray-violet, so in a conversation the plum is her.
 - **Doesn't beg for attention** — no badges that count up, no streaks, no decorative motion. Donna is measured by how much she helps, not how much she's used (see vision, Presence).
 - **Tailored, not flashy** — the icon is a suit and tie; the app should feel the same: deep, restrained, well-fitted.
 - **Web first, native later** — the web app is the first front end (see vision, UI). It uses plain HTML and CSS with system fonts and the tokens below. When the native apps arrive they use SwiftUI system components, Dynamic Type and platform conventions, with the same tokens.
@@ -19,33 +19,34 @@ Status: color, icon, and principles are settled (the palette was reworked before
 
 ## Color
 
-Two groups: a ramp of five dark neutrals for surfaces, and one bright purple for the things you act on. The purple is the icon's color.
+Every purple comes from one scale: `#10002B` `#240046` `#3C096C` `#5A189A` `#7B2CBF` `#9D4EDD` `#C77DFF` `#E0AAFF` ([coolors](https://coolors.co/palette/10002b-240046-3c096c-5a189a-7b2cbf-9d4edd-c77dff-e0aaff)). The surfaces are near-blacks tinted toward it; the lightest three shades are unused (Shirt text fails on them).
 
 ### Ink — surfaces
 
-Warm near-blacks, tinted a few degrees toward red so they don't read as cold gray. Numbers run dark to light; surfaces get lighter as they come forward.
+Near-blacks tinted indigo, darker than anything in the scale so Donna's bubbles can stay deep and still come forward. Numbers run dark to light; surfaces get lighter as they come forward.
 
 | # | Name | Hex | Role |
 |---|---|---|---|
-| 1 | Canvas | `#0F0B0B` | Page and window background — what everything sits on |
-| 2 | Inset | `#1A1414` | Hairlines and separators on Canvas; recessed fills (code blocks, table stripes, error banner) |
-| 3 | Panel | `#1F1718` | Sidebar, top bar, input bar, the project detail pane |
-| 4 | Raised | `#2D2223` | Cards, the input field, items in a sheet |
-| 5 | Hover | `#3A2D2E` | Hover and pressed backgrounds, the selected row, borders on Raised |
+| 1 | Canvas | `#07001A` | Page and window background — what everything sits on |
+| 2 | Inset | `#0E0326` | Hairlines and separators on Canvas; recessed fills (code blocks, table stripes, error banner) |
+| 3 | Panel | `#0B0221` | Sidebar, top bar, input bar, the project detail pane |
+| 4 | Raised | `#1A0B38` | Cards, the input field, items in a sheet |
+| 5 | Hover | `#26144A` | Hover and pressed backgrounds, the selected row, borders on Raised |
 
-### Purple — the brand and the interactive color
+### Purple — the brand
 
 | Name | Hex | Role |
 |---|---|---|
-| Accent | `#7C3AED` | The icon's background and the single interactive color: the send button, the selected-item marker, the Active dot. Never a page or panel background. |
-| Plum | `#3A1A4D` | Donna's chat bubbles: a deep, quiet surface with Shirt (warm cream) text. |
-| Lapel | `#5B21B6` | The icon's lapels only. |
+| Plum | `#3C096C` | Donna's chat bubbles and her typing dots: a deep surface with Shirt (warm cream) text. |
+| Plum Deep | `#10002B` | Code blocks inside Donna's bubbles. |
+| Accent | `#7B2CBF` | The icon's background and the single interactive color: the send button, the selected-item marker, the Active dot, the keep switch. Never a page or panel background. |
+| Lapel | `#5A189A` | The icon's lapels only. |
 
 ### Josh's bubbles
 
 | Name | Hex | Role |
 |---|---|---|
-| Charcoal | `#2A2A2A` | Josh's chat bubbles only. Neutral, with no warm tint, so Plum is the only color in a conversation. |
+| Charcoal | `#211C30` | Josh's chat bubbles only. A muted gray-violet, so Plum is the only real color in a conversation. |
 
 ### Error
 
@@ -55,12 +56,12 @@ Warm near-blacks, tinted a few degrees toward red so they don't read as cold gra
 
 ### Neutrals — text
 
-Two colors come straight from the icon (shirt and tie).
+Two colors come straight from the icon (shirt and tie). Shirt stays a warm cream against the cool indigo.
 
 | Name | Hex | Role |
 |---|---|---|
 | Shirt | `#F4EBE1` | Primary text and icons, on every surface including both kinds of bubble; primary buttons (with Tie text) |
-| Tie | `#1E1718` | Text on Shirt-colored fills |
+| Tie | `#10002B` | Text on Shirt-colored fills; the icon's knot |
 
 Secondary text is Shirt at 65% opacity; disabled is 35%. Don't introduce a pure white or pure black.
 
@@ -74,15 +75,18 @@ Measured (WCAG):
 
 | On | Shirt | Shirt 65% | Shirt 35% | Accent | Error |
 |---|---|---|---|---|---|
-| Canvas `#0F0B0B` | 16.6 : 1 | 7.3 : 1 | 2.8 : 1 | 3.4 : 1 | 5.4 : 1 |
-| Inset `#1A1414` | 15.4 : 1 | 7.1 : 1 | 2.9 : 1 | 3.2 : 1 | 5.0 : 1 |
-| Panel `#1F1718` | 14.9 : 1 | 6.9 : 1 | 2.9 : 1 | 3.1 : 1 | 4.8 : 1 |
-| Raised `#2D2223` | 13.1 : 1 | 6.4 : 1 | 2.9 : 1 | 2.7 : 1 | 4.2 : 1 |
-| Hover `#3A2D2E` | 11.2 : 1 | 5.7 : 1 | 2.7 : 1 | 2.3 : 1 | 3.6 : 1 |
+| Canvas `#07001A` | 17.4 : 1 | 7.4 : 1 | 2.7 : 1 | 2.9 : 1 | 5.6 : 1 |
+| Inset `#0E0326` | 16.8 : 1 | 7.3 : 1 | 2.8 : 1 | 2.8 : 1 | 5.4 : 1 |
+| Panel `#0B0221` | 17.1 : 1 | 7.3 : 1 | 2.8 : 1 | 2.8 : 1 | 5.5 : 1 |
+| Raised `#1A0B38` | 15.5 : 1 | 7.0 : 1 | 2.8 : 1 | 2.6 : 1 | 5.0 : 1 |
+| Hover `#26144A` | 13.9 : 1 | 6.5 : 1 | 2.8 : 1 | 2.3 : 1 | 4.5 : 1 |
+| Charcoal `#211C30` | 14.0 : 1 | 6.7 : 1 | 2.9 : 1 | 2.3 : 1 | 4.5 : 1 |
+| Plum `#3C096C` | 12.3 : 1 | 5.8 : 1 | 2.5 : 1 | 2.0 : 1 | 4.0 : 1 |
+| Plum Deep `#10002B` | 16.9 : 1 | 7.2 : 1 | 2.8 : 1 | 2.8 : 1 | 5.5 : 1 |
 
-Tie on Shirt is 15.0 : 1, and Shirt on Accent is 4.8 : 1 (passes AA for labels). All body text passes AA. Disabled text (35%) is exempt.
+Tie on Shirt is 16.9 : 1, and Shirt on Accent is 6.0 : 1. All body text passes AA. Disabled text (35%) is exempt.
 
-Accent clears 3 : 1 on Canvas, Inset and Panel but not on Raised or Hover, so it is **never body text** and never the only signal there; pair it with a shape or a word. **Focus rings are Shirt**, which works on every surface. The steps between surfaces are small (adjacent surfaces differ by 1.03 to 1.17 : 1), so check on a real screen and widen one here if it disappears.
+Accent is just under 3 : 1 on every surface (2.3 to 2.9), so it is **never body text** and never the only signal; pair it with a shape or a word (the send arrow, a check, a label). **Focus rings are Shirt**, which works on every surface. The steps between surfaces are small (adjacent surfaces differ by 1.03 to 1.17 : 1), so check on a real screen and widen one here if it disappears.
 
 ### Status colors
 
@@ -93,23 +97,26 @@ An error is Error-colored (a border, an icon and a message), matching the vision
 Same names on every platform. Web: CSS custom properties. Swift: an asset catalog color set per token (single appearance, dark).
 
 ```
---donna-canvas: #0F0B0B;
---donna-inset: #1A1414;
---donna-panel: #1F1718;
---donna-raised: #2D2223;
---donna-hover: #3A2D2E;
---donna-accent: #7C3AED;
---donna-lapel: #5B21B6;   /* icon only */
+--donna-canvas: #07001A;
+--donna-inset: #0E0326;
+--donna-panel: #0B0221;
+--donna-raised: #1A0B38;
+--donna-hover: #26144A;
+--donna-plum: #3C096C;
+--donna-plum-deep: #10002B;
+--donna-accent: #7B2CBF;
+--donna-lapel: #5A189A;   /* icon only */
+--donna-charcoal: #211C30;
 --donna-error: #E05A55;
 --donna-shirt: #F4EBE1;
---donna-tie: #1E1718;
+--donna-tie: #10002B;
 ```
 
 ---
 
 ## Icon
 
-The Donna icon is a suit from the front: a Shirt-colored V with a Tie-colored knot, framed by Lapel (`#5B21B6`) lapels, on an Accent (`#7C3AED`) background. Source of truth is [`public/favicon.svg`](../public/favicon.svg) (512 × 512 viewBox, square, full-bleed).
+The Donna icon is a suit from the front: a Shirt-colored V with a Tie-colored knot, framed by Lapel (`#5A189A`) lapels, on an Accent (`#7B2CBF`) background. Source of truth is [`public/favicon.svg`](../public/favicon.svg) (512 × 512 viewBox, square, full-bleed).
 
 - **Full-bleed square** — no baked-in rounded corners or padding. iOS, iPadOS, and macOS apply their own mask; the sign-in screen rounds it with CSS.
 - **Derived files** — `favicon.ico` (16/32/48), `apple-touch-icon.png` (180), and `icon-192.png` and `icon-512.png` (the web app manifest's icons) are rasterized from the SVG. Regenerate them whenever the SVG changes; never edit them by hand.
@@ -145,7 +152,7 @@ The chat components (Phase 2), the file components (Phase 3), the code component
 - **Typing indicator** — three dots in a Donna bubble that bounce in turn (a deliberate exception to the quiet principle; reduced-motion users get static dots). No progress messages and no "thinking" text: it should feel like texting, not like watching a tool work.
 - **Errors** — all in Error red with an icon and words, never color alone, and the input stays usable. A message that didn't send keeps its bubble with "Not delivered. Tap to retry" under it. If she couldn't answer, a centered line says "Donna couldn't reply." with Try again. While offline a slim strip above the input says messages will send when you're back. A bad attachment's chip explains itself.
 - **Buttons** — primary is Shirt with Tie text; secondary is transparent with Shirt text. Accent fills are reserved for send.
-- **Code blocks** — Canvas-colored inside Donna's bubble, with a monospace font, a language label and a copy button. No syntax coloring. Josh's own fenced blocks (triple backticks) get the same treatment in his bubbles; the rest of what he types is never read as markdown.
+- **Code blocks** — Plum Deep inside Donna's bubble (Canvas in Josh's), with a monospace font, a language label and a copy button. No syntax coloring. Josh's own fenced blocks (triple backticks) get the same treatment in his bubbles; the rest of what he types is never read as markdown.
 - **File cards** — a file is one small card wherever it appears: an icon, the name, and a second line saying what it is ("CSV · 1,284 rows · 48 KB") or what happened to it ("Edited · Replaced 14 matches of …"). Sent files sit at the top of Josh's bubble, on Canvas at 45%; an image shows a thumbnail. Files Donna created, edited or opened sit under her reply on Raised. A kept file's card carries a small outlined **Kept** badge, everywhere, following the keep switch. Tapping a card opens the viewer. `/files` lists the cards in one of Donna's bubbles under "Kept" and "Recent, not kept".
 - **Input** — a full-width textarea with a bar beneath it, in three columns: at the left a 30×30 plus (attach) and a 30×30 `/` button side by side, today's and this month's spend centered (midnight in Josh's timezone), a 30×30 send button at the right. The plus and the `/` button are Hover-filled (a Shirt plus, a Shirt 65% monospace slash), so send stays the one Accent button.
 - **Command picker** — the `/` button opens a Panel list floating just above the input (20px radius, a soft shadow): every command, alphabetical, never filtered, each a monospace name over a Shirt 65% one-line description. A command that takes arguments shows them after its name as a Shirt 65% hint (`/issue repo number`, `/doc repo doc`). It never runs past the top of what's visible (the keyboard included) and scrolls inside itself. Tapping a command puts it in the field without sending, with a space after it when it takes arguments; tapping outside, Escape or `/` again closes it.
