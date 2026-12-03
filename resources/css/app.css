@@ -11,6 +11,8 @@
     --donna-raised: #2d2223;
     --donna-hover: #3a2d2e;
     --donna-accent: #7c3aed;
+    --donna-plum: #3a1a4d;
+    --donna-charcoal: #2a2a2a;
     --donna-error: #e05a55;
     --donna-shirt: #f4ebe1;
     --donna-tie: #1e1718;
@@ -210,12 +212,12 @@ button:disabled {
 }
 
 .row[data-who="josh"] .bubble {
-    background: var(--donna-raised);
+    background: var(--donna-charcoal);
     white-space: pre-wrap;
 }
 
 .row[data-who="donna"] .bubble {
-    background: var(--donna-accent);
+    background: var(--donna-plum);
 }
 
 .bubble[data-code-only="true"] {
@@ -315,7 +317,7 @@ button:disabled {
     white-space: nowrap;
 }
 
-/* On Donna's purple, 65% Shirt is too faint to read. */
+/* On Donna's plum, 80% Shirt reads more comfortably than 65%. */
 .row[data-who="donna"] .bubble .file-card__line {
     color: rgb(244 235 225 / 80%);
 }

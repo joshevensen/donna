@@ -10,7 +10,7 @@ Status: color, icon, and principles are settled (the palette was reworked before
 
 - **Dark only** — one theme, no toggle, no light variant. The web app and the native apps all declare dark.
 - **Chat is the interface** — the design is a quiet frame around a conversation. Chrome is minimal; color is used for meaning, not decoration.
-- **Dark neutrals, one purple** — surfaces are a ramp of warm near-blacks. Purple is the brand and the single interactive color: Donna's bubbles, the send button, the selected marker. Nothing else is purple, so in a conversation purple means her.
+- **Dark neutrals, one purple** — surfaces are a ramp of warm near-blacks. Purple is the brand and the single interactive color: Donna's bubbles (a deep plum), the send button, the selected marker. Nothing else is purple, so in a conversation purple means her; Josh's bubbles are a neutral charcoal so the plum is the only color in the thread.
 - **Doesn't beg for attention** — no badges that count up, no streaks, no decorative motion. Donna is measured by how much she helps, not how much she's used (see vision, Presence).
 - **Tailored, not flashy** — the icon is a suit and tie; the app should feel the same: deep, restrained, well-fitted.
 - **Web first, native later** — the web app is the first front end (see vision, UI). It uses plain HTML and CSS with system fonts and the tokens below. When the native apps arrive they use SwiftUI system components, Dynamic Type and platform conventions, with the same tokens.
@@ -30,15 +30,22 @@ Warm near-blacks, tinted a few degrees toward red so they don't read as cold gra
 | 1 | Canvas | `#0F0B0B` | Page and window background — what everything sits on |
 | 2 | Inset | `#1A1414` | Hairlines and separators on Canvas; recessed fills (code blocks, table stripes, error banner) |
 | 3 | Panel | `#1F1718` | Sidebar, top bar, input bar, the project detail pane |
-| 4 | Raised | `#2D2223` | Josh's chat bubbles, cards, the input field, items in a sheet |
+| 4 | Raised | `#2D2223` | Cards, the input field, items in a sheet |
 | 5 | Hover | `#3A2D2E` | Hover and pressed backgrounds, the selected row, borders on Raised |
 
 ### Purple — the brand and the interactive color
 
 | Name | Hex | Role |
 |---|---|---|
-| Accent | `#7C3AED` | The icon's background, Donna's chat bubbles, and the single interactive color: the send button, the selected-item marker, the Active dot. Never a page or panel background. |
+| Accent | `#7C3AED` | The icon's background and the single interactive color: the send button, the selected-item marker, the Active dot. Never a page or panel background. |
+| Plum | `#3A1A4D` | Donna's chat bubbles: a deep, quiet surface with Shirt (warm cream) text. |
 | Lapel | `#5B21B6` | The icon's lapels only. |
+
+### Josh's bubbles
+
+| Name | Hex | Role |
+|---|---|---|
+| Charcoal | `#2A2A2A` | Josh's chat bubbles only. Neutral, with no warm tint, so Plum is the only color in a conversation. |
 
 ### Error
 
@@ -59,7 +66,7 @@ Secondary text is Shirt at 65% opacity; disabled is 35%. Don't introduce a pure 
 
 ### Layering
 
-Canvas (1) → Inset (2) → Panel (3) → Raised (4) → Hover (5). Accent is not a step in the ramp: it is Donna's bubbles and the things you press.
+Canvas (1) → Inset (2) → Panel (3) → Raised (4) → Hover (5). Accent, Plum and Charcoal are not steps in the ramp: Plum and Charcoal are the two kinds of bubble, Accent is the things you press.
 
 ### Contrast
 
@@ -128,7 +135,7 @@ Anyone who isn't signed in sees the icon centered on Canvas, rounded like an app
 
 The chat components (Phase 2), the file components (Phase 3), the code components (Phase 4) and the approval card (Phase 5) below are built; quick capture and notifications are first drafts. See vision UI section for behavior.
 
-- **Chat history** — one continuous conversation on Canvas, texting-style. Josh's bubbles are Raised with Shirt text, on the right; Donna's are Accent purple with Shirt text, on the left. Every corner is round (20px) except where consecutive bubbles from one sender meet: those sit 2px apart with square inner corners, so a run reads as one bubble cut by thin lines. Runs are 10px apart. Donna usually answers in one bubble and may split a reply into several when the content calls for it, each preceded by the typing dots.
+- **Chat history** — one continuous conversation on Canvas, texting-style. Josh's bubbles are Charcoal with Shirt text, on the right; Donna's are Plum with Shirt text, on the left. Every corner is round (20px) except where consecutive bubbles from one sender meet: those sit 2px apart with square inner corners, so a run reads as one bubble cut by thin lines. Runs are 10px apart. Donna usually answers in one bubble and may split a reply into several when the content calls for it, each preceded by the typing dots.
 - **Time and sources** — nothing is printed under bubbles. Tapping any bubble shows its time; on Donna's bubbles the same line has "N sources", which opens a bottom sheet of what she used. A small centered date ("Today", "Yesterday", or "Tuesday, Nov 24" for older days, with no time) marks each new day. There are no ratings.
 - **No header** — no title bar, no icon, no menu button: the messages run to the top of the screen. Sign-out and notifications happen by talking to her or in the Settings drawer; search happens by talking to her.
 - **Chat input** — fixed to the bottom, full width. When it's empty and unfocused it collapses to a slim bar with the plus, the `/` command button, a "Message Donna" tap target and a disabled send, so more of the conversation shows. Tapping it opens a Raised field three lines tall that grows to six, then scrolls. The plus (attach) and the `/` button are bottom-left and send is bottom-right; send is the one Accent button. Enter makes a new line on the phone; with a keyboard and mouse it sends, and Shift+Enter is the new line. The focus ring is Shirt.
@@ -137,7 +144,7 @@ The chat components (Phase 2), the file components (Phase 3), the code component
 - **Attachments** — the plus opens a bottom sheet (Choose a file, Choose a photo, Cancel). Chosen files upload at once and sit as chips above the text, inside the field, each with a remove button: a thin Shirt line along the bottom while it uploads, and an Error border with the reason when it is refused ("Unsupported. Text, PDF and images only", "Too large. Max 10 MB"). Send waits until every chip is ready, and a line under the field says why. A message may be only chips.
 - **Typing indicator** — three dots in a Donna bubble that bounce in turn (a deliberate exception to the quiet principle; reduced-motion users get static dots). No progress messages and no "thinking" text: it should feel like texting, not like watching a tool work.
 - **Errors** — all in Error red with an icon and words, never color alone, and the input stays usable. A message that didn't send keeps its bubble with "Not delivered. Tap to retry" under it. If she couldn't answer, a centered line says "Donna couldn't reply." with Try again. While offline a slim strip above the input says messages will send when you're back. A bad attachment's chip explains itself.
-- **Buttons** — primary is Shirt with Tie text; secondary is transparent with Shirt text. Accent fills are reserved for Donna's bubbles and send.
+- **Buttons** — primary is Shirt with Tie text; secondary is transparent with Shirt text. Accent fills are reserved for send.
 - **Code blocks** — Canvas-colored inside Donna's bubble, with a monospace font, a language label and a copy button. No syntax coloring. Josh's own fenced blocks (triple backticks) get the same treatment in his bubbles; the rest of what he types is never read as markdown.
 - **File cards** — a file is one small card wherever it appears: an icon, the name, and a second line saying what it is ("CSV · 1,284 rows · 48 KB") or what happened to it ("Edited · Replaced 14 matches of …"). Sent files sit at the top of Josh's bubble, on Canvas at 45%; an image shows a thumbnail. Files Donna created, edited or opened sit under her reply on Raised. A kept file's card carries a small outlined **Kept** badge, everywhere, following the keep switch. Tapping a card opens the viewer. `/files` lists the cards in one of Donna's bubbles under "Kept" and "Recent, not kept".
 - **Input** — a full-width textarea with a bar beneath it, in three columns: at the left a 30×30 plus (attach) and a 30×30 `/` button side by side, today's and this month's spend centered (midnight in Josh's timezone), a 30×30 send button at the right. The plus and the `/` button are Hover-filled (a Shirt plus, a Shirt 65% monospace slash), so send stays the one Accent button.
