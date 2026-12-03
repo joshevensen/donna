@@ -1,8 +1,8 @@
-# Phase 6 — Orchestration + Code Work
+# Phase 6 — Tasks + Code Work
 
-Donna runs the work, not just watches it. Josh hands her a specced issue and comes back to a pull request. Scope is in [`phases.md`](../phases.md); concepts in [`domain.md`](../domain.md); the read-only code awareness this builds on is Phase 4, and the trust and GitHub writes it depends on are Phase 5.
+Josh and Donna write specs together. Claude Code builds them unattended, in dependency order, while Josh is doing something else, and leaves a pull request for him to review and merge. Specs, ordering and status live in Donna, not on GitHub. GitHub is only where the code and the pull requests are. Scope is in [`phases.md`](../phases.md); concepts in [`domain.md`](../domain.md); the GitHub sync this watches pull requests through is [`phase-4.md`](phase-4.md); the approvals it gates "ready" with are [`phase-5.md`](phase-5.md). The Orc side is [hexbyte#45](https://github.com/joshevensen/hexbyte/issues/45).
 
-**Status:** draft, started 2026-11-28. Only the code worker has been discussed so far. The user stories below are proposed from `phases.md` and still need Josh's pass; the rest of the design (jobs, workers, durable workflows, budgets) hasn't been written yet. The main proposal here, running code work as Claude Code **cloud scheduled tasks** in place of headless Claude Code on a droplet, changes the Vision and the stack table, so it needs Josh's decision before anything is built. See [Vision changes this needs](#vision-changes-this-needs).
+**Status:** draft, rewritten from scratch on 2026-12-03 from Josh's discussions with Donna (Dec 2–3) and with Claude Code (Dec 3). This replaces the earlier draft, which handed Orc specced GitHub issues and tracked them with labels. The user stories are proposed and still need Josh's pass. Nothing here is built. The design changes the Vision, `phases.md` and `domain.md`; see [Docs this changes](#docs-this-changes). Josh decides each change before anything is built.
 
 ---
 
@@ -10,109 +10,258 @@ Donna runs the work, not just watches it. Josh hands her a specced issue and com
 
 *Proposed, for Josh to edit.*
 
-### Handing off code work
+### Writing a spec
 
-- I tell Donna "build #42 while I'm out" or add the label for it on GitHub, and she starts the run. I don't open Claude Code.
-- She checks the issue is specced before starting. If it isn't, she says so instead of starting a run that will guess.
-- When the run opens a pull request, she tells me in her voice, with the link, what changed, and whether CI is green.
-- She never merges. When it's ready, she asks.
+- I tell Donna what I want built. She proposes a tier, interviews me, and writes the spec as we go: the goal in my words, the decisions with what was rejected, acceptance criteria I can test, and what's out of scope. I decide; she writes.
+- For anything with screens, she outlines the screens, states and copy first. I fix the outline, then make the mockup myself and attach the screenshots I approve.
+- When she can't answer something about the code, she says so instead of guessing, and the question is settled before the spec locks.
+- Every edit to a spec is kept, so I can see what changed and when.
+- I only spec the next three to five tasks. The rest stay ideas.
 
-### Gates
+### The queue
 
-- When Orc reaches a gate (approving the plan, a walkthrough question), Donna asks me in the web chat, and a push notification says there's a question. My answer moves the work on.
-- If I don't answer, nothing happens. The work waits and she doesn't keep pestering me.
+- I say "ready" and the task joins the queue. Only I can do that. Donna can't mark her own spec ready.
+- A task can depend on others. It doesn't start until they're merged.
+- Work that spans repositories is a parent task with a child task per repository, each with its own spec and PR.
+- "What's next?" or "what are you working on?" shows the queue: what's building, what's waiting on me, what's blocked and why, and what's next.
+- I can reorder the queue by telling her.
 
-### Knowing where things stand
+### Building
 
-- "What are you working on?" gets every job in flight: which issue, which stage, waiting on me or running, and how long it has been going.
-- If a run fails or stalls, she says so plainly and suggests what to do next. She doesn't retry quietly forever.
+- Once a task is ready, it starts without me opening Claude Code. Claude Code opens a draft PR first, builds, gets CI green and marks the PR ready.
+- If it gets stuck, it asks one specific question on the PR and stops. Donna sends me a push notification with the question. It never guesses.
+- It never merges. Neither does Donna.
 
-### Cost
+### Review
 
-- She tells me what code work costs me, against my subscription or the API, whichever paid for it.
-- A runaway job can't burn money or usage unattended. Every job has a budget.
+- The PR reads in two minutes: the outcome, each acceptance criterion with the test that proves it, mockup and result side by side, deviations from the spec, what to read closely, and what only I can check.
+- When I comment on the PR, nothing happens until I tell Donna to go. Then the same PR is revised.
+- When I merge, the task is done and whatever was waiting on it starts.
+
+### The old backlog
+
+- Donna turns my open GitHub issues into tasks with an `idea` status, the way we would write them together, and I review the list. The issues are then closed.
 
 ### Not in this phase
 
 - Merging, ever.
-- Driving the interactive Claude Code interface. Interactive Orc steps stay with Josh until the token-economics question is settled.
+- Boards, labels, comment threads, notifications beyond the push for a question, due dates, estimates. The queue needs none of them.
+- Running several tasks at once.
+- Donna driving the mockup tool. Josh makes mockups himself.
+- Jobs, Workers and durable workflows in general (see [What happened to Jobs and Workers](#what-happened-to-jobs-and-workers)).
 
 ---
 
 ## Design
 
-### Code worker: Claude Code cloud scheduled tasks
+### What's decided and why
 
-*Proposed 2026-11-28. Facts here are from Anthropic's docs as of that date, at code.claude.com/docs/en/routines. The feature is a research preview, so recheck before building.*
+- **Specs live in Donna, not in the repo or in issues.** Ordering and status never go through git, so no branch conflicts and no stream of commits to `main`. Claude Code can't reach GitHub Projects, which is what ruled GitHub out for ordering.
+- **Keep it thin.** The test for every feature is: does the runner need it to order and run the queue? If not, it isn't built. If Josh catches himself designing a board view, stop.
+- **Plain markdown.** A spec is a markdown File. Leaving Donna is an export.
+- **Spec just in time.** Only the next three to five tasks get a full spec. A spec written weeks ahead goes stale against the code.
+- **The PR carries a snapshot of the spec.** The repo records what was built and why, and it's the backup if Donna's database is lost.
+- **Claude Code builds with Orc's `/orc:task` skill.** The existing Orc skills stay for Josh's own work outside Donna.
+- **Done is a green PR.** Josh merges.
 
-Anthropic now runs Claude Code sessions on its own infrastructure as **cloud scheduled tasks** (previously called routines). A task is a saved prompt plus one or more repositories, a cloud environment and a set of connectors. Every run is a full, autonomous Claude Code session: it clones the repo, runs shell commands, uses the skills committed to the repo, and pushes to a `claude/`-prefixed branch.
+### Tiers
 
-A task can have any mix of three triggers:
+Donna proposes the tier when a session starts; Josh overrides it.
 
-- **Schedule**: hourly at most.
-- **API**: a POST to the task's own `/fire` endpoint, with that task's bearer token. An optional `text` field carries run-specific context. The response contains the new session's ID and URL.
-- **GitHub event**: issues (opened, labeled, and the like), pull requests and releases, with filters. The Claude GitHub App has to be installed on the repo.
+| Tier | Use for | Spec | Orc's checks |
+|---|---|---|---|
+| `trivial` | a bug fix, dependency bump, copy tweak | a title and a sentence or two | Light |
+| `normal` | an ordinary feature or change | goal, decisions, acceptance criteria, out of scope | Standard |
+| `ui` | anything with meaningful screens | the full spec plus approved mockup screenshots | Standard, with screenshots compared in the PR |
+| `exploratory` | when Josh won't know what he wants until he sees it | none yet: a throwaway prototype first, made by hand | never queued until it becomes another tier |
 
-**Why this over a droplet:**
+**Risk** is a separate flag: `normal`, `money` or `auth`. `money` or `auth` sends any tier to Orc's Heavy checks, and the PR names the files to read closely. Checkout, auth and Square paths are `money` or `auth`.
 
-- **It runs on the Max subscription, not the API.** Runs draw subscription usage the same way interactive sessions do. The API trigger's token only starts that one task; it isn't an API key and isn't billed as API usage.
-- **No second server to run.** No Claude Code install to keep current, no Orc plugin to update, no droplet hardening.
-- **Orc comes with the repo.** Skills committed under `.claude/skills` load automatically in each run. For skills that live outside the target repo, the environment's setup script installs them (its result is cached), or a SessionStart hook copies them in from a second cloned repo.
-- **It's an Anthropic-provided headless channel**, which keeps it inside the Vision's "No workarounds" rule.
+### The spec
 
-### How Donna starts a run
+A markdown File, so it is versioned like any other File. Sections, in order:
 
-Donna starts each run through the **API trigger**. GitHub labels show its state.
+1. **Goal** and **Why**, in Josh's words.
+2. **Decisions**: Orc's table, `| # | Where | Decision | Options | Chose | Confidence | Why |`, so `App\Integrations\GitHub\Orc::decisions()` reads it unchanged.
+3. **Acceptance criteria**, each with an ID (`AC-1`, `AC-2`…) and each testable.
+4. **UI** (`ui` tier): screens; their empty, loading, error and full states; copy; the approved mockup screenshots.
+5. **Out of scope**, stated explicitly. This is the main defense against a PR that grows.
+6. **Needs human check**: what tests can't cover, such as Square in person.
 
-1. Josh asks, or Donna proposes and Josh confirms (Phase 5's Graduated Autonomy; starting a run is a new Action Type).
-2. Donna adds the stage label to the issue and POSTs to the task's `/fire` endpoint with the issue number and stage in `text`.
-3. She stores the returned session ID and URL on the Job's Worker.
-4. Phase 4's GitHub watching picks up the branch, the PR and CI, and Donna reports.
+**Size check:** if it won't produce a PR Josh can review in about ten minutes, split it into child tasks.
 
-The API trigger comes first, not a GitHub label trigger, because a durable workflow needs Donna to know a run started. A GitHub trigger would start sessions she never hears about, and GitHub events above an hourly cap are dropped without notice. The label still records the stage, so Josh can see it on GitHub. Whether a label trigger is also worth adding (for example, so Josh can start a run from GitHub on his phone) is an open question.
+### Statuses
 
-The saved prompt has to tell Claude to act on the fire payload explicitly. `text` arrives wrapped in a `<routine-fire-payload>` block marked as untrusted data, and Claude ignores instructions inside it unless the prompt says to follow them. The prompt should treat the payload as an issue number and stage only, and take the work itself from the issue.
+| Status | Meaning | Set by |
+|---|---|---|
+| `idea` | a line, no spec | Donna or Josh |
+| `draft` | spec being written | Donna |
+| `ready` | locked and queued | **Josh only** |
+| `building` | a run has claimed it | the run, through the API |
+| `blocked` | the run asked a question and stopped | the run, or Donna from the PR |
+| `review` | the PR is ready and CI is green | Donna, from the webhook |
+| `revise` | Josh said go on his review comments | **Josh only** |
+| `done` | the PR merged | Donna, from the webhook |
+| `dropped` | not doing it | Josh |
 
-### Gates: one run per Orc stage
+A parent task has no status of its own beyond `idea`/`draft`. It is done when every child is.
 
-As far as the docs show, there is no API for sending an answer into a running session. A run that stops for approval waits in the Claude Code web UI, out of Donna's reach. So **each Orc gate ends a run**:
+### The queue
 
-- **Plan run**: reads the issue, writes the plan as an issue comment (or into Orc's decision record), and stops.
-- **The gate**: Donna asks Josh in the web chat. His answer is a durable-workflow signal.
-- **Build run**: starts with the approved plan, builds, opens the PR, and stops.
-- Further gates follow the same pattern.
+- `next` is code, not a model call:
+  1. Nothing is handed out while any task is `building` (one at a time to start).
+  2. `revise` tasks come before `ready` ones.
+  3. A `ready` task is eligible only when every task it depends on is `done`.
+  4. Then by position, which Josh sets by telling Donna.
+- Dependency cycles are refused when a dependency is added.
+- A `blocked` task leaves the queue until Josh answers and says go. That sets it back to `ready`, or `revise` if it has a PR.
 
-The issue, its comments and its labels carry state between runs, so nothing depends on a session living on. This satisfies "Orc's gates become Donna questions in the web chat" without a long-lived session. Whether Orc's stages split cleanly at its gates needs checking against hexbyte-plugins.
+### How a run starts
 
-### What this doesn't give us
+Code work runs as a **Claude Code cloud scheduled task** (Anthropic's docs: code.claude.com/docs/en/routines). One scheduled task holds all of Josh's code repositories, a cloud environment and a saved prompt that runs `/orc:task`. Every run is a full Claude Code session on Anthropic's infrastructure, drawn from the Max subscription.
 
-- **Per-run cost.** Nothing returns tokens or dollars for a run. Josh can only see overall usage at claude.ai/settings/usage. The Vision's rule that every LLM call writes a row to `costs` can't hold for these runs. Proposal: record a `costs` row per run with the trigger and duration and no token figures, so Donna can count runs and time but not dollars. Per-job budgets become limits on runs and time, not USD.
-- **Run status.** The docs describe no API for reading a session's status. Donna works it out from what she can see: the session ID she started, the branch, the PR and CI. A run that pushes nothing within a time limit counts as stalled, and she says so. *(unverified: whether any status endpoint exists)*
-- **Rate limits.** 30 API fires per hour per task, 100 per hour per account. Parallel jobs fit easily, but a queue of jobs has to respect the limits.
-- **Subscription limits.** When usage runs out, runs are rejected until the window resets, unless usage credits are turned on, in which case runs bill as metered overage.
-- **Identity.** Everything a run does on GitHub appears as Josh.
+- **The API trigger is the main path.** When Josh marks a task ready or says go, and when a task finishes, Donna POSTs to the scheduled task's `/fire` endpoint with the task ID in `text`. The response holds the session's ID and URL, which she stores on the task.
+- **An hourly schedule is the fallback**, so anything missed is picked up.
+- **The run asks Donna for its task** (`GET /tasks/next`) and claims it. The ID in the fire payload is a hint only: `text` arrives marked as untrusted, and the work itself always comes from Donna's API. Two runs racing for the same task can't both build it, because only one claim succeeds.
 
-### Vision changes this needs
+*Facts here are from Anthropic's docs as of 2026-11-28. The feature is a research preview, so recheck before building:* 30 API fires an hour per task and 100 per account; the schedule is hourly at most; there is no API for a run's status or token use; and when usage runs out, runs are rejected until the window resets (or bill as overage if usage credits are on).
 
-These conflict with `vision.md` as written. Josh decides each one; the Vision is updated before building.
+### How a run builds (Orc's side, hexbyte#45)
 
-1. **Code Work → Unattended runs**: "headless on a droplet with Orc installed" becomes cloud scheduled tasks. The stack table's **Code worker** row changes to match.
-2. **Running Costs → Subscription credit first**: says Donna spends the subscription's Agent SDK credit first and tracks the balance. Cloud tasks draw from the main Max usage pool instead, and there's no balance Donna can read. Needs rewording.
-3. **Nothing depends on the subscription path**: the Vision requires an API-key fallback because Anthropic changes these rules. Proposal: put the code worker behind one interface with two drivers, the cloud-task driver now and a headless-Claude-Code-with-an-API-key driver later. Build the second only if the first goes away, so the fallback is designed for but not built. Josh should confirm that's enough.
-4. **Cost tracking**: the per-call `costs` rule can't be met for these runs (see above).
-5. **Self-hosted**: these runs execute on Anthropic's infrastructure, not Josh's server. Claude Code already ran there for interactive work, so this may not matter, but it's a change in where code work happens.
+1. Claim the task.
+2. Open a draft PR straight away, from an empty commit: title `Task 42: {title}`, body starting `<!-- orc:task 42 -->` with the spec snapshot collapsed. Report the PR to Donna. From here the PR is how the run talks to Josh.
+3. Write tests from the acceptance criteria first, then build until they pass. Check at the tier's level, then get CI green within a fixed number of attempts.
+4. Rewrite the PR body for review, keeping the marker and the snapshot, then mark the PR ready. Never merge.
+5. When stuck: post a PR comment starting `<!-- orc:question -->` with one specific question, call Donna's blocked endpoint with the same question, and end the run.
+6. A `revise` run reads the comments since its last push, fixes them on the same branch, replies to each and marks the PR ready again.
 
-### Token economics
+### Watching the PR
 
-Phase 6 was to answer this with real usage data. This proposal mostly settles it: Donna's code work runs on the subscription, so the question becomes how many runs fit in Max usage alongside Josh's own interactive work, not subscription versus API. The data to collect: runs per week, run duration, and how often a run is rejected for usage limits.
+Phase 4's webhook already syncs pull requests, comments and checks. Donna links a PR to its task from the `orc:task` marker, accepted only from an account Orc posts from (`Orc::wrote()`). The `Task 42:` title is for Josh to read; the marker is what counts. The API report is a second path, so a failed call loses nothing.
+
+| On GitHub | The task becomes |
+|---|---|
+| PR opened, draft | stays `building`; PR linked |
+| `orc:question` comment from Orc | `blocked`, with the question; push to Josh |
+| marked ready, CI green | `review`; Donna reports in her voice, with the link |
+| Josh comments or requests changes | stays `review`; Donna notes it and waits for his go |
+| merged | `done`; dependents become eligible; Donna fires the next run |
+| closed without merging | `blocked` with reason "PR closed", for Josh to decide |
+
+**Stalls:** a task `building` with no push or PR activity for two hours (a config value) is reported as stalled, with its session link. Donna doesn't retry it on her own.
+
+### Writing specs with Donna
+
+- Spec sessions run in the web chat. Donna proposes the tier, interviews, and edits the spec File as answers come in. Tools: `task.create`, `task.update` (title, tier, risk, parent, dependencies, position), and `file.edit` for the spec body. All of them are internal Actions.
+- **Ready and go are Josh's word.** `task.ready` and `task.go` are Action Types in the "permanent, on his word" tier: they run when Josh says so in the reply, and wait for a tap when the reply read outside text. They are never offered for trust. The model can't mark a task ready on its own initiative, and no rule about it is left to the prompt.
+- **Mockups:** Donna writes the outline of screens, states and copy in the chat, and Josh corrects it. Josh makes the visual mockup himself (Claude Design, if it holds up; *unverified*: whether it has an API, and whether it draws on Max usage). He attaches the approved screenshots, which become Files linked to the task and are served to the run through the task API.
+- **Code facts:** Donna has the synced docs but not the source. When a spec needs a fact she doesn't have, it goes into the spec as an open question, and the spec can't lock until it's answered. Proposal: each repo keeps a short architecture digest (`docs/architecture.md`: models, routes, component conventions) that `/orc:task` refreshes when a change makes it wrong. Phase 4 already syncs it as a Document, so Donna reads it with no new access. Josh decides ([Open questions](#open-questions)).
+
+### Importing the backlog
+
+A one-off, run from the chat. Donna reads the open Issues she has already synced, writes each as an `idea` task on its repository (a title and the issue's gist, no spec), and lists them for Josh to review. Closing the issues on GitHub needs a write Phase 5 doesn't have, so either Josh closes them by hand or Phase 6 adds `github.issue.close` as an external Action Type. A one-off doesn't justify a new Action Type, so the proposal is that Josh closes them by hand.
+
+### Data model
+
+| Table | Columns and notes |
+|---|---|
+| `tasks` | `project_id`; `repository_id` (null only on a parent); `parent_id` (self, null); `title`; `tier`; `risk`; `status`; `position`; `spec_file_id` (Files, so every edit is versioned); `pull_request_id` (null); `session_id` and `session_url` of the latest run; `question` (the blocked question, null); `attempts`; `status_changed_at`. A task's repository must belong to its project |
+| `task_dependencies` | `task_id`, `depends_on_task_id`; primary key on both; cycles refused in code |
+| `task_files` | `task_id`, `file_id`: mockup screenshots and other attachments |
+
+Status changes go through the action service, so they're in the log like everything else Donna changes.
+
+### API
+
+Under `/api/v1`, JSON. One small set for the run, with its own token:
+
+| Endpoint | Detail |
+|---|---|
+| `GET /tasks/next` | The next eligible task, or `204`. |
+| `GET /tasks/{id}` | Title, tier, risk, repository, spec markdown, attachment list, dependencies, the PR if there is one. |
+| `GET /tasks/{id}/files/{file}` | One attachment's bytes, so the run only ever needs to reach Donna's host. |
+| `POST /tasks/{id}/claim` | `ready`/`revise` → `building`. `409` if it's already claimed or no longer eligible. |
+| `POST /tasks/{id}/pull-request` | The PR number and URL and the session URL. Idempotent. |
+| `POST /tasks/{id}/blocked` | The question. `building` → `blocked`; pushes it to Josh. |
+| `POST /tasks/{id}/ready` | The run finished: the PR is ready and CI is green. Donna still checks the webhook's view before moving the task to `review`. |
+
+The web app gets read-only `GET /tasks` and `GET /tasks/{id}` under the normal session auth, for the chat to link to. No board.
+
+### Security
+
+- **The run's token can only reach the task endpoints.** `donna:token` gains `--abilities=tasks`. Sanctum gives a token made without abilities `*`, so the change is two-sided: the task routes require `tasks`, and every other route requires `*`. Otherwise a task token would read everything. A test fails if any route outside the task set accepts a `tasks` token.
+- **The token lives in the cloud environment as a network secret** for Donna's host, never in an environment variable (those are stored in plain text and shown in approval prompts). Donna's base URL is a plain environment variable. Donna's host goes on the environment's network allowlist.
+- **The `/fire` token is a Credential** of a new `claude-code` Integration, encrypted and written only by its setup command, like GitHub's.
+- **What the run sends back is untrusted.** The blocked question and anything read from the PR reach the model inside the same delimiters as all synced GitHub text (`SyncedText`).
+- **A marker proves nothing on its own.** A PR or comment only counts as Orc's when `Orc::wrote()` agrees.
+
+### Cost
+
+Nothing returns tokens or dollars for a cloud run. Each run records a `costs` row with the trigger, task and duration, and no token figures. Josh sees real usage only at claude.ai/settings/usage. The task's budget is in attempts and runs, not USD: Orc stops after a fixed number of failed CI attempts and asks, and Donna won't fire a task that has already been run three times without reaching `review` until Josh says go. This breaks the Vision's rule that every call records tokens and USD; see below.
+
+### What happened to Jobs and Workers
+
+The old Phase 6 introduced Jobs, Workers and durable workflows for code work. With specs locked before a run starts, there are no gates mid-run, and a task's state is a row moved by the API and the webhook. No long-lived workflow is needed. The proposal is to move Jobs, Workers and durable workflows to the first phase that needs them, which is Presence (Phase 7). Per-job budgets go with them; the task's budget above covers code work.
+
+### Orc changes in Donna
+
+`App\Integrations\GitHub\Orc` gains the `task` and `question` markers and the task ID from `<!-- orc:task 42 -->`. Its label parsing (`labels()`, `publishedLabels()`) goes: labels aren't part of this design, and Orc never published the table. `idea()` stays only if Josh still wants Donna to file Orc ideas for his own work outside Donna.
+
+### Docs this changes
+
+To be approved by Josh before building:
+
+1. **`vision.md` → Code Work:**
+   - "Josh triggers, Donna tends" and "Unattended runs" become: specs and the queue live in Donna; ready tasks run unattended as cloud scheduled tasks with `/orc:task`.
+   - "Orc merges its own pull requests" no longer applies to Donna's work. `/orc:task` never merges; `/orc:ship` still does, in Josh's own sessions.
+   - The stack table's **Code worker** row changes from "headless on a droplet" to cloud scheduled tasks.
+2. **`vision.md` → No workarounds / Running costs:**
+   - Cloud scheduled tasks are an Anthropic-provided headless channel, so they keep to "no workarounds". They draw from the main Max pool, not an Agent SDK credit Donna can read.
+   - The API-key fallback is designed for but not built: one code-worker interface with the cloud-task driver now and a headless-with-an-API-key driver only if the first goes away.
+3. **`vision.md` → Cost tracking:** code-work runs record runs and minutes, not tokens or USD.
+4. **`vision.md` → Self-hosted:** code work runs on Anthropic's infrastructure. Claude Code already did for interactive work.
+5. **`phases.md` → Phase 6:**
+   - Rename it to Tasks + Code Work.
+   - Drop the Orc labels bullet and the checkpoint bullet (no mid-run gates).
+   - Move Jobs, Workers, durable workflows and per-job budgets to Phase 7.
+   - New done-when: Josh can mark a spec ready and come back to a reviewable PR.
+6. **`domain.md`:**
+   - Add **Task** (with its statuses, parent and dependencies) under a new Work heading.
+   - Add the invariants: only Josh sets `ready` and `revise`; at most one task `building`; a task's repository belongs to its project; Donna and `/orc:task` never merge.
+   - Note that Issue is now the old backlog, read-only, and not where new work is tracked.
+7. **`CLAUDE.md`:** the stack table's Code worker row; the GitHub row loses "change a label" if labels go.
+
+### Testing
+
+Feature tests through the endpoints, the webhook and the chat tools, with GitHub answered from fixtures and `/fire` faked:
+
+- `next` order: `revise` first; dependencies; position; nothing while something is building.
+- claim races: two claims, one wins, the other gets `409`.
+- a cycle is refused when a dependency is added.
+- the webhook's status changes in the table above, including a marker from an account that isn't Orc's (ignored).
+- `task.ready` and `task.go` run only on Josh's word, and wait when the reply read outside text.
+- a `tasks` token is refused everywhere outside the task routes.
+- the stall report.
+
+The parts only a real run can show (a real `/fire`, the run reaching Donna through the network secret, an empty-commit PR on GitHub) are listed for Josh to check in `verify-setup.md`.
+
+### Risks to check early
+
+- **The cloud scheduled task works as documented:** it fires through the API, attaches several repositories, can run Orc's skill, and stays within limits on Max. This is the first thing to prove, with a throwaway task.
+- **GitHub accepts a PR whose only commit is empty.** If it doesn't, Orc falls back to a temporary spec file.
+- **Built screenshots in the PR body** need a URL GitHub can show for a private repo. Not solved yet (hexbyte#45).
+
+### First real test
+
+Run one small real task through the whole loop with the least that works: spec, ready, run, draft PR, review, merge, next. Donna suggested preset discounts for Fibermade, but Josh doesn't want Fibermade work right now. Pick another task when ready.
 
 ---
 
 ### Open questions
 
-1. **Adopt cloud scheduled tasks as the code worker?** The Vision changes above follow from this.
-2. **Gates as separate runs**, or accept that mid-run questions get answered in the Claude Code web UI?
-3. **One task per repo or one per stage?** A task's prompt is fixed, so either one prompt routes on the stage in the payload, or each stage gets its own task and token.
-4. **Where Orc's skills live**: committed in each target repo, or one shared skills repo installed by the setup script or a hook?
-5. **A GitHub label trigger as well**, so Josh can start work from GitHub without Donna?
-6. **Budgets in runs and minutes** instead of dollars: acceptable?
+1. **Architecture digest** per repo, refreshed by `/orc:task`, as Donna's view of the code? Or another way in (requests answered by a run, real source sync)?
+2. **Tests first every time,** or only for `money`/`auth`? The proposal is every time; `trivial` tasks are exempt.
+3. **Backlog issues closed by hand,** or a `github.issue.close` Action Type?
+4. **Jobs, Workers and durable workflows move to Phase 7?**
+5. **Budgets in attempts and runs** instead of dollars: acceptable?
+6. **Keep `Orc::idea()`** for Josh's own Orc work outside Donna?
