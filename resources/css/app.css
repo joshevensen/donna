@@ -1736,6 +1736,19 @@ a.button {
     object-fit: contain;
 }
 
+/* A mockup page is drawn by its own HTML and theme, the way the app it mocks would show it. */
+.viewer__body--page {
+    display: flex;
+    padding: 0;
+}
+
+.viewer__page {
+    flex: 1;
+    width: 100%;
+    min-height: 100%;
+    border: 0;
+}
+
 /* A file reads as a document: bigger headings and more air than a chat bubble. */
 .viewer__article {
     max-width: 560px;

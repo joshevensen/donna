@@ -6,6 +6,7 @@ namespace App\Enums;
  * What a file is, decided from its content when it arrives. Markdown, CSV
  * and text live in Postgres as versions; a PDF keeps its original in storage
  * and its extracted text as one version; an image is only its original.
+ * HTML only arrives as a Code Task's mockup page, through the Orc API.
  */
 enum FileKind: string
 {
@@ -14,6 +15,9 @@ enum FileKind: string
     case Text = 'text';
     case Pdf = 'pdf';
     case Image = 'image';
+
+    /** A mockup page a Claude Code session sent for a Code Task: shown in a sandbox, never run as Donna's own page. */
+    case Html = 'html';
 
     /**
      * Whether the file has text Donna and the viewer read.
@@ -47,6 +51,7 @@ enum FileKind: string
             self::Text => 'text',
             self::Pdf => 'PDF',
             self::Image => 'image',
+            self::Html => 'HTML',
         };
     }
 }

@@ -1,0 +1,47 @@
+<?php
+
+namespace App\Http\Resources;
+
+use App\Models\CodeTask;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+/**
+ * A Code Task as the web app links to it from the chat. Read-only: every
+ * change goes through Donna.
+ *
+ * @mixin CodeTask
+ */
+class CodeTaskResource extends JsonResource
+{
+    /**
+     * @return array<string, mixed>
+     */
+    public function toArray(Request $request): array
+    {
+        return [
+            'id' => $this->id,
+            'type' => 'code_task',
+            'label' => $this->label(),
+            'title' => $this->title,
+            'tier' => $this->tier,
+            'risk' => $this->risk,
+            'status' => $this->status,
+            'position' => $this->position,
+            'project' => ['id' => $this->project->id, 'name' => $this->project->name],
+            'repository' => Refs::repository($this->repository),
+            'spec_file_id' => $this->spec_file_id,
+            'pull_request' => $this->pullRequest === null ? null : Refs::pullRequest($this->pullRequest),
+            'dependencies' => $this->dependencies->map(fn (CodeTask $dependency): array => [
+                'id' => $dependency->id,
+                'label' => $dependency->label(),
+                'title' => $dependency->title,
+                'status' => $dependency->status,
+            ])->all(),
+            'session_url' => $this->session_url,
+            'status_changed_at' => $this->status_changed_at,
+            'created_at' => $this->created_at,
+            'updated_at' => $this->updated_at,
+        ];
+    }
+}

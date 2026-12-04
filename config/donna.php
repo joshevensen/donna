@@ -392,6 +392,9 @@ return [
         'fires_before_backoff' => 3,
         'backoff_minutes' => 60,
 
+        // One POST of a mockup set or a run's screenshots, each file up to `files.max_kilobytes`.
+        'files_per_upload' => 30,
+
         'claude_code' => [
             'version' => '2023-06-01',
             'beta' => 'experimental-cc-routine-2026-04-01',

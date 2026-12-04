@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\ActionController;
 use App\Http\Controllers\Api\V1\Auth\LoginCodeController;
 use App\Http\Controllers\Api\V1\Auth\SessionController;
+use App\Http\Controllers\Api\V1\CodeTaskController;
 use App\Http\Controllers\Api\V1\CostController;
 use App\Http\Controllers\Api\V1\DocumentController;
 use App\Http\Controllers\Api\V1\FileBodyController;
@@ -13,6 +14,9 @@ use App\Http\Controllers\Api\V1\LookupController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\MessageController;
 use App\Http\Controllers\Api\V1\MessageRetryController;
+use App\Http\Controllers\Api\V1\Orc\RunController;
+use App\Http\Controllers\Api\V1\Orc\TaskController;
+use App\Http\Controllers\Api\V1\Orc\TaskFileController;
 use App\Http\Controllers\Api\V1\PersonController;
 use App\Http\Controllers\Api\V1\PresenceController;
 use App\Http\Controllers\Api\V1\ProjectController;
@@ -20,6 +24,7 @@ use App\Http\Controllers\Api\V1\PullRequestController;
 use App\Http\Controllers\Api\V1\PushSubscriptionController;
 use App\Http\Controllers\Api\V1\RepositoryController;
 use App\Http\Controllers\Webhooks\GitHubWebhookController;
+use App\Http\Middleware\EnsureCodeTasksToken;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->name('api.v1.')->group(function () {
@@ -95,6 +100,33 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::get('pull-requests/{pullRequest}', [PullRequestController::class, 'show'])->name('pull-requests.show');
         Route::get('documents/{document}', [DocumentController::class, 'show'])->name('documents.show');
         Route::get('lookup', LookupController::class)->name('lookup');
+
+        // Code Tasks, for the chat to link to. Read-only: Josh changes them by telling Donna.
+        Route::get('code-tasks', [CodeTaskController::class, 'index'])->name('code-tasks.index');
+        Route::get('code-tasks/{codeTask}', [CodeTaskController::class, 'show'])->name('code-tasks.show');
+    });
+
+    /*
+    |--------------------------------------------------------------------------
+    | Orc's task skills
+    |--------------------------------------------------------------------------
+    |
+    | `/orc:task-build` runs, and `/orc:task-mockup` and `/orc:task-update`
+    | wherever Josh works. Only a token made with `--abilities=code-tasks`
+    | gets in, never a full token or the web app's session, and such a token
+    | gets nowhere else (`App\Auth\TokenScope`).
+    |
+    */
+
+    Route::prefix('orc')->name('orc.')->middleware(['auth:sanctum', EnsureCodeTasksToken::class])->group(function () {
+        Route::get('code-tasks/next', [TaskController::class, 'next'])->name('code-tasks.next');
+        Route::get('code-tasks/{codeTask}', [TaskController::class, 'show'])->whereNumber('codeTask')->name('code-tasks.show');
+        Route::get('code-tasks/{codeTask}/files/{file}', [TaskFileController::class, 'show'])->name('code-tasks.files.show');
+        Route::post('code-tasks/{codeTask}/files', [TaskFileController::class, 'store'])->name('code-tasks.files.store');
+        Route::post('code-tasks/{codeTask}/claim', [RunController::class, 'claim'])->name('code-tasks.claim');
+        Route::post('code-tasks/{codeTask}/pull-request', [RunController::class, 'pullRequest'])->name('code-tasks.pull-request');
+        Route::post('code-tasks/{codeTask}/blocked', [RunController::class, 'blocked'])->name('code-tasks.blocked');
+        Route::post('code-tasks/{codeTask}/ready', [RunController::class, 'ready'])->name('code-tasks.ready');
     });
 });
 

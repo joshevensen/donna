@@ -15,7 +15,7 @@ export interface Source {
     open?: { type: 'issue' | 'pull_request' | 'document'; id: number };
 }
 
-export type FileKind = 'markdown' | 'csv' | 'text' | 'pdf' | 'image';
+export type FileKind = 'markdown' | 'csv' | 'text' | 'pdf' | 'image' | 'html';
 
 /** What code counted in a file: only the fields that apply to its kind are there. */
 export interface FileMeta {

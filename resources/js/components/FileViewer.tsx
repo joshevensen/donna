@@ -475,6 +475,14 @@ function Body({ file }: { file: FileDetail }) {
                     <img className="viewer__image" src={fileContentUrl(file.id, 'preview')} alt={file.name} />
                 </div>
             );
+
+        // A mockup page from Orc: it runs, so its states can be clicked through, but in a sandbox of its own.
+        case 'html':
+            return (
+                <div className="viewer__body viewer__body--page">
+                    <iframe className="viewer__page" src={fileContentUrl(file.id, 'page')} sandbox="allow-scripts" title={file.name} />
+                </div>
+            );
     }
 }
 
@@ -547,7 +555,7 @@ function Table({ table }: { table: FileTable }) {
 }
 
 function Details({ id, file, timeZone }: { id: string; file: FileDetail; timeZone: string }) {
-    const downloadable = file.kind === 'markdown' || file.kind === 'csv' || file.kind === 'text';
+    const downloadable = file.kind === 'markdown' || file.kind === 'csv' || file.kind === 'text' || file.kind === 'html';
 
     return (
         <dl className="viewer__details" id={id}>

@@ -33,6 +33,7 @@ const KINDS: Record<FileKind, string> = {
     text: 'Text',
     pdf: 'PDF',
     image: 'Image',
+    html: 'HTML',
 };
 
 export function kindLabel(kind: FileKind): string {
