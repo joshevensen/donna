@@ -20,7 +20,7 @@ Note the server's IP address. [forge-site.md](forge-site.md) needs it for DNS.
 
 ## 2. Run the setup recipe
 
-The droplet needs a 2 GB swap file as a safety net, Postgres needs pgvector (the extension Donna's memory search uses), and reading attached PDFs needs `pdftotext`. One recipe sets up all three.
+The droplet needs a 2 GB swap file as a safety net, Postgres needs pgvector (the extension Donna's memory search uses), reading attached PDFs needs `pdftotext`, and searching code needs ripgrep. One recipe sets up all four.
 
 In Forge, create a new recipe *(unverified; recipes live under your account in Forge)*:
 
@@ -80,6 +80,10 @@ echo "==> pdftotext (reads the text out of attached PDFs)"
 apt-get -o DPkg::Lock::Timeout=120 install -y poppler-utils
 pdftotext -v 2>&1 | head -n 1
 
+echo "==> ripgrep (searches Donna's copy of your code)"
+apt-get -o DPkg::Lock::Timeout=120 install -y ripgrep
+rg --version | head -n 1
+
 echo "==> Done. Safe to run again."
 ```
 
@@ -90,10 +94,11 @@ What it does:
 - **Swap.** It makes sure `/swapfile` is 2 GB and kept across reboots. If there isn't one it makes it; if one already exists at another size it is replaced at the right size. Swap that isn't `/swapfile` is left alone. The droplet has little memory, so this is the safety net.
 - **pgvector.** It finds which Postgres version is running, installs the matching pgvector package, and turns the extension on in the `donna` database. The extension has to be created by the Postgres superuser, and the migrations assume it is there. If the `donna` database doesn't exist, it stops and says so.
 - **pdftotext.** It installs `poppler-utils`. Donna uses its `pdftotext` to read the text of a PDF you attach, because it keeps the columns of a table apart, which matters for statements and exports. Without it she falls back to a reader written in PHP that finds the same words but runs a table's cells together (`Nov 1po_1Qx0 $100.00In transit`). Nothing breaks; her reading of tables just gets worse. A server set up before Files existed needs the recipe run once more to get it.
+- **ripgrep.** Donna's `code.search` tool uses it to search her copy of your repositories (Phase 6). Without it, that one tool says ripgrep isn't installed; reading files still works. A server set up before Phase 6 needs the recipe run once more, or the one command in [code-runs.md](code-runs.md#1-give-the-server-ripgrep).
 
 ## 3. Check it
 
-The recipe's output shows the swap file, a `vector` row from Postgres and a `pdftotext version` line. To look again later, SSH in:
+The recipe's output shows the swap file, a `vector` row from Postgres, a `pdftotext version` line and a `ripgrep` line. To look again later, SSH in:
 
 ```bash
 ssh forge@<server-ip>

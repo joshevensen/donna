@@ -77,6 +77,22 @@ After [github-app.md, step 7](github-app.md#7-let-donna-write-to-github): `donna
 - **Forgetting after reading GitHub.** Ask her to read an issue and, in the same message, to forget something she knows. A card lists the fact (and any earlier versions of it) with **Forget it** and **Decline**; nothing is forgotten until you tap. "Forget that" in a message where she reads nothing from GitHub or the web forgets at once, as before.
 - **The log.** On the server, the query under [operating.md](operating.md#what-she-did-the-action-log) lists everything above, each with whether you approved it.
 
+## Code tasks
+
+After Phase 6 is deployed and [code-runs.md](code-runs.md) has been followed. The build tested all of this against a faked `/fire` and GitHub's sample payloads. These are the parts only a real run can show.
+
+- **Donna reads code.** Ask her something only the source answers ("where does Donna price a reply?"). She should quote the file and the lines, and **sources** lists them.
+- **A spec, start to finish.** Pick something small and real, in a repository with CI. Tell Donna you want it built. She proposes a tier and interviews you. Check that saying "ready" while the spec still has an open question is refused, and that it works once the question is answered.
+- **It starts by itself.** Within a minute of "ready", a session appears on claude.ai/code. Donna's queue ("what are you working on?") shows the task `building`, with that session's link.
+- **The draft PR comes first.** A draft pull request titled `Task {id}: {title}`, whose body starts with the `orc:task` marker, appears on GitHub before any code. Its only commit is empty. If GitHub refused that, the run says so: tell Donna's maintainer.
+- **Review.** When the run finishes, the PR is marked ready, CI is green, and Donna tells you, with the link. The body reads in two minutes: each acceptance criterion with its test.
+- **A revision.** Comment on the PR, then tell Donna to go. The same PR gets a new push, and each comment gets a reply. A comment from another account (on a public repository) is ignored.
+- **A question.** Give a task a spec with a real ambiguity left in it. The run should comment one question on the PR and stop, and your phone gets one push with that question, not two.
+- **Merge.** Merge the PR yourself. The task becomes `done`, and the next task in that repository starts on its own.
+- **Two at once.** With ready tasks in two repositories, both start. If the second never starts, or fails on usage, set `DONNA_CODE_RUNS=1` ([code-runs.md](code-runs.md#settings)).
+- **A mockup.** For a `ui` task, run `/orc:task-mockup {id}` on your Mac, then `/orc:task-update {id}`. Back in the chat, Donna lists what arrived. After the build, she shows the run's screenshots beside the mockup.
+- **Usage.** claude.ai/settings/usage after a few runs shows what they cost. Donna can't see it. Her cost report shows runs and minutes, not dollars.
+
 ## On the iPhone
 
 These can only be checked on the phone itself:

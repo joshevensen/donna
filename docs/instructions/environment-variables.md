@@ -119,6 +119,8 @@ Sign-in codes and the new-sign-in notice ([mail.md](mail.md)).
 | `DONNA_USER_EMAIL` | Server | `josh@heydonna.app` | The only address that can sign in to the web app: sign-in codes and the new-sign-in email go here, so it must be an inbox you read ([mail.md](mail.md)). Changing it and redeploying moves the one user to the new address. |
 | `DONNA_SESSION_MAX_DAYS` | Server | `90` | How long a web sign-in can last however much it is used. After this many days the device signs in again. |
 | `DONNA_REFUSAL_FALLBACK` | Server | `true` | Replies opt into Anthropic's server-side refusal fallback, which is a beta. Set `false` if replies start failing with a request error after Anthropic changes it. |
+| `DONNA_CODE_RUNS` | Server | `2` | How many Code Tasks build at once, each in a different repository ([code-runs.md](code-runs.md)). `1` builds one at a time across all repositories: the setting to use if two runs at once fail on your Max subscription. |
+| `DONNA_CODE_STALL_HOURS` | Server | `2` | Hours a run can go without a push or pull request activity before Donna tells you it has stalled. She never retries it on her own. |
 | `DONNA_GITHUB_ACCOUNTS` | Server | `joshevensen,ptrnformat` | The GitHub accounts whose repos Donna reads, separated by commas, **your own account first** (its repos are shown by their bare name, the others as `owner/name`). Donna's GitHub App has to be installable by anyone to go on an org, so this list is what keeps a stranger's repos out: an installation on any other account is recorded as ignored and never read. The App's ID, private key and webhook secret are **not** environment variables: `php artisan donna:github` stores them encrypted in the database ([github-app.md](github-app.md)). |
 
 ## Web Push

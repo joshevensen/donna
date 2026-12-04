@@ -120,14 +120,14 @@ Josh and Donna write specs together; Claude Code builds them unattended and leav
 - Spec sessions in the web chat: Donna proposes the tier, interviews and writes; Josh decides. Mockups are made in Claude Code with Orc's `/orc:task-mockup` and sent back with `/orc:task-update`
 - Donna reads the source of every synced repository (a working copy on her server, read-only tools), so specs fit the code
 - The queue: dependency order, one task per repository from its start until it's done or dropped (review included), several repositories at once up to a configured limit (1 if parallel runs don't work on Max)
-- Unattended runs as Claude Code cloud scheduled tasks with Orc's new `/orc:task-build` (hexbyte#45), fired by Donna through the API trigger, hourly as a fallback. A draft PR first, tests from the acceptance criteria, CI green, a PR written for a two-minute review. Never merged by Donna or Orc
+- Unattended runs as Claude Code cloud scheduled tasks with Orc's new `/orc:task-build` (hexbyte#45), fired by Donna through the API trigger, with her own scheduler re-firing what didn't start. A draft PR first, tests from the acceptance criteria, CI green, a PR written for a two-minute review. Never merged by Donna or Orc
 - A small token-scoped API for the run: next, claim, report the PR, blocked, finished
 - Donna follows each task's PR through the existing GitHub sync, brings a run's questions to Josh as push notifications, and reports stalls
 - "What are you working on?" / "What's next?" answer from the queue
 - The old GitHub backlog is turned into Code Tasks in the chat; Josh closes the issues
 - Each code run records a cost row (trigger and duration; no token figures are available)
 - The usage question gets answered with real data: how many runs a week fit in the Max pool alongside Josh's own sessions, and how often a run is rejected for limits
-- Budgets are attempts, not dollars: Orc stops after a fixed number of failed CI attempts and asks; Donna won't hand out a Code Task again after three claims that didn't reach review until Josh says go
+- Budgets are attempts, not dollars: Orc stops after a fixed number of failed CI attempts and asks; Donna never re-queues a Code Task herself: one that asks, stalls or is stopped waits for Josh's go
 - Jobs, Workers and durable workflows moved to Phase 7: code work doesn't need them
 
 **Done when:** Josh can mark a spec ready, do something else, and come back to a green PR that he can review in two minutes and merge.

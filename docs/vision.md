@@ -492,7 +492,7 @@ Donna is paid for out of Josh's pocket, so cost discipline is a feature, not an 
 - **Code before LLM** — deterministic steps run as code, never as model calls
 - **Cost tracking** — every LLM call records one row in the `costs` table: model, tokens in, tokens out, cost in USD, which capability or job triggered it. Every orchestrated job tracks its total across all workers. The exception is a cloud code run: nothing reports its tokens or dollars, so it records one row with what triggered it and how long it ran, and no token figures.
 - **Visible to Josh** — "what did you cost me this month?" gets a straight answer
-- **Spend cap** — a hard monthly limit on the Anthropic API key, plus per-job budgets so a runaway autonomous task can't burn money unattended. Code runs report no dollars, so their budget is attempts: a run stops after a fixed number of failed CI attempts and asks, and a task that has failed to reach review three times waits for Josh. The aim is that no run wastes usage another task could have used.
+- **Spend cap** — a hard monthly limit on the Anthropic API key, plus per-job budgets so a runaway autonomous task can't burn money unattended. Code runs report no dollars, so their budget is attempts: a run stops after a fixed number of failed CI attempts and asks, and Donna never puts a task back in the queue herself: a run that asks, stalls or is stopped waits for Josh's go. The aim is that no run wastes usage another task could have used.
 
 ---
 

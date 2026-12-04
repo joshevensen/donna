@@ -20,7 +20,8 @@ Each file is one task. Do them in this order the first time. Afterwards they are
 | 8 | [`mail.md`](mail.md) | The email provider that delivers sign-in codes, its DNS records, and signing in without email |
 | 9 | [`web-push.md`](web-push.md) | Notification keys, installing Donna to the iPhone's Home Screen, and turning notifications on |
 | 10 | [`github-app.md`](github-app.md) | Donna's GitHub App: creating it, its permissions and events, storing its secrets with `donna:github`, installing it on your account and `ptrnformat`, checking the first sync, and letting it write (the permission change each account has to accept) |
-| 11 | [`verify-setup.md`](verify-setup.md) | How to tell it all works, including approving, declining and trusting what Donna does on GitHub |
+| 11 | [`code-runs.md`](code-runs.md) | Phase 6: how a ready Code Task gets built. ripgrep on the server, the runs' token, the cloud environment and its network secret, Orc in cloud runs, the Claude Code scheduled task and its API trigger, giving Donna the fire URL with `donna:claude-code`, and the mockup skills' token on your Mac |
+| 12 | [`verify-setup.md`](verify-setup.md) | How to tell it all works, including approving, declining and trusting what Donna does on GitHub |
 
 ## Optional and reference
 
