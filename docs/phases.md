@@ -104,7 +104,7 @@ Donna starts acting outside her own memory, so trust has to exist first. Small i
 - A permanent log of everything she changes, her existing tools included. Actions, Action Types and Trust Grants, with confirm-first enforced on the server: a write outside Donna waits for Josh's tap, and the model can't approve
 - Approvals in the web chat: a card with what she will post, **Approve** and **Decline**; a changed draft is asked for in chat. Approvals don't expire
 - Trust is earned per action type and per repo after ten unedited approvals; granting needs a tap, taking back doesn't; each repo earns its own, and a public repo never runs a comment or an issue silently
-- The first writes, on GitHub: comment, file an issue in Orc's format, add or remove a label from Orc's set that already exists in the repo (never create one, never merge)
+- The first writes, on GitHub: comment, file an issue in Orc's format, add or remove a label from Orc's set that already exists in the repo (never create one, never merge). Filing issues and labels were retired in Phase 6; comments stay
 - Reported only when asked, apart from one line after a trusted write
 - Presence "doing it for him" — work done first, surfaced ready to approve (the full form arrives with Presence)
 

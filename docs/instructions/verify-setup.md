@@ -66,7 +66,7 @@ After [github-app.md, step 7](github-app.md#7-let-donna-write-to-github): `donna
 - **Approve posts it once.** Tap **Approve**. The card reads "Posted · View on GitHub", and the link opens the comment, posted by the App with a `bot` tag. Reload the page: the card still says Posted and has no buttons.
 - **Decline drops it.** Ask for another comment and tap **Decline**. The card reads "Declined. Nothing was posted.", and GitHub has nothing new.
 - **A changed draft replaces the old one.** Ask for a comment, then say "shorter". A second card appears, and the first reads "Replaced by a newer draft" with no buttons.
-- **An issue and a label.** "File an issue on donna: test idea" gives a card with the title and a body that starts `<!-- orc:idea -->`. "Mark donna #1 ready" is refused in words until Orc publishes its labels (Phase 6): she says Orc hasn't defined any yet.
+- **No issues or labels.** "File an issue on donna: test idea" or "label donna #1 bug" gets no card: she says she doesn't do that (retired in Phase 6; an idea becomes a Code Task).
 - **`/decline`.** Ask for two comments without tapping either, then type `/decline`. Both cards read Declined, and she says how many there were.
 - **A public repo still asks.** Ask for a comment on an issue in a public repo. It gets a card whatever you have granted, and the card says the repo is public.
 - **The notification.** With the app closed and notifications on, ask for a comment from another device. The push reads "Approval needed: Comment on donna #1", and tapping it opens the chat with the card waiting.
@@ -81,11 +81,11 @@ After [github-app.md, step 7](github-app.md#7-let-donna-write-to-github): `donna
 
 After Phase 6 is deployed and [code-runs.md](code-runs.md) has been followed. The build tested all of this against a faked `/fire` and GitHub's sample payloads. These are the parts only a real run can show.
 
-- **Donna reads code.** Ask her something only the source answers ("where does Donna price a reply?"). She should quote the file and the lines, and **sources** lists them.
+- **Donna reads code.** Ask her something only the source answers ("where does Donna price a reply?"). She should quote the file and the lines, with a link to the file on GitHub.
 - **A spec, start to finish.** Pick something small and real, in a repository with CI. Tell Donna you want it built. She proposes a tier and interviews you. Check that saying "ready" while the spec still has an open question is refused, and that it works once the question is answered.
 - **It starts by itself.** Within a minute of "ready", a session appears on claude.ai/code. Donna's queue ("what are you working on?") shows the task `building`, with that session's link.
 - **The draft PR comes first.** A draft pull request titled `Task {id}: {title}`, whose body starts with the `orc:task` marker, appears on GitHub before any code. Its only commit is empty. If GitHub refused that, the run says so: tell Donna's maintainer.
-- **Review.** When the run finishes, the PR is marked ready, CI is green, and Donna tells you, with the link. The body reads in two minutes: each acceptance criterion with its test.
+- **Review.** When the run finishes, the PR is marked ready, CI is green, and the next time you talk to her Donna tells you, with the link. Only a question pushes to your phone; everything else waits for your next message. The body reads in two minutes: each acceptance criterion with its test.
 - **A revision.** Comment on the PR, then tell Donna to go. The same PR gets a new push, and each comment gets a reply. A comment from another account (on a public repository) is ignored.
 - **A question.** Give a task a spec with a real ambiguity left in it. The run should comment one question on the PR and stop, and your phone gets one push with that question, not two.
 - **Merge.** Merge the PR yourself. The task becomes `done`, and the next task in that repository starts on its own.

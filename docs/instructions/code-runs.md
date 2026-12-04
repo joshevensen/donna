@@ -11,7 +11,7 @@ Four things connect the pieces:
 | The scheduled task, with its API trigger | claude.ai | Donna starts runs |
 | The fire URL and its token | Donna's database, encrypted, written by `donna:claude-code` | Donna fires the scheduled task |
 
-**Nobody has followed these steps yet.** They were written before Phase 6 was built, from Anthropic's documentation as of 2026-12-04 (code.claude.com/docs/en/routines and /cloud-environments). The feature is a research preview and its screens change. Every label below is *(unverified)* until you have been through it once. The `donna:` commands and the `DONNA_URL` / `DONNA_TOKEN` names are what Phase 6 and Orc's task skills (hexbyte#45) are built to. If the build changes one, it fixes this file in the same PR.
+**Nobody has followed these steps yet.** They were written before Phase 6 was built, from Anthropic's documentation as of 2026-12-04 (code.claude.com/docs/en/routines and /cloud-environments). The feature is a research preview and its screens change. Every label below is *(unverified)* until you have been through it once. The `donna:` commands and the `DONNA_URL` / `DONNA_TOKEN` names are what Phase 6 and Orc's task skills (hexbyte#45) are built to, and were checked against the build on 2026-12-04.
 
 ## Before you start
 
@@ -22,7 +22,7 @@ Four things connect the pieces:
 
 ## 1. Give the server ripgrep
 
-Donna's `code.search` tool searches her copy of each repository with ripgrep. New servers get it from the setup recipe in [forge-server.md](forge-server.md). On a server set up before Phase 6, run the recipe again, or install it once as root:
+Donna's `code_search` tool searches her copy of each repository with ripgrep. New servers get it from the setup recipe in [forge-server.md](forge-server.md). On a server set up before Phase 6, run the recipe again, or install it once as root:
 
 ```bash
 sudo apt-get install -y ripgrep && rg --version
@@ -99,7 +99,7 @@ It asks for the **Fire URL** and the **token**. The token isn't shown as you pas
 cd /home/forge/donna.joshevensen.com/current && php8.4 artisan donna:claude-code --status
 ```
 
-This shows whether the fire URL and token are set, when Donna last fired, and the last error.
+This shows whether the fire URL and token are set, when Donna last fired, the last error, how many runs are building out of `DONNA_CODE_RUNS`, and how many tasks were fired but not yet claimed.
 
 ## 7. Check it end to end
 
@@ -149,13 +149,13 @@ Redeploy after changing either.
 
 | What you see | Cause | Fix |
 |---|---|---|
-| Donna says runs aren't starting | Fires are failing or being rejected: the token or URL is wrong, the task is paused, or your usage window is spent | `donna:claude-code --status` shows the last error. A `401` or `404` means run step 6 again. If usage is spent, nothing to do: Donna fires again hourly, and the run starts once the window resets. claude.ai/settings/usage shows where you are. |
+| Donna says runs aren't starting | Fires are failing or being rejected: the token or URL is wrong, the task is paused, or your usage window is spent | `donna:claude-code --status` shows the last error. A `401` or `404` means run step 6 again. If usage is spent, nothing to do: Donna fires again after 15 minutes, then hourly after three tries, and the run starts once the window resets. claude.ai/settings/usage shows where you are. |
 | A run says it doesn't know `/orc:task-build` | Orc isn't loaded in cloud runs | Step 4. |
 | A run can't reach Donna, or gets `401` from her | The allowlist or network secret is missing or wrong, or the token was revoked | Step 3. Network changes take up to a minute. |
 | A run can't push or open a pull request | The Claude GitHub App isn't installed on that repository | Install it (github.com/apps/claude) and tell Donna to go. |
 | Donna says a task is waiting on a repository the scheduled task doesn't have | That repository isn't on the task's list | Step 5.4. Then tell Donna to go. |
 | Donna says a run has stalled | No push or pull request activity for `DONNA_CODE_STALL_HOURS` | Open the session link she gives. Tell her to stop it, then go when you want it run again. She never retries on her own. |
-| `code.search` says ripgrep isn't installed | Step 1 wasn't done on this server | Step 1. |
+| `code_search` says ripgrep isn't installed | Step 1 wasn't done on this server | Step 1. |
 
 Next: [verify-setup.md](verify-setup.md#code-tasks).
 

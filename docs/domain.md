@@ -158,7 +158,7 @@ Rules that hold everywhere, regardless of phase or which code path is running.
 - Something deleted on the host is gone from what Donna lists, finds and cites. It is marked removed, not deleted, and its Source Chunks go. An archived Repository contributes nothing until it is unarchived.
 - An event older than what is stored changes nothing, and a delivery is applied once, however many times it arrives. Something marked removed is never brought back by an event, only by the host listing it again.
 - An installation of Donna's app on an account Josh hasn't named is never read.
-- Linking a Repository to a Project changes Donna's records only. The sync never writes to the host. The only writes are Actions (a comment, an issue, a label), and they go through the action service like any other.
+- Linking a Repository to a Project changes Donna's records only. The sync never writes to the host. The only writes are Actions (a comment; filing issues and changing labels were retired in Phase 6), and they go through the action service like any other.
 - Source is read, never written. Donna's code tools read only the working copy of a synced Repository, and refuse a path outside it.
 
 **Work**

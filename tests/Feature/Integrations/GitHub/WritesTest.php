@@ -57,6 +57,6 @@ it('learns from the catch-up whether each installation may write, and says so in
 
     artisan('donna:github --status')->expectsOutputToContain($status)->assertSuccessful();
 })->with([
-    'accepted' => ['write', 'can write (issues, comments, labels)'],
+    'accepted' => ['write', 'can write (comments)'],
     'not accepted yet' => ['read', 'read-only: the new permissions haven\'t been accepted there yet'],
 ]);
