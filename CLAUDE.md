@@ -28,7 +28,7 @@ Donna is Josh's personal AI: one user, self-hosted. `docs/vision.md` is the sour
 | Integrations | Direct APIs via Laravel HTTP client. Each is a credential (encrypted in Postgres, entered with its own artisan command), a sync into Donna's own tables (webhooks plus a scheduled catch-up, no model calls), and a bundle of tools the model loads only when it looks for them (`ToolSearch` in `laravel/ai`); Laravel MCP client only as an escape hatch |
 | GitHub | A GitHub App installed on Josh's account and `ptrnformat`: read-only, except Issues (read and write) so Donna can comment, file an issue and change a label once Josh approves; REST, plus one GraphQL query for the issues a pull request closes. From Phase 6 Donna also reads source code, through a shallow working copy of each repository on her server |
 | Skills | Later: Agent Skills standard (`SKILL.md`), for the procedures Donna learns. Integrations are not skills |
-| Code worker | Claude Code cloud scheduled tasks running Orc's `/orc:task`, fired by Donna, on the Max subscription (Phase 6); behind one interface so an API-key driver can replace it |
+| Code worker | Claude Code cloud scheduled tasks running Orc's `/orc:task-build`, fired by Donna, on the Max subscription (Phase 6); behind one interface so an API-key driver can replace it |
 | Hosting | One DigitalOcean droplet, provisioned and deployed with Laravel Forge |
 | Database | Postgres on the droplet itself (one server, managed by Forge); full-text + pgvector (hybrid retrieval) |
 | File storage | Text files and their versions in Postgres; original PDFs and images in DigitalOcean Spaces (Laravel's `s3` disk); PDF text read with `pdftotext` (poppler-utils), a PHP parser when it isn't installed |

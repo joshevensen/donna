@@ -117,10 +117,10 @@ Merging comes later, per repo, never offered after a count.
 Josh and Donna write specs together; Claude Code builds them unattended and leaves a pull request for Josh to merge. Design in [`tech/phase-6.md`](tech/phase-6.md).
 
 - Code Tasks in Donna: a versioned markdown spec, tier, risk, dependencies, a parent for work across repositories, and a status. Only Josh marks one ready or says go on a revision
-- Spec sessions in the web chat: Donna proposes the tier, interviews and writes; Josh decides and attaches approved mockup screenshots
+- Spec sessions in the web chat: Donna proposes the tier, interviews and writes; Josh decides. Mockups are made in Claude Code with Orc's `/orc:task-mockup` and sent back with `/orc:task-update`
 - Donna reads the source of every synced repository (a working copy on her server, read-only tools), so specs fit the code
 - The queue: dependency order, one task building at a time to start
-- Unattended runs as Claude Code cloud scheduled tasks with Orc's new `/orc:task` (hexbyte#45), fired by Donna through the API trigger, hourly as a fallback. A draft PR first, tests from the acceptance criteria, CI green, a PR written for a two-minute review. Never merged by Donna or Orc
+- Unattended runs as Claude Code cloud scheduled tasks with Orc's new `/orc:task-build` (hexbyte#45), fired by Donna through the API trigger, hourly as a fallback. A draft PR first, tests from the acceptance criteria, CI green, a PR written for a two-minute review. Never merged by Donna or Orc
 - A small token-scoped API for the run: next, claim, report the PR, blocked, finished
 - Donna follows each task's PR through the existing GitHub sync, brings a run's questions to Josh as push notifications, and reports stalls
 - "What are you working on?" / "What's next?" answer from the queue
