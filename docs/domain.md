@@ -67,7 +67,6 @@ What is synced, read-only, from where Josh's code lives (GitHub). The names are 
 How Josh's code work is specced, queued and built. Lives in Donna; GitHub only holds the code and the Pull Requests.
 
 - **Code Task** — one unit of code work in one Repository: a title, a **tier** (trivial, normal, ui, exploratory), a **risk** (normal, money, auth), a position in the queue, and a **spec**, which is a File (so every edit is a version). Status: idea → draft → ready → building → review → done, with blocked, revise and dropped. Not a Task: a Task is something Josh has to do; a Code Task is something Claude Code builds.
-- **Parent Code Task** — groups Code Tasks for work across Repositories. Has no Repository, spec or Pull Request of its own; done when every child is.
 - **Dependency** — a Code Task that must be done before another can start.
 - **Run** — one Claude Code session working on a Code Task, started by Donna or the schedule. Donna knows its session link and when it started; nothing reports its tokens.
 
@@ -122,7 +121,6 @@ Issue / Pull Request ──< Comment
 Pull Request ──< Check
 Document / Issue / Pull Request / Comment ──< Source Chunk
 Project ──< Code Task >── Repository
-Code Task ──< Code Task                 (parent and children)
 Code Task >──< Code Task                (depends on)
 Code Task ──> File                      (its spec; mockups and other attachments too)
 Code Task ──> Pull Request (optional)
@@ -164,13 +162,14 @@ Rules that hold everywhere, regardless of phase or which code path is running.
 - Source is read, never written. Donna's code tools read only the working copy of a synced Repository, and refuse a path outside it.
 
 **Work**
-- Only Josh marks a Code Task ready or says go on a revision, on his word in the chat. The model has no way to do either on its own.
-- At most one Code Task is building at a time, and a run builds only a Code Task it has claimed. A claim succeeds once.
+- Only Josh marks a Code Task ready, says go on a revision, or stops a building one, on his word in the chat. The model has no way to do any of them on its own.
+- A Repository has at most one Code Task in flight (building, review, revise, or blocked with a Pull Request); different Repositories build at once. A run builds only a Code Task it has claimed, a claim succeeds once, and a run that no longer holds its Code Task can't report on it.
 - A Code Task starts only when every Code Task it depends on is done. Dependencies never form a cycle.
 - A Code Task's Repository belongs to its Project.
 - A Pull Request counts as a Code Task's only when its marker was written from an account Orc posts from.
 - Neither Donna nor a run ever merges. Merging is Josh's.
-- A run's token reaches only the Code Task endpoints, and no other token is accepted there.
+- A run's token reaches only the Code Task endpoints under `/api/v1/orc`, and no other token or session is accepted there.
+- A revision run acts only on comments from Josh's login.
 
 **Autonomy**
 - Everything Donna changes is an Action. A tool never changes anything outside Donna itself: it proposes, and one service decides whether it runs now or waits.
