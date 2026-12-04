@@ -20,7 +20,7 @@ Each file is one task. Do them in this order the first time. Afterwards they are
 | 8 | [`mail.md`](mail.md) | The email provider that delivers sign-in codes, its DNS records, and signing in without email |
 | 9 | [`web-push.md`](web-push.md) | Notification keys, installing Donna to the iPhone's Home Screen, and turning notifications on |
 | 10 | [`github-app.md`](github-app.md) | Donna's GitHub App: creating it, its permissions and events, storing its secrets with `donna:github`, installing it on your account and `ptrnformat`, checking the first sync, and letting it write (the permission change each account has to accept) |
-| 11 | [`code-runs.md`](code-runs.md) | Phase 6: how a ready Code Task gets built. ripgrep on the server, the runs' token, the cloud environment and its network secret, Orc in cloud runs, the Claude Code scheduled task and its API trigger, giving Donna the fire URL with `donna:claude-code`, and the mockup skills' token on your Mac |
+| 11 | [`code-runs.md`](code-runs.md) | Phase 6: how a ready Code Task gets built. ripgrep on the server, the runs' token, the cloud environment (its network secret, GitHub token and setup script), Orc in cloud runs and keeping it current, the Claude Code scheduled task and its API trigger, giving Donna the fire URL with `donna:claude-code`, and the mockup skills' token on your Mac |
 | 12 | [`verify-setup.md`](verify-setup.md) | How to tell it all works, including approving, declining and trusting what Donna does on GitHub |
 
 ## Optional and reference
@@ -28,6 +28,7 @@ Each file is one task. Do them in this order the first time. Afterwards they are
 | File | What it covers |
 |---|---|
 | [`environment-variables.md`](environment-variables.md) | Every setting: where it lives, its default, what it does |
+| [`claude-code-environment.md`](claude-code-environment.md) | The `donna` cloud environment your own Claude Code sessions on this repository run in: Limited network, the GitHub token, and the setup script that loads Orc and gets the test suite running (PHP 8.4, Postgres with pgvector, dependencies). The code runs' environment reuses its script |
 | [`operating.md`](operating.md) | Resizing, spend, updating, what files accumulate, reading the log of what Donna did, and what to look at when something is off |
 
 ## Conventions
