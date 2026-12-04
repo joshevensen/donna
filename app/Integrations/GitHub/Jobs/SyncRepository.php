@@ -49,6 +49,9 @@ class SyncRepository implements ShouldQueue
 
             // One embedding run covers however many repos have just been read.
             EmbedSourceChunks::dispatch();
+
+            // Her copy of its code: on the first sync, and at every hourly catch-up.
+            RefreshWorkingCopy::dispatch($repository->id);
         });
     }
 

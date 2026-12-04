@@ -5,6 +5,7 @@ namespace App\Integrations\GitHub\Jobs;
 use App\Actions\Actions;
 use App\Integrations\GitHub\GitHub;
 use App\Integrations\GitHub\Installations;
+use App\Integrations\GitHub\WorkingCopies;
 use App\Models\Integration;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -18,7 +19,7 @@ class CatchUp implements ShouldQueue
 {
     use Queueable, SyncsGitHub;
 
-    public function handle(GitHub $github, Actions $actions): void
+    public function handle(GitHub $github, Actions $actions, WorkingCopies $copies): void
     {
         // An action cut off partway is closed as "unknown", never sent again. Done first,
         // and whether or not GitHub is connected: not every action is a GitHub one.
@@ -36,6 +37,9 @@ class CatchUp implements ShouldQueue
         $installations->reconcile($github->installations());
 
         $this->healthy();
+
+        // A repository taken out of reach in bulk leaves no event behind: its copy goes here.
+        $copies->prune();
 
         foreach (array_keys($installations->allowed()) as $installationId) {
             SyncInstallation::dispatch($installationId);

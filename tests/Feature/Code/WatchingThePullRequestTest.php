@@ -16,7 +16,6 @@ use App\Models\User;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Queue;
-use Illuminate\Support\Str;
 use Tests\Fakes\FakeGitHub;
 
 use function Pest\Laravel\travel;
@@ -32,13 +31,10 @@ beforeEach(function () {
     fakeEmbeddings();
     ['repository' => $repository] = githubWritable();
     fakeGitHub();
-    config(['donna.code.working_copies' => storage_path('framework/testing/code-'.Str::random(8))]);
 
     $this->repository = $repository;
     $this->task = CodeTask::factory()->in($repository)->building()->create(['title' => 'Wholesale form']);
 });
-
-afterEach(fn () => File::deleteDirectory(config('donna.code.working_copies')));
 
 const PR_51_HEAD = 'bb22cc33dd44ee55ff6677889900aabbccddee11';
 

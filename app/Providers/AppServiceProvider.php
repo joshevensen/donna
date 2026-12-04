@@ -11,6 +11,7 @@ use App\Extraction\Contracts\BatchClient;
 use App\Files\Pdf\ParserExtractor;
 use App\Files\Pdf\PdfTextExtractor;
 use App\Files\Pdf\PopplerExtractor;
+use App\Integrations\GitHub\WorkingCopies;
 use App\Models\Check;
 use App\Models\CodeTask;
 use App\Models\Comment;
@@ -87,6 +88,13 @@ class AppServiceProvider extends ServiceProvider
         PullRequest::saved(fn (PullRequest $pullRequest) => app(Watcher::class)->pullRequestSaved($pullRequest));
         Comment::saved(fn (Comment $comment) => app(Watcher::class)->commentSaved($comment));
         Check::saved(fn (Check $check) => app(Watcher::class)->checkSaved($check));
+
+        // An archived or removed repository's code goes from the server at once.
+        Repository::saved(function (Repository $repository): void {
+            if (! $repository->isActive()) {
+                app(WorkingCopies::class)->delete($repository);
+            }
+        });
 
         // A token reaches only what its abilities allow: a run's `code-tasks` token reaches the Orc API and nothing else.
         Sanctum::authenticateAccessTokensUsing(fn (PersonalAccessToken $token, bool $isValid): bool => $isValid && TokenScope::allows($token, request()));

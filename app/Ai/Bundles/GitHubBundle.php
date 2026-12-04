@@ -2,6 +2,9 @@
 
 namespace App\Ai\Bundles;
 
+use App\Ai\Tools\CodeRead;
+use App\Ai\Tools\CodeSearch;
+use App\Ai\Tools\CodeTree;
 use App\Ai\Tools\FindWork;
 use App\Ai\Tools\GitHubComment;
 use App\Ai\Tools\GrantTrust;
@@ -49,6 +52,10 @@ class GitHubBundle
             resolve(FindWork::class),
             resolve(ReadIssue::class),
             resolve(ReadDoc::class),
+            // The code itself, from her copy of each repo's default branch.
+            resolve(CodeTree::class),
+            resolve(CodeRead::class),
+            resolve(CodeSearch::class),
             resolve(ListRepositories::class),
             resolve(LinkRepository::class),
             // These only propose: nothing reaches GitHub until the action service lets it.

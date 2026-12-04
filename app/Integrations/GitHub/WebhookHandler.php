@@ -3,6 +3,7 @@
 namespace App\Integrations\GitHub;
 
 use App\Enums\CommentKind;
+use App\Integrations\GitHub\Jobs\RefreshWorkingCopy;
 use App\Integrations\GitHub\Jobs\SyncInstallation;
 use App\Integrations\GitHub\Jobs\SyncRepository;
 use App\Models\Comment;
@@ -158,6 +159,8 @@ class WebhookHandler
         $repository->update(['pushed_at' => now()]);
 
         $this->sync->documents($repository);
+
+        RefreshWorkingCopy::dispatch($repository->id);
     }
 
     /**

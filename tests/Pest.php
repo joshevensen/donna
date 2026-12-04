@@ -26,7 +26,9 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Sleep;
@@ -67,7 +69,13 @@ pest()->extend(TestCase::class)
         // PHP reader whether or not this machine has `pdftotext`.
         Storage::fake();
         app()->bind(PdfTextExtractor::class, ParserExtractor::class);
+
+        // Fetching a repository's code is git over the network: it only ever pretends here.
+        // Other processes (ripgrep over a fixture repository) run for real.
+        Process::fake(["'git' *" => Process::result()]);
+        config(['donna.code.working_copies' => storage_path('framework/testing/code-'.getmypid())]);
     })
+    ->afterEach(fn () => File::deleteDirectory(config('donna.code.working_copies')))
     ->in('Feature');
 
 /*
