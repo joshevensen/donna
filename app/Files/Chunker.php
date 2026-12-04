@@ -22,7 +22,8 @@ class Chunker
             FileKind::Csv => $this->csv($text),
             FileKind::Pdf => $this->pdf($text),
             FileKind::Text => $this->paragraphs($text, null),
-            FileKind::Image => [],
+            // A mockup page's markup is no memory.
+            FileKind::Image, FileKind::Html => [],
         };
 
         return array_values(array_filter($chunks, fn (array $chunk): bool => trim($chunk['body']) !== ''));

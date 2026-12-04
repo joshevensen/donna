@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\FileExtraction;
+use App\Enums\FileKind;
 use App\Files\Pdf\PdfTextExtractor;
 use App\Jobs\IndexFile;
 use App\Models\File;
@@ -287,5 +288,16 @@ describe('content', function () {
             ->and($response->headers->get('Content-Type'))->toBe('text/plain; charset=UTF-8')
             ->and($response->headers->get('X-Content-Type-Options'))->toBe('nosniff')
             ->and($response->headers->get('Content-Disposition'))->toBe('attachment; filename=page.html');
+    });
+
+    // phase-6.md, Mockups: a mockup page runs, but in a sandbox with an origin of its own. An uploaded .html never does.
+    it('serves a mockup page for the viewer only sandboxed, and an uploaded page never', function () {
+        $mockup = File::factory()->text('<script>fetch("/api/v1/me")</script>')->create(['name' => 'home.html', 'kind' => FileKind::Html, 'mime' => 'text/html']);
+        $uploaded = File::factory()->text('<script>alert(1)</script>')->create(['name' => 'page.html']);
+
+        $response = getJson("/api/v1/files/{$mockup->id}/content?variant=page")->assertOk()->assertHeader('Content-Type', 'text/html; charset=UTF-8');
+
+        expect($response->headers->get('Content-Security-Policy'))->toStartWith('sandbox allow-scripts;')->not->toContain('allow-same-origin')->toContain("default-src 'none'")
+            ->and(getJson("/api/v1/files/{$uploaded->id}/content?variant=page")->headers->get('Content-Type'))->toBe('text/plain; charset=UTF-8');
     });
 });

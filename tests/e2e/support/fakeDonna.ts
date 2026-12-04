@@ -110,6 +110,8 @@ export interface FakeCostReport {
     calls: number;
     web_searches: number;
     by_purpose: Record<string, { usd: string; calls: number }>;
+    code_runs: number;
+    code_run_minutes: number;
 }
 
 type Ci = 'passing' | 'failing' | 'running' | 'none';
@@ -285,6 +287,8 @@ export class FakeDonna {
             calls: 18,
             web_searches: 0,
             by_purpose: { embedding: { usd: '0.01', calls: 3 }, reply: { usd: '0.39', calls: 12 }, tagging: { usd: '0.02', calls: 3 } },
+            code_runs: 0,
+            code_run_minutes: 0,
         },
         this_month: {
             period: 'this_month',
@@ -293,6 +297,8 @@ export class FakeDonna {
             total_usd: '6.10',
             calls: 241,
             web_searches: 2,
+            code_runs: 0,
+            code_run_minutes: 0,
             by_purpose: {
                 embedding: { usd: '0.08', calls: 31 },
                 extraction: { usd: '1.12', calls: 27 },

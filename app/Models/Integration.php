@@ -28,6 +28,8 @@ class Integration extends Model
 
     public const string GITHUB = 'github';
 
+    public const string CLAUDE_CODE = 'claude-code';
+
     /**
      * @var array<string, mixed>
      */
@@ -42,6 +44,15 @@ class Integration extends Model
     public static function github(): ?self
     {
         return self::query()->where('service', self::GITHUB)->first();
+    }
+
+    /**
+     * The Claude Code scheduled task Donna fires code runs through, once
+     * `donna:claude-code` has been run.
+     */
+    public static function claudeCode(): ?self
+    {
+        return self::query()->where('service', self::CLAUDE_CODE)->first();
     }
 
     /**

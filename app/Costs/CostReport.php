@@ -3,12 +3,17 @@
 namespace App\Costs;
 
 use App\Enums\CostPeriod;
+use App\Enums\CostPurpose;
 use App\Models\Cost;
 use Carbon\CarbonImmutable;
 
 /**
  * "What did you cost me this month?" answered by a query. Periods follow
  * Josh's calendar, not UTC.
+ *
+ * A code run is drawn from the Max subscription, and nothing reports its
+ * tokens or dollars, so it is counted in runs and minutes, never as $0 of
+ * model calls.
  */
 class CostReport
 {
@@ -21,22 +26,33 @@ class CostReport
      *     calls: int,
      *     web_searches: int,
      *     by_purpose: array<string, array{usd: string, calls: int}>,
+     *     code_runs: int,
+     *     code_run_minutes: int,
      * }
      */
     public function for(CostPeriod $period): array
     {
         [$from, $until] = $period->bounds(CarbonImmutable::now(config('donna.timezone')));
 
-        $rows = Cost::query()
+        $inPeriod = fn () => Cost::query()
             ->toBase()
             ->when($from, fn ($query) => $query->where('created_at', '>=', $from->utc()))
-            ->where('created_at', '<', $until->utc())
+            ->where('created_at', '<', $until->utc());
+
+        $rows = $inPeriod()
+            ->where('purpose', '!=', CostPurpose::CodeRun->value)
             ->groupByRaw('rollup(purpose)')
             ->selectRaw('purpose, grouping(purpose) as is_total, count(*) as calls')
             ->selectRaw('coalesce(sum(usd), 0) as usd, coalesce(sum(web_search_requests), 0) as web_searches')
             ->get();
 
         $total = $rows->firstWhere('is_total', 1);
+
+        // A run that never reported its end has no duration: counted as a run, not in the minutes.
+        $runs = $inPeriod()
+            ->where('purpose', CostPurpose::CodeRun->value)
+            ->selectRaw('count(*) as runs, coalesce(sum(duration_seconds), 0) as seconds')
+            ->first();
 
         return [
             'period' => $period->value,
@@ -51,6 +67,8 @@ class CostReport
                     'calls' => (int) $row->calls,
                 ],
             ])->all(),
+            'code_runs' => (int) ($runs->runs ?? 0),
+            'code_run_minutes' => (int) round(((int) ($runs->seconds ?? 0)) / 60),
         ];
     }
 

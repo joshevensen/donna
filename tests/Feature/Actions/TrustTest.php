@@ -192,27 +192,6 @@ it('takes trust back in every repo a project or an account holds now, and in non
         ->and(TrustGrant::where('repository_id', $later->id)->count())->toBe(0);
 })->with(['a project' => 'Pattern', 'an account' => 'ptrnformat']);
 
-// What she writes in a public repo is visible to anyone, so it is never silent. A label carries no words of hers.
-it('still asks before a comment or an issue in a public repo that holds a grant, and not before a label', function () {
-    ['repository' => $repository] = githubWritable(private: false);
-    $github = fakeGitHub()->acceptsWrites(['ready']);
-    orcDefinesLabels(['ready' => 'Ready to ship']);
-    collect([ActionType::GitHubComment, ActionType::GitHubIssueCreate, ActionType::GitHubLabel])
-        ->each(fn (ActionType $type) => TrustGrant::factory()->of($type)->for($repository)->create());
-
-    donnaCalls([
-        comment(),
-        ['github_create_issue', ['repository' => 'fibermade-app', 'title' => 'Import times out', 'goal' => 'The import should cope with 180 products.']],
-        ['github_label', ['repository' => 'fibermade-app', 'number' => 42, 'add' => ['ready']]],
-    ]);
-
-    expect(Action::orderBy('id')->pluck('status', 'type')->all())->toBe([
-        'github.comment' => ActionStatus::Pending,
-        'github.issue.create' => ActionStatus::Pending,
-        'github.label' => ActionStatus::Executed,
-    ])->and(array_column($github->written(), 1))->toBe(['/repos/joshevensen/fibermade-app/issues/42/labels']);
-});
-
 it('stops posting silently in a repo that becomes public, and never offers or grants it there', function () {
     ['repository' => $repository] = githubWritable();
     $github = fakeGitHub()->acceptsWrites();
@@ -237,7 +216,7 @@ it('stops posting silently in a repo that becomes public, and never offers or gr
 it('asks before text that mentions someone even under trust, and only then', function (array $call, bool $asks) {
     ['repository' => $repository] = githubWritable();
     fakeGitHub()->acceptsWrites();
-    collect([ActionType::GitHubComment, ActionType::GitHubIssueCreate])->each(fn (ActionType $type) => TrustGrant::factory()->of($type)->for($repository)->create());
+    TrustGrant::factory()->for($repository)->create();
 
     donnaCalls([$call]);
 
@@ -245,8 +224,6 @@ it('asks before text that mentions someone even under trust, and only then', fun
 })->with([
     'no mention' => [comment('Looks good, shipping Tuesday.'), false],
     'an @mention' => [comment('@sam is the export ready to send over?'), true],
-    'a mention in an issue\'s title' => [['github_create_issue', ['repository' => 'fibermade-app', 'title' => 'Ask @sam for the export', 'goal' => 'Get the studio two export.']], true],
-    'an issue with no mention' => [['github_create_issue', ['repository' => 'fibermade-app', 'title' => 'Import times out', 'goal' => 'Cope with 180 products.']], false],
 ]);
 
 // Risk 3: a reply that fails after she posted under trust is written again. It must not post twice.
@@ -306,7 +283,7 @@ it('marks the offer declined when Josh taps Keep asking, and declines a waiting 
 
     expect(TrustGrant::query()->sole()->state)->toBe(TrustGrantState::Declined);
 
-    donnaCalls([['grant_trust', ['repository' => 'fibermade-app', 'kind' => 'label']]]);
+    donnaCalls([['grant_trust', ['repository' => 'fibermade-app', 'kind' => 'comment']]], said: 'Actually, yes, stop asking.');
     $card = Action::query()->pending()->sole();
     donnaCalls([['revoke_trust', ['where' => 'fibermade-app']]], said: 'Actually, keep asking me about everything there.');
 

@@ -34,6 +34,9 @@ const DONE: Record<Approval['type'], string> = {
     'trust.revoke': 'Done',
     'memory.forget': 'Forgotten',
     'character.decide': 'Done. This is who I am from my next reply.',
+    'code_task.ready': 'Ready. It\'s in the queue.',
+    'code_task.go': 'Queued again.',
+    'code_task.stop': 'Stopped. It waits for your go.',
 };
 
 /** What didn't happen, for each kind of thing. */
@@ -45,6 +48,9 @@ const NOT_DONE: Record<Approval['type'], string> = {
     'trust.revoke': 'Not changed.',
     'memory.forget': 'Not forgotten.',
     'character.decide': 'Not changed.',
+    'code_task.ready': 'Not marked ready.',
+    'code_task.go': 'Not queued.',
+    'code_task.stop': 'Not stopped.',
 };
 
 const DECLINED: Record<Approval['type'], string> = {
@@ -55,6 +61,9 @@ const DECLINED: Record<Approval['type'], string> = {
     'trust.revoke': 'Declined.',
     'memory.forget': 'Declined. Nothing was forgotten.',
     'character.decide': 'Declined. I stay as I am.',
+    'code_task.ready': 'Declined. It stays a draft.',
+    'code_task.go': 'Declined. It stays where it is.',
+    'code_task.stop': 'Declined. The run carries on.',
 };
 
 function waitingNotes(approval: Approval): string[] {
@@ -81,6 +90,11 @@ function waitingNotes(approval: Approval): string[] {
             break;
         case 'character.decide':
             notes.push('This would replace who I am, from my next reply. I read something from GitHub or the web on the way to it, so only your tap makes the change. Read all of it first.');
+            break;
+        case 'code_task.ready':
+        case 'code_task.go':
+        case 'code_task.stop':
+            notes.push('Only you decide this. I read something from outside on the way to it (GitHub, the web, the code, or what a run sent), so I\'m checking it was you.');
             break;
         default:
             break;

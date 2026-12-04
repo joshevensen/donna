@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Enums\MessageAuthor;
+use App\Files\EditRefused;
 use App\Files\FileWriter;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\SaveFileRequest;
@@ -27,20 +28,25 @@ class FileBodyController extends Controller
 
         $body = $request->validated('body');
 
-        $saved = DB::transaction(function () use ($request, $file, $writer, $body): bool {
-            // Locked, so an edit of Donna's can't land between the check and the save.
-            $current = File::query()->lockForUpdate()->findOrFail($file->id)->currentVersion;
+        try {
+            $saved = DB::transaction(function () use ($request, $file, $writer, $body): bool {
+                // Locked, so an edit of Donna's can't land between the check and the save.
+                $current = File::query()->lockForUpdate()->findOrFail($file->id)->currentVersion;
 
-            if ($current?->number !== $request->integer('base_version')) {
-                return false;
-            }
+                if ($current?->number !== $request->integer('base_version')) {
+                    return false;
+                }
 
-            if ($current->content_hash !== hash('sha256', $body)) {
-                $writer->write($file, $body, MessageAuthor::Josh, 'Edited by Josh');
-            }
+                if ($current->content_hash !== hash('sha256', $body)) {
+                    $writer->write($file, $body, MessageAuthor::Josh, 'Edited by Josh');
+                }
 
-            return true;
-        });
+                return true;
+            });
+        } catch (EditRefused $refused) {
+            // A Code Task's spec, locked while a run holds the task.
+            abort(422, $refused->getMessage());
+        }
 
         $file->refresh();
 

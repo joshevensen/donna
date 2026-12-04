@@ -52,6 +52,10 @@ jobs:
           extensions: dom, curl, libxml, mbstring, zip, pcntl, pdo, pgsql, pdo_pgsql, gd, exif, fileinfo
           coverage: none
 
+      # Donna's code.search runs ripgrep over a working copy; its tests do too.
+      - name: Install ripgrep
+        run: sudo apt-get update && sudo apt-get install -y ripgrep
+
       - name: Install Composer dependencies
         run: composer install --prefer-dist --no-interaction --no-progress
 

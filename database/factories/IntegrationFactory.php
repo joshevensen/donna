@@ -66,6 +66,17 @@ class IntegrationFactory extends Factory
     }
 
     /**
+     * The Claude Code scheduled task, as `donna:claude-code` leaves it.
+     */
+    public function claudeCode(): static
+    {
+        return $this->state(['service' => Integration::CLAUDE_CODE])->afterCreating(function (Integration $integration): void {
+            $integration->storeCredential('fire_url', 'https://api.anthropic.com/v1/claude_code/routines/trig_01abc/fire');
+            $integration->storeCredential('fire_token', 'sk-ant-oat01-fire-token');
+        });
+    }
+
+    /**
      * A throwaway private key, generated once per process: making one is slow.
      */
     public static function privateKey(): string

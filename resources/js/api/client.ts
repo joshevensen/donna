@@ -218,8 +218,8 @@ function upload(file: File, onProgress: (fraction: number) => void): Upload {
 }
 
 /** Where a file's bytes are served from. The preview is a smaller copy of an image. */
-export function fileContentUrl(id: number, variant?: 'preview'): string {
-    return `/api/v1/files/${id}/content${variant === 'preview' ? '?variant=preview' : ''}`;
+export function fileContentUrl(id: number, variant?: 'preview' | 'page'): string {
+    return `/api/v1/files/${id}/content${variant === undefined ? '' : `?variant=${variant}`}`;
 }
 
 function safeJson(text: string): any {

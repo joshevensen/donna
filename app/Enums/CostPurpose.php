@@ -8,4 +8,7 @@ enum CostPurpose: string
     case Tagging = 'tagging';
     case Extraction = 'extraction';
     case Embedding = 'embedding';
+
+    /** A Claude Code run building a Code Task: no tokens or dollars, only its time. */
+    case CodeRun = 'code_run';
 }

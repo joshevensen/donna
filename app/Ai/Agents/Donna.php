@@ -2,6 +2,7 @@
 
 namespace App\Ai\Agents;
 
+use App\Ai\Bundles\CodeTaskBundle;
 use App\Ai\Bundles\GitHubBundle;
 use App\Ai\Contracts\TracksCost;
 use App\Ai\Middleware\AnswerOnFinalStep;
@@ -94,7 +95,7 @@ class Donna implements Agent, Conversational, HasMiddleware, HasProviderOptions,
         $writing = ['reply' => $this->reply];
 
         // One search covers every bundle: the API allows a single tool search per request.
-        $bundled = [...GitHubBundle::tools()];
+        $bundled = [...GitHubBundle::tools(), ...CodeTaskBundle::tools($this->reply)];
 
         return [
             resolve(Remember::class, $about),

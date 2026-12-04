@@ -4,11 +4,16 @@ namespace App\Providers;
 
 use Anthropic\Client;
 use App\Actions\ReplyAttempt;
+use App\Auth\TokenScope;
+use App\Code\Tasks\Watcher;
 use App\Extraction\AnthropicBatchClient;
 use App\Extraction\Contracts\BatchClient;
 use App\Files\Pdf\ParserExtractor;
 use App\Files\Pdf\PdfTextExtractor;
 use App\Files\Pdf\PopplerExtractor;
+use App\Integrations\GitHub\WorkingCopies;
+use App\Models\Check;
+use App\Models\CodeTask;
 use App\Models\Comment;
 use App\Models\Document;
 use App\Models\ExtractionRun;
@@ -30,6 +35,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
+use Laravel\Sanctum\PersonalAccessToken;
+use Laravel\Sanctum\Sanctum;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -74,7 +81,23 @@ class AppServiceProvider extends ServiceProvider
             'pull_request' => PullRequest::class,
             'comment' => Comment::class,
             'document' => Document::class,
+            'code_task' => CodeTask::class,
         ]);
+
+        // A Code Task follows its pull request: whatever changed Donna's copy of it, a webhook or the catch-up.
+        PullRequest::saved(fn (PullRequest $pullRequest) => app(Watcher::class)->pullRequestSaved($pullRequest));
+        Comment::saved(fn (Comment $comment) => app(Watcher::class)->commentSaved($comment));
+        Check::saved(fn (Check $check) => app(Watcher::class)->checkSaved($check));
+
+        // An archived or removed repository's code goes from the server at once.
+        Repository::saved(function (Repository $repository): void {
+            if (! $repository->isActive()) {
+                app(WorkingCopies::class)->delete($repository);
+            }
+        });
+
+        // A token reaches only what its abilities allow: a run's `code-tasks` token reaches the Orc API and nothing else.
+        Sanctum::authenticateAccessTokensUsing(fn (PersonalAccessToken $token, bool $isValid): bool => $isValid && TokenScope::allows($token, request()));
 
         // The push package reads its own config; Donna's is the one place the keys are set.
         config(['webpush.vapid' => [...config('donna.push.vapid'), 'pem_file' => null]]);

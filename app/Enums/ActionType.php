@@ -29,8 +29,16 @@ enum ActionType: string
     case FileRestore = 'file.restore';
     case FileRevert = 'file.revert';
     case GitHubComment = 'github.comment';
+    /** Retired in Phase 6: new work is a Code Task. Kept so old log rows still read. */
     case GitHubIssueCreate = 'github.issue.create';
+    /** Retired in Phase 6, with Orc's labels. Kept so old log rows still read. */
     case GitHubLabel = 'github.label';
+    case CodeTaskCreate = 'code_task.create';
+    case CodeTaskUpdate = 'code_task.update';
+    case CodeTaskReady = 'code_task.ready';
+    case CodeTaskGo = 'code_task.go';
+    case CodeTaskStop = 'code_task.stop';
+    case CodeTaskStatus = 'code_task.status';
     case TrustGrant = 'trust.grant';
     case TrustRevoke = 'trust.revoke';
 
@@ -38,7 +46,8 @@ enum ActionType: string
     {
         return match ($this) {
             // On Josh's word, unless the reply read text from outside: then his tap.
-            self::MemoryForget, self::CharacterDecide => ActionTier::Permanent,
+            // Josh's word on the queue: never offered for trust.
+            self::MemoryForget, self::CharacterDecide, self::CodeTaskReady, self::CodeTaskGo, self::CodeTaskStop => ActionTier::Permanent,
             self::GitHubComment, self::GitHubIssueCreate, self::GitHubLabel => ActionTier::External,
             self::TrustGrant, self::TrustRevoke => ActionTier::Trust,
             default => ActionTier::Internal,
@@ -71,7 +80,7 @@ enum ActionType: string
      */
     public static function trustable(): array
     {
-        return ['comment' => self::GitHubComment, 'issue' => self::GitHubIssueCreate, 'label' => self::GitHubLabel];
+        return ['comment' => self::GitHubComment];
     }
 
     /**

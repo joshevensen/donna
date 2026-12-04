@@ -192,7 +192,7 @@ class DonnaGitHub extends Command
         foreach ($installations->all() as $id => $installation) {
             $this->components->twoColumnDetail("Installed on {$installation['account']}", $installation['status']
                 .($installation['status'] !== Installations::ALLOWED ? '' : ($installations->canWrite((int) $id)
-                    ? ', can write (issues, comments, labels)'
+                    ? ', can write (comments)'
                     : ', read-only: the new permissions haven\'t been accepted there yet')));
         }
 

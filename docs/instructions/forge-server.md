@@ -94,7 +94,7 @@ What it does:
 - **Swap.** It makes sure `/swapfile` is 2 GB and kept across reboots. If there isn't one it makes it; if one already exists at another size it is replaced at the right size. Swap that isn't `/swapfile` is left alone. The droplet has little memory, so this is the safety net.
 - **pgvector.** It finds which Postgres version is running, installs the matching pgvector package, and turns the extension on in the `donna` database. The extension has to be created by the Postgres superuser, and the migrations assume it is there. If the `donna` database doesn't exist, it stops and says so.
 - **pdftotext.** It installs `poppler-utils`. Donna uses its `pdftotext` to read the text of a PDF you attach, because it keeps the columns of a table apart, which matters for statements and exports. Without it she falls back to a reader written in PHP that finds the same words but runs a table's cells together (`Nov 1po_1Qx0 $100.00In transit`). Nothing breaks; her reading of tables just gets worse. A server set up before Files existed needs the recipe run once more to get it.
-- **ripgrep.** Donna's `code.search` tool uses it to search her copy of your repositories (Phase 6). Without it, that one tool says ripgrep isn't installed; reading files still works. A server set up before Phase 6 needs the recipe run once more, or the one command in [code-runs.md](code-runs.md#1-give-the-server-ripgrep).
+- **ripgrep.** Donna's `code_search` tool uses it to search her copy of your repositories (Phase 6). Without it, that one tool says ripgrep isn't installed; reading files still works. A server set up before Phase 6 needs the recipe run once more, or the one command in [code-runs.md](code-runs.md#1-give-the-server-ripgrep).
 
 ## 3. Check it
 

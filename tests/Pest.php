@@ -11,7 +11,6 @@ use App\Jobs\TagTopics;
 use App\Memory\Context\ReplyContext;
 use App\Models\Action;
 use App\Models\CharacterProfile;
-use App\Models\Document;
 use App\Models\Integration;
 use App\Models\Issue;
 use App\Models\Message;
@@ -22,11 +21,14 @@ use GuzzleHttp\Psr7\Request as Psr7Request;
 use GuzzleHttp\Psr7\Response as Psr7Response;
 use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Http\Client\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Sleep;
@@ -67,7 +69,13 @@ pest()->extend(TestCase::class)
         // PHP reader whether or not this machine has `pdftotext`.
         Storage::fake();
         app()->bind(PdfTextExtractor::class, ParserExtractor::class);
+
+        // Fetching a repository's code is git over the network: it only ever pretends here.
+        // Other processes (ripgrep over a fixture repository) run for real.
+        Process::fake(["'git' *" => Process::result()]);
+        config(['donna.code.working_copies' => storage_path('framework/testing/code-'.getmypid())]);
     })
+    ->afterEach(fn () => File::deleteDirectory(config('donna.code.working_copies')))
     ->in('Feature');
 
 /*
@@ -287,6 +295,29 @@ function fakeBatches(): FakeBatchClient
 }
 
 /**
+ * The Claude Code scheduled task connected (`donna:claude-code`), with its
+ * fire endpoint answering as the test says. Every fire is recorded.
+ *
+ * @return Collection<int, Request> Filled as fires go out.
+ */
+function claudeCodeFires(int $status = 200): Collection
+{
+    Integration::factory()->claudeCode()->create();
+
+    $fires = collect();
+
+    Http::fake(['api.anthropic.com/v1/claude_code/routines/*' => function (Request $request) use ($fires, $status) {
+        $fires->push($request);
+
+        return Http::response($status < 300
+            ? ['type' => 'routine_fire', 'claude_code_session_id' => 'session_01', 'claude_code_session_url' => 'https://claude.ai/code/session_01']
+            : ['type' => 'error', 'error' => ['type' => 'authentication_error', 'message' => 'Invalid token']], $status);
+    }]);
+
+    return $fires;
+}
+
+/**
  * GitHub as it is after `donna:github`: the App's three secrets stored, and
  * the App installed on Josh's account.
  */
@@ -369,22 +400,4 @@ function answerTo(string $body): array
     });
 
     return [$reply->refresh(), $context];
-}
-
-/**
- * Have Orc publish a label set: a `Labels` table in its README, in Donna's
- * synced copy of the hexbyte repo.
- *
- * @param  array<string, string>  $labels  Label and meaning.
- */
-function orcDefinesLabels(array $labels): Document
-{
-    $rows = collect($labels)->map(fn (string $meaning, string $label): string => "| `{$label}` | {$meaning} |")->implode("\n");
-
-    return Document::factory()
-        ->for(Repository::query()->where('name', 'hexbyte')->first() ?? Repository::factory()->named('hexbyte')->create())
-        ->create([
-            'path' => 'plugins/orc/README.md',
-            'body' => "# orc\n\nTakes an issue to merged code.\n\n## Labels\n\n| Label | Meaning |\n|---|---|\n{$rows}\n\n## Versioning\n\nSemver.\n",
-        ]);
 }

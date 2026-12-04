@@ -15,7 +15,7 @@ export interface Source {
     open?: { type: 'issue' | 'pull_request' | 'document'; id: number };
 }
 
-export type FileKind = 'markdown' | 'csv' | 'text' | 'pdf' | 'image';
+export type FileKind = 'markdown' | 'csv' | 'text' | 'pdf' | 'image' | 'html';
 
 /** What code counted in a file: only the fields that apply to its kind are there. */
 export interface FileMeta {
@@ -90,7 +90,17 @@ export interface AppAction {
     label: string;
 }
 
-export type ApprovalType = 'github.comment' | 'github.issue.create' | 'github.label' | 'trust.grant' | 'trust.revoke' | 'memory.forget' | 'character.decide';
+export type ApprovalType =
+    | 'github.comment'
+    | 'github.issue.create'
+    | 'github.label'
+    | 'trust.grant'
+    | 'trust.revoke'
+    | 'memory.forget'
+    | 'character.decide'
+    | 'code_task.ready'
+    | 'code_task.go'
+    | 'code_task.stop';
 
 export type ApprovalStatus = 'pending' | 'executing' | 'executed' | 'failed' | 'declined' | 'superseded';
 
@@ -207,11 +217,13 @@ export interface PersonSummary {
     relationship: string | null;
 }
 
-/** What one period cost, in dollars as text ("0.42"), and what for. */
+/** What one period cost, in dollars as text ("0.42"), and what for. Code runs are counted, not priced. */
 export interface CostPeriodReport {
     total_usd: string;
     calls: number;
     by_purpose: Record<string, { usd: string; calls: number }>;
+    code_runs: number;
+    code_run_minutes: number;
 }
 
 export interface CostSummary {

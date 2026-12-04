@@ -29,7 +29,7 @@ export function formatCosts(costs: CostSummary): string {
 }
 
 function costSection(title: string, report: CostPeriodReport): string {
-    if (report.calls === 0) {
+    if (report.calls === 0 && report.code_runs === 0) {
         return `**${title}** — Nothing yet.`;
     }
 
@@ -37,6 +37,11 @@ function costSection(title: string, report: CostPeriodReport): string {
     const purposes = Object.entries(report.by_purpose).map(
         ([purpose, { usd, calls }]) => `- ${purpose.charAt(0).toUpperCase()}${purpose.slice(1)} $${usd} · ${calls}`,
     );
+
+    // Code runs are on the Claude subscription: counted in runs and minutes, never as dollars.
+    if (report.code_runs > 0) {
+        purposes.push(`- Code runs · ${report.code_runs} ${report.code_runs === 1 ? 'run' : 'runs'} · ${report.code_run_minutes} min`);
+    }
 
     return `${heading}\n\n${purposes.join('\n')}`;
 }

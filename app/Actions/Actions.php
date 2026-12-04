@@ -5,12 +5,14 @@ namespace App\Actions;
 use App\Actions\Contracts\Executor;
 use App\Actions\Executors\DecideCharacter;
 use App\Actions\Executors\ForgetFact;
+use App\Actions\Executors\GoOnCodeTask;
 use App\Actions\Executors\GrantTrust;
+use App\Actions\Executors\MarkCodeTaskReady;
+use App\Actions\Executors\Retired;
+use App\Actions\Executors\StopCodeTask;
 use App\Enums\ActionStatus;
 use App\Enums\ActionTier;
 use App\Enums\ActionType;
-use App\Integrations\GitHub\Writes\ChangeLabels;
-use App\Integrations\GitHub\Writes\CreateIssue;
 use App\Integrations\GitHub\Writes\PostComment;
 use App\Models\Action;
 use App\Models\Message;
@@ -407,11 +409,14 @@ class Actions
     {
         return match ($type) {
             ActionType::GitHubComment => PostComment::class,
-            ActionType::GitHubIssueCreate => CreateIssue::class,
-            ActionType::GitHubLabel => ChangeLabels::class,
+            // Retired in Phase 6: a card still waiting from before can only be refused.
+            ActionType::GitHubIssueCreate, ActionType::GitHubLabel => Retired::class,
             ActionType::TrustGrant => GrantTrust::class,
             ActionType::MemoryForget => ForgetFact::class,
             ActionType::CharacterDecide => DecideCharacter::class,
+            ActionType::CodeTaskReady => MarkCodeTaskReady::class,
+            ActionType::CodeTaskGo => GoOnCodeTask::class,
+            ActionType::CodeTaskStop => StopCodeTask::class,
             default => null,
         };
     }

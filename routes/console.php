@@ -3,7 +3,9 @@
 use App\Integrations\GitHub\Jobs\CatchUp;
 use App\Integrations\GitHub\Jobs\SweepDeletions;
 use App\Jobs\EmbedMissing;
+use App\Jobs\FireCodeRuns;
 use App\Jobs\PollExtractions;
+use App\Jobs\ReportStalledRuns;
 use App\Jobs\StartExtraction;
 use App\Models\Trace;
 use App\Models\WebhookDelivery;
@@ -53,6 +55,23 @@ Schedule::job(new EmbedMissing)->hourly();
 Schedule::job(new CatchUp)->hourlyAt(17);
 
 Schedule::job(new SweepDeletions)->weeklyOn(0, '04:30')->timezone(config('donna.timezone'));
+
+/*
+|--------------------------------------------------------------------------
+| Code runs
+|--------------------------------------------------------------------------
+|
+| Runs start when a task becomes startable. This is the net under that: a
+| fire nothing claimed is sent again (backing off to hourly), and a free
+| repository with an eligible task that nothing fired gets a run (nothing
+| fires until `donna:claude-code` has been run). A stalled run is reported.
+|
+*/
+
+Schedule::job(new FireCodeRuns)->everyFifteenMinutes();
+
+// A run with no push or PR activity for DONNA_CODE_STALL_HOURS is reported to Josh, once.
+Schedule::job(new ReportStalledRuns)->everyFifteenMinutes();
 
 /*
 |--------------------------------------------------------------------------

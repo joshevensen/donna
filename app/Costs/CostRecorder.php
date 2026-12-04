@@ -4,11 +4,13 @@ namespace App\Costs;
 
 use App\Enums\CostPurpose;
 use App\Models\Cost;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use RuntimeException;
 
 /**
- * The one place a Cost row is written. Every model call ends up here once.
+ * The one place a Cost row is written. Every model call ends up here once,
+ * and so does every code run.
  */
 class CostRecorder
 {
@@ -55,5 +57,36 @@ class CostRecorder
             'trigger_type' => $trigger?->getMorphClass(),
             'trigger_id' => $trigger?->getKey(),
         ]);
+    }
+
+    /**
+     * Record a code run when it claims its task. Nothing reports a cloud
+     * run's tokens or dollars, so it has none and `usd` is 0; its duration
+     * is filled in when the run reports that it finished or got stuck.
+     */
+    public function run(Model $task): Cost
+    {
+        return Cost::create([
+            'purpose' => CostPurpose::CodeRun,
+            'provider' => 'claude-code',
+            'model' => 'claude-code',
+            'usd' => '0',
+            'trigger_type' => $task->getMorphClass(),
+            'trigger_id' => $task->getKey(),
+        ]);
+    }
+
+    /**
+     * The run that claimed this task at that moment reported its end: how long it took.
+     */
+    public function runEnded(Model $task, CarbonInterface $claimedAt): void
+    {
+        Cost::query()
+            ->where('purpose', CostPurpose::CodeRun)
+            ->where('trigger_type', $task->getMorphClass())
+            ->where('trigger_id', $task->getKey())
+            ->where('created_at', '>=', $claimedAt->copy()->subSecond())
+            ->whereNull('duration_seconds')
+            ->update(['duration_seconds' => max(0, (int) $claimedAt->diffInSeconds(now())), 'updated_at' => now()]);
     }
 }

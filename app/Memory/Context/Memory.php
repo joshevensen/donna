@@ -5,6 +5,7 @@ namespace App\Memory\Context;
 use App\Enums\ActionType;
 use App\Models\Action;
 use App\Models\CharacterProfile;
+use App\Models\CodeTaskNote;
 use App\Models\InterviewArea;
 use App\Models\Project;
 use App\Models\Repository;
@@ -38,6 +39,7 @@ final class Memory
      * @param  Collection<int, Action>  $declinedActions  What Josh declined lately, so she doesn't propose it again.
      * @param  Collection<int, TrustGrant>  $trustHeld  What she may do without asking, repo by repo.
      * @param  Collection<int, array{type: ActionType, repository: Repository, approved: int}>  $trustOffers  The offers to stop asking that she should make in this reply.
+     * @param  Collection<int, CodeTaskNote>  $codeTaskNews  What happened to Code Tasks that she hasn't told Josh yet, written by code.
      */
     public function __construct(
         public CarbonImmutable $now,
@@ -62,5 +64,6 @@ final class Memory
         public Collection $declinedActions = new Collection,
         public Collection $trustHeld = new Collection,
         public Collection $trustOffers = new Collection,
+        public Collection $codeTaskNews = new Collection,
     ) {}
 }
