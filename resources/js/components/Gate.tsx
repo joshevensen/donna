@@ -9,7 +9,7 @@ export function Gate({ title, children }: { title: string; children: ReactNode }
     return (
         <div className="gate__scroll">
             <main className="gate">
-                <img className="gate__icon" src="/favicon.svg" alt="" width={96} height={96} />
+                <img className="gate__icon" src="/icon.svg" alt="" width={96} height={96} />
                 <h1 className="gate__title">{title}</h1>
                 {children}
             </main>

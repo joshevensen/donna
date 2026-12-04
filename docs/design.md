@@ -12,7 +12,7 @@ Status: color, icon, and principles are settled (the palette was reworked before
 - **Chat is the interface** — the design is a quiet frame around a conversation. Chrome is minimal; color is used for meaning, not decoration.
 - **Indigo dark, one purple voice** — surfaces are a ramp of near-blacks tinted indigo. Purple is the brand: Donna's bubbles are a deep plum, and the brighter Accent is the single interactive color (send, the selected marker). Josh's bubbles are a muted gray-violet, so in a conversation the plum is her.
 - **Doesn't beg for attention** — no badges that count up, no streaks, no decorative motion. Donna is measured by how much she helps, not how much she's used (see vision, Presence).
-- **Tailored, not flashy** — the icon is a suit and tie; the app should feel the same: deep, restrained, well-fitted.
+- **Tailored, not flashy** — the icon is a tailored suit jacket; the app should feel the same: deep, restrained, well-fitted.
 - **Web first, native later** — the web app is the first front end (see vision, UI). It uses plain HTML and CSS with system fonts and the tokens below. When the native apps arrive they use SwiftUI system components, Dynamic Type and platform conventions, with the same tokens.
 
 ---
@@ -37,10 +37,9 @@ Near-blacks tinted indigo, darker than anything in the scale so Donna's bubbles 
 
 | Name | Hex | Role |
 |---|---|---|
-| Plum | `#3C096C` | Donna's chat bubbles and her typing dots: a deep surface with Shirt (warm cream) text. |
+| Plum | `#3C096C` | Donna's chat bubbles and her typing dots: a deep surface with Shirt (warm cream) text. Also the icon's jacket. |
 | Plum Deep | `#10002B` | Code blocks inside Donna's bubbles. |
-| Accent | `#7B2CBF` | The icon's background and the single interactive color: the send button, the selected-item marker, the Active dot, the keep switch. Never a page or panel background. |
-| Lapel | `#5A189A` | The icon's lapels only. |
+| Accent | `#7B2CBF` | The icon's background and lapels, and the single interactive color: the send button, the selected-item marker, the Active dot, the keep switch. Never a page or panel background. |
 
 ### Josh's bubbles
 
@@ -56,12 +55,12 @@ Near-blacks tinted indigo, darker than anything in the scale so Donna's bubbles 
 
 ### Neutrals — text
 
-Two colors come straight from the icon (shirt and tie). Shirt stays a warm cream against the cool indigo.
+Shirt is the icon's blouse; Tie keeps its name from the old icon's knot. Shirt stays a warm cream against the cool indigo.
 
 | Name | Hex | Role |
 |---|---|---|
 | Shirt | `#F4EBE1` | Primary text and icons, on every surface including both kinds of bubble; primary buttons (with Tie text) |
-| Tie | `#10002B` | Text on Shirt-colored fills; the icon's knot |
+| Tie | `#10002B` | Text on Shirt-colored fills |
 
 Secondary text is Shirt at 65% opacity; disabled is 35%. Don't introduce a pure white or pure black.
 
@@ -105,7 +104,6 @@ Same names on every platform. Web: CSS custom properties. Swift: an asset catalo
 --donna-plum: #3C096C;
 --donna-plum-deep: #10002B;
 --donna-accent: #7B2CBF;
---donna-lapel: #5A189A;   /* icon only */
 --donna-charcoal: #211C30;
 --donna-error: #E05A55;
 --donna-shirt: #F4EBE1;
@@ -116,12 +114,13 @@ Same names on every platform. Web: CSS custom properties. Swift: an asset catalo
 
 ## Icon
 
-The Donna icon is a suit from the front: a Shirt-colored V with a Tie-colored knot, framed by Lapel (`#5A189A`) lapels, on an Accent (`#7B2CBF`) background. Source of truth is [`public/favicon.svg`](../public/favicon.svg) (512 × 512 viewBox, square, full-bleed).
+The Donna icon is a woman's suit jacket from the front, with no tie: a Plum (`#3C096C`) jacket with notched lapels, open over a Shirt-colored blouse whose neckline curves down to a point, on an Accent (`#7B2CBF`) background that also forms the lapels. Source of truth is [`public/icon.svg`](../public/icon.svg) (512 × 512 viewBox, square, full-bleed).
 
-- **Full-bleed square** — no baked-in rounded corners or padding. iOS, iPadOS, and macOS apply their own mask; the sign-in screen rounds it with CSS.
-- **Derived files** — `favicon.ico` (16/32/48), `apple-touch-icon.png` (180), and `icon-192.png` and `icon-512.png` (the web app manifest's icons) are rasterized from the SVG. Regenerate them whenever the SVG changes; never edit them by hand.
-- **App icons** — Xcode's 1024 × 1024 App Icon asset is exported from the same SVG when the native app is created. The watchOS and Home Node apps use the same icon.
-- **Don't** — recolor it, add a wordmark inside it, or place it on a light background.
+- **Full-bleed square** — `icon.svg` has no baked-in rounded corners or padding. iOS, iPadOS, and macOS apply their own mask; the sign-in screen rounds it with CSS (`border-radius: 22%`).
+- **Rounded favicon** — [`public/favicon.svg`](../public/favicon.svg) is the same drawing clipped to a rounded square (corner radius 112 of 512, the same 22%) with transparent corners, because a browser tab doesn't round anything. `favicon.ico` (16/32/48) is rasterized from it.
+- **Derived files** — `apple-touch-icon.png` (180), `icon-192.png` and `icon-512.png` (the web app manifest's icons; the 512 is also listed as `maskable` for Android) are rasterized from `icon.svg` and stay square. Regenerate every derived file whenever an SVG changes; never edit them by hand.
+- **App icons** — Xcode's 1024 × 1024 App Icon asset is exported from `icon.svg` when the native app is created. The watchOS and Home Node apps use the same icon.
+- **Don't** — add a tie, recolor it, add a wordmark inside it, round the corners of the square files, or place it on a light background.
 
 ### Sign-in screen
 

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Donna">
+  <rect width="512" height="512" fill="#7B2CBF"/>
+  <path d="M0 115L100 150L56 195L256 420L456 195L412 150L512 115V512H0Z" fill="#3C096C"/>
+  <path d="M166 0H346C332 120 292 230 256 305C220 230 180 120 166 0Z" fill="#F4EBE1"/>
+</svg>
