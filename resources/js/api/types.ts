@@ -217,11 +217,13 @@ export interface PersonSummary {
     relationship: string | null;
 }
 
-/** What one period cost, in dollars as text ("0.42"), and what for. */
+/** What one period cost, in dollars as text ("0.42"), and what for. Code runs are counted, not priced. */
 export interface CostPeriodReport {
     total_usd: string;
     calls: number;
     by_purpose: Record<string, { usd: string; calls: number }>;
+    code_runs: number;
+    code_run_minutes: number;
 }
 
 export interface CostSummary {

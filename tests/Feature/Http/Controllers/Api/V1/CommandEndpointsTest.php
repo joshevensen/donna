@@ -95,6 +95,8 @@ it('reports spend today and this month, by purpose', function () {
                     'embedding' => ['usd' => '0.01', 'calls' => 1],
                     'reply' => ['usd' => '1.25', 'calls' => 1],
                 ],
+                'code_runs' => 0,
+                'code_run_minutes' => 0,
             ],
             'this_month' => [
                 'period' => 'this_month',
@@ -108,6 +110,8 @@ it('reports spend today and this month, by purpose', function () {
                     'extraction' => ['usd' => '0.25', 'calls' => 1],
                     'reply' => ['usd' => '1.25', 'calls' => 1],
                 ],
+                'code_runs' => 0,
+                'code_run_minutes' => 0,
             ],
         ]]);
 });

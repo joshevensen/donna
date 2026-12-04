@@ -110,6 +110,8 @@ export interface FakeCostReport {
     calls: number;
     web_searches: number;
     by_purpose: Record<string, { usd: string; calls: number }>;
+    code_runs: number;
+    code_run_minutes: number;
 }
 
 type Ci = 'passing' | 'failing' | 'running' | 'none';

@@ -121,7 +121,7 @@ it('lets one run claim a task: the second gets 409, and the first has its sessio
 
     expect($task->refresh())->status->toBe(CodeTaskStatus::Building)->run_id->toBe($runId)->session_id->toBe('session_one')
         ->and(Cost::sole())->purpose->toBe(CostPurpose::CodeRun)->trigger_id->toBe($task->id)
-        ->tokens_in->toBeNull()->tokens_out->toBeNull()->usd->toEqual(0)->duration_seconds->toBeNull();
+        ->input_tokens->toBe(0)->output_tokens->toBe(0)->usd->toEqual(0)->duration_seconds->toBeNull();
 });
 
 // Josh stopped it: the run's next call is refused, and the run ends.
