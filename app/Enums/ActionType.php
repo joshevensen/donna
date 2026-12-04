@@ -31,6 +31,12 @@ enum ActionType: string
     case GitHubComment = 'github.comment';
     case GitHubIssueCreate = 'github.issue.create';
     case GitHubLabel = 'github.label';
+    case CodeTaskCreate = 'code_task.create';
+    case CodeTaskUpdate = 'code_task.update';
+    case CodeTaskReady = 'code_task.ready';
+    case CodeTaskGo = 'code_task.go';
+    case CodeTaskStop = 'code_task.stop';
+    case CodeTaskStatus = 'code_task.status';
     case TrustGrant = 'trust.grant';
     case TrustRevoke = 'trust.revoke';
 
@@ -38,7 +44,8 @@ enum ActionType: string
     {
         return match ($this) {
             // On Josh's word, unless the reply read text from outside: then his tap.
-            self::MemoryForget, self::CharacterDecide => ActionTier::Permanent,
+            // Josh's word on the queue: never offered for trust.
+            self::MemoryForget, self::CharacterDecide, self::CodeTaskReady, self::CodeTaskGo, self::CodeTaskStop => ActionTier::Permanent,
             self::GitHubComment, self::GitHubIssueCreate, self::GitHubLabel => ActionTier::External,
             self::TrustGrant, self::TrustRevoke => ActionTier::Trust,
             default => ActionTier::Internal,

@@ -369,6 +369,51 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Code work
+    |--------------------------------------------------------------------------
+    |
+    | Code Tasks Josh marks ready are built by Claude Code cloud runs, which
+    | Donna starts through a scheduled task's API trigger. Its fire URL and
+    | token are a Credential (`donna:claude-code`), never here. `runs` is how
+    | many repositories build at once; a fire that nothing claimed within
+    | `unclaimed_minutes` is fired again, and after `fires_before_backoff`
+    | of those only every `backoff_minutes`.
+    |
+    | Donna keeps a shallow working copy of every synced repository in
+    | `working_copies`, outside anything served, and reads it with her code
+    | tools. Dependency folders are never read.
+    |
+    */
+
+    'code' => [
+        'runs' => max(1, (int) env('DONNA_CODE_RUNS', 2)),
+        'stall_hours' => (float) env('DONNA_CODE_STALL_HOURS', 2),
+        'unclaimed_minutes' => 15,
+        'fires_before_backoff' => 3,
+        'backoff_minutes' => 60,
+
+        'claude_code' => [
+            'version' => '2023-06-01',
+            'beta' => 'experimental-cc-routine-2026-04-01',
+            'timeout' => 30,
+        ],
+
+        'working_copies' => storage_path('app/code'),
+        'git_timeout' => 300,
+        'skipped_folders' => [
+            '.git', 'node_modules', 'vendor', 'bower_components', 'jspm_packages', 'Pods', 'Carthage',
+            '.venv', 'venv', '__pycache__', '.bundle', '.build', 'DerivedData',
+        ],
+        'tree_entries' => 400,
+        'read_lines' => 400,
+        'read_bytes' => 60_000,
+        'search_matches' => 50,
+        'search_line_characters' => 300,
+        'search_timeout' => 20,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Topic Tagging
     |--------------------------------------------------------------------------
     */

@@ -2,6 +2,7 @@
 
 namespace App\Files;
 
+use App\Code\Tasks\SpecLock;
 use App\Enums\MessageAuthor;
 use App\Jobs\IndexFile;
 use App\Models\File;
@@ -16,7 +17,7 @@ use Illuminate\Support\Facades\DB;
  */
 class FileWriter
 {
-    public function __construct(private FileIndexer $indexer) {}
+    public function __construct(private FileIndexer $indexer, private SpecLock $specs) {}
 
     /**
      * Write the file's next version.
@@ -24,6 +25,8 @@ class FileWriter
      * @param  string  $summary  What changed, in words, written by code.
      * @param  Message|null  $reply  The reply Donna made the change in.
      * @param  string|null  $operationHash  Identifies the change within that reply, so a retried reply can skip it.
+     *
+     * @throws EditRefused When the file is the spec of a Code Task a run holds.
      */
     public function write(
         File $file,
@@ -36,6 +39,9 @@ class FileWriter
         $version = DB::transaction(function () use ($file, $body, $author, $summary, $reply, $operationHash): FileVersion {
             // Locked, so two writers can't both take the same version number.
             $locked = File::withTrashed()->lockForUpdate()->findOrFail($file->id);
+
+            // A Code Task's spec doesn't change under a run.
+            $this->specs->beforeWrite($locked);
 
             $version = $locked->versions()->create([
                 'number' => ((int) $locked->versions()->max('number')) + 1,

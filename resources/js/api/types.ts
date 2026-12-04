@@ -90,7 +90,17 @@ export interface AppAction {
     label: string;
 }
 
-export type ApprovalType = 'github.comment' | 'github.issue.create' | 'github.label' | 'trust.grant' | 'trust.revoke' | 'memory.forget' | 'character.decide';
+export type ApprovalType =
+    | 'github.comment'
+    | 'github.issue.create'
+    | 'github.label'
+    | 'trust.grant'
+    | 'trust.revoke'
+    | 'memory.forget'
+    | 'character.decide'
+    | 'code_task.ready'
+    | 'code_task.go'
+    | 'code_task.stop';
 
 export type ApprovalStatus = 'pending' | 'executing' | 'executed' | 'failed' | 'declined' | 'superseded';
 

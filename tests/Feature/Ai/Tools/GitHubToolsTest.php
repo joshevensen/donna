@@ -50,7 +50,7 @@ function fibermade(): array
 }
 
 // Tool definitions are most of her input tokens: the GitHub tools are only loaded when the model looks for them.
-it('sends the GitHub tools deferred behind the tool search, and her core tools as always', function () {
+it('sends the GitHub and Code Task tools deferred behind the tool search, and her core tools as always', function () {
     Queue::fake([EmbedMessage::class, TagTopics::class]);
     Embeddings::fake();
     Http::fake(['api.anthropic.com/v1/messages' => Http::response([
@@ -66,7 +66,10 @@ it('sends the GitHub tools deferred behind the tool search, and her core tools a
         $deferred = $tools->filter(fn (array $tool): bool => $tool['defer_loading'] ?? false)->keys()->sort()->values()->all();
 
         return $tools['tool_search_tool_regex']['type'] === 'tool_search_tool_regex_20251119'
-            && $deferred === ['find_work', 'github_comment', 'github_create_issue', 'github_label', 'grant_trust', 'link_repository', 'list_repositories', 'project_status', 'read_doc', 'read_issue', 'revoke_trust']
+            && $deferred === [
+                'code_task_create', 'code_task_go', 'code_task_read', 'code_task_ready', 'code_task_stop', 'code_task_update', 'code_tasks',
+                'find_work', 'github_comment', 'github_create_issue', 'github_label', 'grant_trust', 'link_repository', 'list_repositories', 'project_status', 'read_doc', 'read_issue', 'revoke_trust',
+            ]
             && ! isset($tools['remember']['defer_loading'], $tools['recall']['defer_loading'])
             // Her cached system prompt is unchanged by them.
             && count($request['system']) === 2;
