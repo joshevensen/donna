@@ -3,6 +3,7 @@
 use App\Integrations\GitHub\Jobs\CatchUp;
 use App\Integrations\GitHub\Jobs\SweepDeletions;
 use App\Jobs\EmbedMissing;
+use App\Jobs\FireCodeRuns;
 use App\Jobs\PollExtractions;
 use App\Jobs\StartExtraction;
 use App\Models\Trace;
@@ -53,6 +54,20 @@ Schedule::job(new EmbedMissing)->hourly();
 Schedule::job(new CatchUp)->hourlyAt(17);
 
 Schedule::job(new SweepDeletions)->weeklyOn(0, '04:30')->timezone(config('donna.timezone'));
+
+/*
+|--------------------------------------------------------------------------
+| Code runs
+|--------------------------------------------------------------------------
+|
+| Runs start when a task becomes startable. This is the net under that: a
+| fire nothing claimed is sent again (backing off to hourly), and a free
+| repository with an eligible task that nothing fired gets a run. Does
+| nothing until `donna:claude-code` has been run.
+|
+*/
+
+Schedule::job(new FireCodeRuns)->everyFifteenMinutes();
 
 /*
 |--------------------------------------------------------------------------

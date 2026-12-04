@@ -22,6 +22,7 @@ use GuzzleHttp\Psr7\Request as Psr7Request;
 use GuzzleHttp\Psr7\Response as Psr7Response;
 use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Http\Client\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
@@ -284,6 +285,29 @@ function fakePushServices(array $statuses = []): Collection
 function fakeBatches(): FakeBatchClient
 {
     return tap(new FakeBatchClient, fn (FakeBatchClient $fake) => app()->instance(BatchClient::class, $fake));
+}
+
+/**
+ * The Claude Code scheduled task connected (`donna:claude-code`), with its
+ * fire endpoint answering as the test says. Every fire is recorded.
+ *
+ * @return Collection<int, Request> Filled as fires go out.
+ */
+function claudeCodeFires(int $status = 200): Collection
+{
+    Integration::factory()->claudeCode()->create();
+
+    $fires = collect();
+
+    Http::fake(['api.anthropic.com/v1/claude_code/routines/*' => function (Request $request) use ($fires, $status) {
+        $fires->push($request);
+
+        return Http::response($status < 300
+            ? ['type' => 'routine_fire', 'claude_code_session_id' => 'session_01', 'claude_code_session_url' => 'https://claude.ai/code/session_01']
+            : ['type' => 'error', 'error' => ['type' => 'authentication_error', 'message' => 'Invalid token']], $status);
+    }]);
+
+    return $fires;
 }
 
 /**
