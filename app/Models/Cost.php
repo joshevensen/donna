@@ -12,10 +12,14 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 /**
  * One model call. `input_tokens` is the whole prompt; the cache columns are
  * subsets of it, the way the AI SDK reports them.
+ *
+ * Or one code run (`code_run`): nothing reports a cloud run's tokens or
+ * dollars, so it has none, and `usd` is 0. What it has is a duration, once
+ * the run reports that it finished or got stuck.
  */
 #[Fillable([
     'purpose', 'provider', 'model', 'input_tokens', 'output_tokens', 'cache_read_tokens',
-    'cache_write_tokens', 'web_search_requests', 'batched', 'usd', 'trigger_type', 'trigger_id',
+    'cache_write_tokens', 'web_search_requests', 'batched', 'usd', 'duration_seconds', 'trigger_type', 'trigger_id',
 ])]
 class Cost extends Model
 {
@@ -41,6 +45,7 @@ class Cost extends Model
             'purpose' => CostPurpose::class,
             'batched' => 'boolean',
             'usd' => 'decimal:6',
+            'duration_seconds' => 'integer',
         ];
     }
 }
