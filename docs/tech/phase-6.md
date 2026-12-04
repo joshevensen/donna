@@ -24,7 +24,7 @@ Josh and Donna write specs together. Claude Code builds them unattended, in depe
 - A task can depend on others. It doesn't start until they're merged.
 - Work that spans repositories is one task per repository, linked by dependencies.
 - "What's next?" or "what are you working on?" shows the queue: what's building, what's waiting on me, what's blocked and why, and what's next.
-- One task per repository at a time: a repository with an open PR from a task waits until I merge or drop it. Different repositories build at the same time.
+- One task per repository at a time: once a task starts, nothing else in its repository starts until that task is done (merged) or I drop it, even while it waits for my review. Different repositories build at the same time.
 - I can reorder the queue by telling her.
 
 ### Building
@@ -115,8 +115,8 @@ Out of `building`, besides the run's own reports: Josh's stop (`code_task.stop`)
 ### The queue
 
 - `next` is code, not a model call:
-  1. One task per repository. A repository is busy while one of its tasks is `building`, `review`, `revise`, or `blocked` with a PR; nothing else in it is handed out, apart from that task's own `revise` (the same PR). This keeps a second PR from branching off `main` without the first one's unmerged work.
-  2. Different repositories build at the same time.
+  1. One task per repository. A repository is busy from the moment one of its tasks is claimed until that task is `done` or `dropped`: through `building`, `blocked`, `review` and `revise`. Nothing else in it is handed out meanwhile, apart from that task's own `revise` (the same PR). Decided 2026-12-04. This keeps a second PR from branching off `main` without the first one's unmerged work.
+  2. Different repositories build at the same time, up to a configured number of runs at once (`DONNA_CODE_RUNS`, default 2). Set to 1, the queue runs one task at a time across all repositories; that's the fallback if parallel runs don't work on Max.
   3. `revise` tasks come before `ready` ones.
   4. A `ready` task is eligible only when every task it depends on is `done`.
   5. A task claimed three times without reaching `review` isn't handed out until Josh says go ([Cost](#cost)).
@@ -158,7 +158,7 @@ Phase 4's webhook already syncs pull requests, comments and checks. Donna links 
 | marked ready, CI green | `review`; Donna reports in her voice, with the link |
 | Josh comments or requests changes | stays `review`; Donna notes it and waits for his go |
 | merged | `done`; dependents become eligible; the repository is free; Donna fires the next run |
-| closed without merging | `blocked` with reason "PR closed", for Josh to decide; the repository is free |
+| closed without merging | `blocked` with reason "PR closed", for Josh to decide; the repository stays busy until he says go or drops it |
 
 **Stalls:** a task `building` with no push or PR activity for two hours (a config value) is reported as stalled, with its session link. Donna doesn't retry it on her own. Josh says stop (`code_task.stop`: to `blocked`), then go when he wants it run again.
 
@@ -273,7 +273,7 @@ Applied on 2026-12-03:
 
 Feature tests through the endpoints, the webhook and the chat tools, with GitHub answered from fixtures and `/fire` faked:
 
-- `next` order: `revise` first; dependencies; position; nothing from a busy repository while another repository's task is handed out; nothing after three claims without `review`.
+- `next` order: `revise` first; dependencies; position; nothing from a busy repository (including one whose task is in `review` or `blocked`) while another repository's task is handed out; never more runs at once than configured; nothing after three claims without `review`.
 - claim races: two claims, one wins, the other gets `409`; a call carrying a run ID that no longer holds the task gets `409`.
 - `code_task.stop` moves a `building` task to `blocked`.
 - a cycle is refused when a dependency is added.
@@ -288,7 +288,7 @@ The parts only a real run can show (a real `/fire`, the run reaching Donna throu
 
 ### Risks to check early
 
-- **The cloud scheduled task works as documented:** it fires through the API, attaches several repositories, can run Orc's skill, and stays within limits on Max, including runs in two repositories at once. Not proved before building (Josh, 2026-12-04): if it fails, Josh runs `/orc:task-build` by hand.
+- **The cloud scheduled task works as documented:** it fires through the API, attaches several repositories, can run Orc's skill, and stays within limits on Max, including runs in two repositories at once (if not, `DONNA_CODE_RUNS=1` and the queue runs one at a time; Josh, 2026-12-04). Not proved before building (Josh, 2026-12-04): if it fails, Josh runs `/orc:task-build` by hand.
 - **GitHub accepts a PR whose only commit is empty.** If it doesn't, Orc falls back to a temporary spec file.
 
 ### First real test

@@ -163,7 +163,7 @@ Rules that hold everywhere, regardless of phase or which code path is running.
 
 **Work**
 - Only Josh marks a Code Task ready, says go on a revision, or stops a building one, on his word in the chat. The model has no way to do any of them on its own.
-- A Repository has at most one Code Task in flight (building, review, revise, or blocked with a Pull Request); different Repositories build at once. A run builds only a Code Task it has claimed, a claim succeeds once, and a run that no longer holds its Code Task can't report on it.
+- A Repository has at most one Code Task started and not finished: from its claim until it is done or dropped, nothing else in that Repository starts. Different Repositories build at once, up to a configured number of runs. A run builds only a Code Task it has claimed, a claim succeeds once, and a run that no longer holds its Code Task can't report on it.
 - A Code Task starts only when every Code Task it depends on is done. Dependencies never form a cycle.
 - A Code Task's Repository belongs to its Project.
 - A Pull Request counts as a Code Task's only when its marker was written from an account Orc posts from.
