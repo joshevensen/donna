@@ -47,7 +47,7 @@ None. Add one only if you want to run `/orc:task-mockup` or `/orc:task-update` f
 Paste this. The first line names the versions of Orc and util it installs. When Orc or util releases, change that line, so the next session builds the environment again and installs the new version. Without that, sessions keep the old version.
 
 ```bash
-# Donna environment: orc 2.2.0 / util 0.5.0 (edit on each release to rebuild the cached environment)
+# Donna environment 2: orc 2.2.0 / util 0.5.0 (edit on each release to rebuild the cached environment)
 set -e
 
 export DEBIAN_FRONTEND=noninteractive
@@ -103,7 +103,8 @@ setup_donna() {
   su postgres -c "psql -tAc \"SELECT 1 FROM pg_database WHERE datname='donna_testing'\"" | grep -q 1 \
     || su postgres -c "createdb -O donna donna_testing" || return 1
   cd donna || return 1
-  composer install --no-interaction --no-progress || return 1
+  # Root runs Composer here; without this it skips plugins, and Pest's --parallel is missing
+  COMPOSER_ALLOW_SUPERUSER=1 composer install --no-interaction --no-progress || return 1
   npm ci --no-audit --no-fund || return 1
   [ -f .env ] || cp .env.example .env
   sed -i 's/^DB_PASSWORD=.*/DB_PASSWORD=donna/' .env
@@ -117,7 +118,7 @@ fi
 What it does, apart from Orc and PHP (which match your `orc` environment, minus the PHP extensions Donna doesn't use):
 
 - Installs pgvector for the Postgres 16 already in the image, starts Postgres, and makes the `donna` role and the `donna_testing` database the tests use. The role is a superuser so the migrations can create the `vector` extension. It only exists inside the session's throwaway container.
-- Runs `composer install` and `npm ci`, and makes a `.env` from `.env.example` with the test database's password and an app key.
+- Runs `composer install` (allowed to run its plugins as root, which Pest needs for `--parallel`) and `npm ci`, and makes a `.env` from `.env.example` with the test database's password and an app key.
 - The Donna part only runs when the `donna` folder is there, and a failure there prints a warning instead of stopping the session from starting.
 
 ## 6. Environment variables
@@ -145,7 +146,8 @@ Start a session in the `donna` environment and ask Claude to run the verificatio
 
 | What you see | Cause | Fix |
 |---|---|---|
-| Tests fail with `could not connect to server` / connection refused on port 5432 | Postgres isn't running in this session. Whether a service the setup script started survives Anthropic's cached build is *(unverified)* | Ask Claude to run `service postgresql start`. |
+| Tests fail with `could not connect to server` / connection refused on port 5432 | Postgres isn't running. The setup script starts it, but it doesn't survive the session's container restarting *(seen on 2026-12-04)* | Ask Claude to run `service postgresql start`. |
+| `Unknown option "--parallel"` | Composer skipped its plugins because it ran as root, so Pest's plugin list wasn't built. Environments set up before 2026-12-04 have this | Use the script in step 5 as it is now (its first line changed, so the next session builds again). In the current session, ask Claude to run `COMPOSER_ALLOW_SUPERUSER=1 composer dump-autoload`. |
 | `request blocked: no rule allows host` during setup or work | Limited network, host not listed | Add the host in step 3. A new session picks it up. |
 | `php -v` says 8.3 and Composer refuses to install | The PHP 8.4 install failed (the setup log has `WARNING: PHP 8.4 install failed`) | Usually a Launchpad or keyserver outage, or a host missing from step 3. Edit the script's first line to rebuild, and start a new session. |
 | An Orc skill you expect isn't there | The cached environment has an older Orc | Change the first line of the setup script (step 5) and start a new session. |

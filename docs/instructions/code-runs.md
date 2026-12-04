@@ -66,7 +66,7 @@ Runs need a cloud environment that loads Orc, installs what each repository's te
    - **Header name** `Authorization`, **Prefix** `Bearer`. Leave both at their defaults.
    - **Value**: the token from step 2.
    - **Add**. You can't see the value again. To change it, delete the secret and add it again.
-7. **Setup script**: paste the script from [claude-code-environment.md step 5](claude-code-environment.md#5-setup-script), with its first line changed to `# Donna code runs: orc 2.2.0 / util 0.5.0 (edit on each release to rebuild the cached environment)`. It loads Orc (step 4) and sets up Donna's tests. Then add a block for each other repository the runs build in that needs setting up. Each runs only when that repository's folder is there. From your `orc` environment, for example:
+7. **Setup script**: paste the script from [claude-code-environment.md step 5](claude-code-environment.md#5-setup-script), with its first line changed to `# Donna code runs 2: orc 2.2.0 / util 0.5.0 (edit on each release to rebuild the cached environment)`. It loads Orc (step 4) and sets up Donna's tests. Then add a block for each other repository the runs build in that needs setting up. Each runs only when that repository's folder is there. From your `orc` environment, for example:
 
    ```bash
    # crochet-theory (formerly pattern-analyzer): Node deps for scripts/tests
