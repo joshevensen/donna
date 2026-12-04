@@ -11,7 +11,6 @@ use App\Jobs\TagTopics;
 use App\Memory\Context\ReplyContext;
 use App\Models\Action;
 use App\Models\CharacterProfile;
-use App\Models\Document;
 use App\Models\Integration;
 use App\Models\Issue;
 use App\Models\Message;
@@ -393,22 +392,4 @@ function answerTo(string $body): array
     });
 
     return [$reply->refresh(), $context];
-}
-
-/**
- * Have Orc publish a label set: a `Labels` table in its README, in Donna's
- * synced copy of the hexbyte repo.
- *
- * @param  array<string, string>  $labels  Label and meaning.
- */
-function orcDefinesLabels(array $labels): Document
-{
-    $rows = collect($labels)->map(fn (string $meaning, string $label): string => "| `{$label}` | {$meaning} |")->implode("\n");
-
-    return Document::factory()
-        ->for(Repository::query()->where('name', 'hexbyte')->first() ?? Repository::factory()->named('hexbyte')->create())
-        ->create([
-            'path' => 'plugins/orc/README.md',
-            'body' => "# orc\n\nTakes an issue to merged code.\n\n## Labels\n\n| Label | Meaning |\n|---|---|\n{$rows}\n\n## Versioning\n\nSemver.\n",
-        ]);
 }

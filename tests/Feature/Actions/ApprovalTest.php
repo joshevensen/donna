@@ -7,8 +7,6 @@ use App\Enums\TrustGrantState;
 use App\Http\Controllers\Api\V1\ActionController;
 use App\Integrations\GitHub\GitHub;
 use App\Integrations\GitHub\Jobs\CatchUp;
-use App\Integrations\GitHub\Writes\ChangeLabels;
-use App\Integrations\GitHub\Writes\CreateIssue;
 use App\Integrations\GitHub\Writes\PostComment;
 use App\Jobs\EmbedMessage;
 use App\Jobs\GenerateReply;
@@ -92,7 +90,7 @@ it('replaces a draft Josh asked to have changed, and refuses a tap on the old on
 // She can't approve for me: only my tap in the app can. Nothing the model can call reaches GitHub, an executor or an approval.
 arch('none of her tools can post, run an action, or approve one')
     ->expect('App\Ai')
-    ->not->toUse([GitHub::class, 'App\Actions\Executors', 'App\Actions\Contracts\Executor', PostComment::class, CreateIssue::class, ChangeLabels::class, ActionController::class]);
+    ->not->toUse([GitHub::class, 'App\Actions\Executors', 'App\Actions\Contracts\Executor', PostComment::class, ActionController::class]);
 
 it('gives her no tool that calls approve or grants trust', function () {
     $callers = collect([...glob(app_path('Ai/*/*.php')), ...glob(app_path('Ai/*/*/*.php'))])

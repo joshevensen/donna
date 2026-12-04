@@ -13,6 +13,7 @@ use App\Files\Looks;
 use App\Files\ModelFile;
 use App\Memory\ContextBuilder;
 use App\Memory\Embedder;
+use App\Models\CodeTaskNote;
 use App\Models\File;
 use App\Models\Message;
 use App\Models\Person;
@@ -167,6 +168,9 @@ class GenerateReply implements ShouldQueue
                 'read_outside_text' => $attempt->hasReadOutsideText(),
             ]),
         ]);
+
+        // The Code Task news was in front of her for this reply: it has been told.
+        CodeTaskNote::query()->whereKey($context->memory->codeTaskNews->modelKeys())->update(['told_at' => now(), 'told_in_message_id' => $this->reply->id]);
 
         EmbedMessage::dispatch($this->reply);
 

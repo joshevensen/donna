@@ -331,12 +331,6 @@ return [
 
         'api' => 'https://api.github.com',
 
-        // Where Orc publishes the labels it uses: its plugin's README, in the
-        // repo Donna already syncs. Donna applies only labels listed there.
-        'orc' => [
-            'repository' => 'hexbyte',
-            'readme' => 'plugins/orc/README.md',
-        ],
         'timeout' => 30,
 
         // Stop asking when this few requests are left in the hour, and carry
@@ -391,6 +385,9 @@ return [
         'unclaimed_minutes' => 15,
         'fires_before_backoff' => 3,
         'backoff_minutes' => 60,
+
+        // How many untold Code Task notes go into one reply; the rest wait for the next.
+        'news_shown' => 10,
 
         // One POST of a mockup set or a run's screenshots, each file up to `files.max_kilobytes`.
         'files_per_upload' => 30,

@@ -109,7 +109,7 @@ class RevokeTrust implements Classified, Tool
     {
         return [
             'where' => $schema->string()->description('A repo, a project or a GitHub account, by name.')->required(),
-            'kind' => $schema->string()->enum(array_keys(ActionType::trustable()))->description('Only this kind: comment, issue or label. Leave out for all three.'),
+            'kind' => $schema->string()->enum(array_keys(ActionType::trustable()))->description('Only this kind: comment. Leave out for every kind.'),
         ];
     }
 }

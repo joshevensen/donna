@@ -143,6 +143,7 @@ it('refuses a run that no longer holds its task', function (Closure $call) {
 
 // phase-6.md, Cost: a run's duration is filled in when it reports its end.
 it('gives the run\'s cost row its duration when the run reports its end', function (string $endpoint, array $data) {
+    $this->freezeSecond();
     $task = CodeTask::factory()->ready()->create();
     $runId = claim($task)->json('run_id');
 

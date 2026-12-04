@@ -19,6 +19,7 @@ use App\Memory\Context\RelatedSource;
 use App\Memory\Context\RelatedTopic;
 use App\Models\Action;
 use App\Models\CharacterProfile;
+use App\Models\CodeTaskNote;
 use App\Models\Fact;
 use App\Models\InterviewArea;
 use App\Models\Person;
@@ -60,6 +61,9 @@ class MemoryRenderer
                 ...$memory->trustOffers->map($this->trustOffer(...)),
             ])),
             $this->trustHeld($memory),
+            $this->section('Code Tasks: news for Josh (written by Donna\'s code; tell him in this reply, in your own words, once)', $memory->codeTaskNews->map(
+                fn (CodeTaskNote $note): string => '- '.$this->timestamp($note->created_at).': '.$note->body,
+            )),
         ]);
 
         return "<memory>\n".implode("\n\n", $sections)."\n</memory>";

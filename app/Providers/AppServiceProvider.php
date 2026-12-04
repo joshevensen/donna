@@ -5,11 +5,13 @@ namespace App\Providers;
 use Anthropic\Client;
 use App\Actions\ReplyAttempt;
 use App\Auth\TokenScope;
+use App\Code\Tasks\Watcher;
 use App\Extraction\AnthropicBatchClient;
 use App\Extraction\Contracts\BatchClient;
 use App\Files\Pdf\ParserExtractor;
 use App\Files\Pdf\PdfTextExtractor;
 use App\Files\Pdf\PopplerExtractor;
+use App\Models\Check;
 use App\Models\CodeTask;
 use App\Models\Comment;
 use App\Models\Document;
@@ -80,6 +82,11 @@ class AppServiceProvider extends ServiceProvider
             'document' => Document::class,
             'code_task' => CodeTask::class,
         ]);
+
+        // A Code Task follows its pull request: whatever changed Donna's copy of it, a webhook or the catch-up.
+        PullRequest::saved(fn (PullRequest $pullRequest) => app(Watcher::class)->pullRequestSaved($pullRequest));
+        Comment::saved(fn (Comment $comment) => app(Watcher::class)->commentSaved($comment));
+        Check::saved(fn (Check $check) => app(Watcher::class)->checkSaved($check));
 
         // A token reaches only what its abilities allow: a run's `code-tasks` token reaches the Orc API and nothing else.
         Sanctum::authenticateAccessTokensUsing(fn (PersonalAccessToken $token, bool $isValid): bool => $isValid && TokenScope::allows($token, request()));

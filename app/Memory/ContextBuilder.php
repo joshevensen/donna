@@ -24,6 +24,7 @@ use App\Memory\Context\RelatedTopic;
 use App\Memory\Context\ReplyContext;
 use App\Models\Action;
 use App\Models\CharacterProfile;
+use App\Models\CodeTaskNote;
 use App\Models\File;
 use App\Models\Integration;
 use App\Models\InterviewArea;
@@ -200,6 +201,7 @@ class ContextBuilder
                 ->get(),
             trustHeld: $this->trust->held(),
             trustOffers: $this->trust->offersDue(),
+            codeTaskNews: CodeTaskNote::query()->untold()->orderBy('id')->limit(config('donna.code.news_shown'))->get(),
         );
     }
 

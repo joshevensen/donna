@@ -29,7 +29,9 @@ enum ActionType: string
     case FileRestore = 'file.restore';
     case FileRevert = 'file.revert';
     case GitHubComment = 'github.comment';
+    /** Retired in Phase 6: new work is a Code Task. Kept so old log rows still read. */
     case GitHubIssueCreate = 'github.issue.create';
+    /** Retired in Phase 6, with Orc's labels. Kept so old log rows still read. */
     case GitHubLabel = 'github.label';
     case CodeTaskCreate = 'code_task.create';
     case CodeTaskUpdate = 'code_task.update';
@@ -78,7 +80,7 @@ enum ActionType: string
      */
     public static function trustable(): array
     {
-        return ['comment' => self::GitHubComment, 'issue' => self::GitHubIssueCreate, 'label' => self::GitHubLabel];
+        return ['comment' => self::GitHubComment];
     }
 
     /**
