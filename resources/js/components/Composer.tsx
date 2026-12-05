@@ -281,7 +281,8 @@ export function Composer({ onSend, costs }: { onSend: (text: string, files: Atta
     };
 
     const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-        if (event.nativeEvent.isComposing) {
+        // keyCode 229 is Safari's Enter that commits a composition, reported after isComposing has cleared.
+        if (event.nativeEvent.isComposing || event.keyCode === 229) {
             return;
         }
 

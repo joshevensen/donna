@@ -67,8 +67,12 @@ describe('shiftList', () => {
         expect(applyEdit(text, edit)).toBe('intro\n  - a\n  - b');
     });
 
-    it('does not outdent past the left edge', () => {
-        expect(applyEdit('- one', shiftList('- one', 3, 3, true)!)).toBe('- one');
+    it('has nothing to do at the left edge, so no edit is made', () => {
+        expect(shiftList('- one', 3, 3, true)).toBeNull();
+    });
+
+    it('indents a numbered item far enough to nest under its parent', () => {
+        expect(applyEdit('1. one', shiftList('1. one', 6, 6, false)!)).toBe('   1. one');
     });
 
     it('leaves a line that is not a list to the browser', () => {

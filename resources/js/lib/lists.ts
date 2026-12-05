@@ -71,7 +71,10 @@ export function continueList(text: string, start: number, end: number): ListEdit
     return { from: start, to: start, insert, selection: [start + insert.length, start + insert.length] };
 }
 
-const STEP = '  ';
+/** How far a nested item sits in: under the text of its parent, which a number's marker pushes to three columns. */
+function stepOf(item: Item): number {
+    return /^\d/.test(item.marker) ? item.marker.length + 1 : 2;
+}
 
 /** Tab or Shift+Tab: every list line the selection touches moves one level. Null when none is a list line. */
 export function shiftList(text: string, start: number, end: number, outdent: boolean): ListEdit | null {
@@ -92,13 +95,16 @@ export function shiftList(text: string, start: number, end: number, outdent: boo
 
         offset += line.length + 1;
 
-        if (parse(line) === null) {
+        const item = parse(line);
+
+        if (item === null) {
             return line;
         }
 
-        const removed = outdent ? (/^(\t| {1,2})/.exec(line)?.[0].length ?? 0) : 0;
-        const next = outdent ? line.slice(removed) : STEP + line;
-        const delta = outdent ? -removed : STEP.length;
+        const step = stepOf(item);
+        const removed = outdent ? (new RegExp(`^(\\t| {1,${step}})`).exec(line)?.[0].length ?? 0) : 0;
+        const next = outdent ? line.slice(removed) : ' '.repeat(step) + line;
+        const delta = outdent ? -removed : step;
 
         if (start > lineStart) {
             startDelta += outdent ? -Math.min(removed, start - lineStart) : delta;
@@ -111,7 +117,10 @@ export function shiftList(text: string, start: number, end: number, outdent: boo
         return next;
     });
 
-    return { from, to, insert: moved.join('\n'), selection: [start + startDelta, end + endDelta] };
+    const insert = moved.join('\n');
+
+    // Nothing could move (a top-level item shifted out): leave the key alone.
+    return insert === text.slice(from, to) ? null : { from, to, insert, selection: [start + startDelta, end + endDelta] };
 }
 
 /** The text after an edit, for when the browser can't make it in a way undo understands. */
