@@ -3,6 +3,9 @@
   "owner": {
     "name": "Josh Evensen"
   },
+  "metadata": {
+    "description": "Donna's own Claude Code plugins: the mockup skills for Josh's sessions, and the unattended build her code runs use."
+  },
   "plugins": [
     {
       "name": "donna",
