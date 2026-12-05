@@ -53,7 +53,7 @@ If you already made an environment called `donna` from an earlier version of the
    - **Header name** `Authorization`, **Prefix** `Bearer`. Leave both at their defaults.
    - **Value**: the `orc-runs` token from [code-runs.md step 2](code-runs.md#2-make-the-runs-token).
    - **Add**. You can't see the value again. To change it, delete the secret and add it again.
-7. **Setup script**: paste the script below. It loads Orc ([Keeping Orc current](#keeping-orc-current)), installs PHP 8.4, and sets up Donna's tests: pgvector for the Postgres 16 already in the image, the `donna` role and `donna_testing` database, `composer install` and `npm ci`, and a `.env`. Each repository's part runs only when its folder is there, and fails with a warning instead of stopping the run. For another repository whose tests need something installed, add a block like the `crochet-theory` one at the end; most need nothing.
+7. **Setup script**: paste the script below. It loads Orc ([Keeping Orc current](#keeping-orc-current)), installs PHP 8.4, and sets up Donna's tests: pgvector for the Postgres 16 already in the image, the `donna` role and `donna_testing` database, `composer install` and `npm ci`, and a `.env`. The Donna part runs only when the `donna` folder is there, and fails with a warning instead of stopping the run.
 
    ```bash
    # donna-runs: orc 2.2.0 / util 0.5.0 (edit on each release to rebuild the cached environment)
@@ -121,11 +121,6 @@ If you already made an environment called `donna` from an earlier version of the
    if [ -d donna ]; then
      (setup_donna) || echo "WARNING: Donna setup failed; continuing" >&2
    fi
-
-   # crochet-theory (formerly pattern-analyzer): Node deps for scripts/tests
-   for d in crochet-theory pattern-analyzer; do
-     if [ -d "$d" ]; then (cd "$d" && npm ci --no-audit --no-fund) || echo "WARNING: $d setup failed; continuing" >&2; fi
-   done
    ```
 
    The Donna part was run end to end in a cloud session on 2026-12-04, and all 789 tests passed in parallel against the Postgres it sets up. The `donna` role is a superuser so the migrations can create the `vector` extension; it only exists inside the run's throwaway container.
@@ -215,7 +210,7 @@ Because the build is cached, sessions keep the Orc version from the last build. 
 - **A leaked GitHub token.** Revoke it on github.com (**Settings** → **Developer settings** → **Fine-grained tokens**), make a new one, and replace `GH_TOKEN` in that environment's **Environment variables**.
 - **A leaked Donna token.** Revoke it on the server ([code-runs.md → Changing things later](code-runs.md#changing-things-later)), make a new one, then delete the environment's network secret and add it again with the new value.
 - **A new Orc release.** [Keeping Orc current](#keeping-orc-current).
-- **A new repository the runs build in.** Give the runs' GitHub token access to it. If its tests need something installed, add a block to the `donna-runs` setup script like the `crochet-theory` one, and change the script's first line so the next run builds again. Most repositories need nothing. The rest is in [code-runs.md](code-runs.md#changing-things-later).
+- **A new repository the runs build in.** Give the runs' GitHub token access to it. The rest is in [code-runs.md](code-runs.md#changing-things-later).
 
 ## When something is off
 

@@ -128,7 +128,7 @@ Redeploy after changing either.
 - **A leaked or lost Donna token.** `php8.4 artisan donna:token --revoke=orc-runs` (or `mac-orc`, `cloud-orc`) kills it at once. Make a new one (step 2 or 7, or the `cloud-orc` one in [claude-code-environment.md](claude-code-environment.md#the-mockup-skills)) and put it where the old one was: on the Mac in `~/.claude/settings.json`, in an environment by deleting its network secret and adding it again.
 - **A leaked GitHub token, or a new Orc release.** See [claude-code-environment.md → Changing things later](claude-code-environment.md#changing-things-later).
 - **A leaked fire token.** On the scheduled task: **Edit**, the API trigger, **Regenerate**. The old token stops working at once. Run `donna:claude-code` again with the new token.
-- **A new repository.** Add it to the scheduled task (step 4.4), install the Claude GitHub App on it if it doesn't have it, give the runs' GitHub token access to it, and add a block to the `donna-runs` setup script if its tests need something installed ([claude-code-environment.md](claude-code-environment.md#changing-things-later)).
+- **A new repository.** Add it to the scheduled task (step 4.4), install the Claude GitHub App on it if it doesn't have it, and give the runs' GitHub token access to it ([claude-code-environment.md](claude-code-environment.md#changing-things-later)).
 - **Stopping all runs for a while.** Pause the scheduled task on claude.ai, or delete its API token. Donna's fires then fail, and she tells you runs aren't starting. Nothing in Donna's queue is lost.
 
 ## When something is off
