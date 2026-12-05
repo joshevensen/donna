@@ -171,3 +171,9 @@ Next: [verify-setup.md](verify-setup.md#code-tasks).
 ---
 
 [← All setup instructions](README.md)
+
+## Verified runs
+
+| Date | Task | PR | Notes |
+|---|---|---|---|
+| 2026-12-05 | 1 | #24 | First real Code Task run: a ready task went to a pull request without Josh starting it. |
