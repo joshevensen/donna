@@ -18,130 +18,56 @@ Source of truth is [`vision.md`](vision.md); concepts are defined in [`domain.md
 
 ---
 
-## Phase 1 — Foundation, Conversation + Memory
+## Shipped
 
-Donna runs on the real server, every call is accounted for, and she remembers. Memory is the product; everything after builds on it.
+Phases 1 to 6.1 are built and in daily use. Each one's scope, design and decisions are in its tech doc; what Donna can do today is in the [README](../README.md).
 
-**Status:** built; awaiting daily use.
+| Phase | What it gave Donna | Doc |
+|---|---|---|
+| 1 — Foundation, Conversation + Memory | The server, `costs`, one permanent conversation, hybrid retrieval, Facts, People, daily extraction, a versioned character profile | [`tech/phase-1.md`](tech/phase-1.md) |
+| 2 — Web chat | The React web app (installable on the iPhone), emailed-code sign-in, Web Push, `/` commands | [`tech/phase-2.md`](tech/phase-2.md) |
+| 3 — Files + Archive Memory | Text, PDFs and images in the chat, a viewer, deterministic edits, kept files that join retrieval | [`tech/phase-3.md`](tech/phase-3.md) |
+| 4 — GitHub, read-only | A GitHub App synced into Donna's tables, projects tied to repos, the first tool bundle | [`tech/phase-4.md`](tech/phase-4.md) |
+| 5 — Graduated Autonomy | The action log, confirm-first approvals, trust earned per action type and repo | [`tech/phase-5.md`](tech/phase-5.md) |
+| 6 — Tasks + Code Work | Code Tasks specced with Donna, a queue, unattended Claude Code runs that leave a PR for Josh to merge | [`tech/phase-6.md`](tech/phase-6.md) |
+| 6.1 — Donna's own plugins | The `donna` and `donna-run` plugins and the `/api/v1/plugins` contract, with a test keeping client and routes together | [`tech/phase-6.1.md`](tech/phase-6.1.md) |
 
-**Foundation**
-- One Forge-managed droplet with Postgres + pgvector on it; droplet backups + database dumps to Spaces (the app itself doesn't use Spaces until Files, Phase 3)
-- Sanctum token auth (one user)
-- Laravel AI SDK wired to Anthropic behind a provider-agnostic interface; Voyage AI for embeddings (Anthropic has no embeddings model)
-- Web search via Anthropic's server-side web search tool, so Donna can go find out instead of guessing
-- `costs` table — every LLM call records a row
-- Messages stored permanently, with their source
-- Message endpoint + `donna:chat` artisan command, run from Josh's Mac against the deployed API (the terminal was later removed; the web app is the only client)
-- Character profile in the database, versioned — version 1 is the profile Josh wrote, seeded by `CharacterProfileSeeder`. Cached as the start of the system prompt.
+Still open from earlier phases, moved forward rather than lost:
 
-**Memory**
-- Context rebuilt per message: current date, related messages, Facts, People, Skills (none yet)
-- Hybrid retrieval — Postgres full-text + pgvector
-- Personal and Social Memory — Facts and People, with provenance
-- "Remember this" writes immediately
-- Daily passive extraction via the Batch API
-- Getting to Know You — an ongoing interview over days and weeks; the planning seed notes are pasted into chat
-- Time awareness and stale-topic refreshers
-- "What did you cost me this month?"
-- Shared history — daily extraction also captures moments worth remembering between Josh and Donna (running jokes, calls she got right or wrong), stored as Facts about Donna
-- Character growth — Donna proposes edits to her own profile; Josh approves; a new version is saved
-- Start the personal eval set — Josh flags exchanges as good or bad examples from day one, plus personality and boundary cases (pushes back, never sycophantic, doesn't pad, no romance, no "I missed you"). A runner that replays them comes with the first prompt or model change, not before. Replaying a reply needs the memory Donna saw, which changes over time, and flagged examples don't keep it yet — saving each reply's memory block is worth doing before the runner.
+- Merging comes later, per repo, never offered after a count (Phase 5)
+- Presence "doing it for him", with work done first and surfaced ready to approve (Phase 5; the full form arrives in Phase 7)
+- The personal eval set's runner (Phase 1; now Phase 6.2)
 
-**Done when:** Josh talks to Donna daily from the terminal and she recalls things he told her days ago without being prompted.
+## Phase 6.2 — Evals
 
-## Phase 2 — Web chat
+A way to test any change to Donna against Josh's real life in an afternoon instead of by vibes. It is the base for choosing models (6.3), and it also covers prompt and character changes. The vision names the eval set a durable asset and says to rerun it when a new model arrives.
 
-The first front end, so Josh can leave the terminal. A web app he opens in a browser tab on the Mac and installs to the iPhone's Home Screen. It costs nothing to distribute and needs no Apple developer account. Detailed in [`tech/phase-2.md`](tech/phase-2.md).
+- Keep what a reply was made from: each reply's memory block (retrieval, Facts, People, tools offered), so a replay sees what Donna saw. Flagged examples don't keep it today
+- Build the set from real conversations and Code Task runs: Josh's flagged good and bad replies (Eval Examples), plus personality and boundary cases (pushes back, never sycophantic, doesn't pad, no romance, no "I missed you")
+- A runner that replays the set against a chosen model or prompt and records each result and its cost in `costs`
+- Scoring: code where an answer can be checked (a tool was called, a file was saved, a Fact was or wasn't written); a judge model only for what needs judgment (voice, pushback), with a one-line reason in the PR
+- A report that compares two runs: score and cost per case, and what changed
+- Per task kind, not one score: a model can be fine for tagging and wrong for replies
 
-**Status:** built; awaiting daily use. The keyboard, push and the installed app still need checking on Josh's iPhone.
+**Done when:** a model or prompt change can be replayed against the set and compared with the last run before it ships.
 
-- Chat UI per the vision and the mockup: one conversation, texting-style bubbles (replies as one bubble or several), typing dots, no progress messages, a collapsing input pinned above the keyboard, markdown and code blocks, errors and offline states, dark mode only
-- Sign-in by emailed code and link, no passwords; Sanctum cookie sessions that last 30 days from last use, capped at 90 days; an email on every new sign-in with a sign-out-everywhere button
-- Web Push for replies when the app isn't open
-- Chat commands: natural language with a tap button, or the `/` command picker: `/settings` (notifications and signing out), `/projects`, `/people`, `/cost`
-- Tapping a bubble shows its time; "sources" shows what she looked at. No ratings in the UI (Phase 1's flagging endpoint was later removed with the terminal; flagging happens by telling Donna in chat)
-- The repo becomes one Laravel app at the root (no `api/` folder, `apple/` removed); this ships in the Phase 2 PR, and the Forge site's root directory changes with it
-- The API gains a `web` message source, idempotent sends, retry, `after` polling, bubbles, sources and actions
-- No attachments (Phase 3), no projects page, no menu
+## Phase 6.3 — Model catalog
 
-**Done when:** Josh uses the web chat daily instead of the terminal, on his Mac and on his phone.
+Donna knows which models exist, what they cost and what each is good at for the work she does, and picks the cheapest one that does a task well. Her models are fixed in `config/donna.php` today.
 
-## Phase 3 — Files + Archive Memory
+Vision check: the vision lists "model routing tables and cost-juggling logic" as the absorb layer, to keep thin and easy to delete. This phase is kept to a catalog, a score per task kind from the eval set, and a plain-code choice. No router sits in front of messages.
 
-Detailed in [`tech/phase-3.md`](tech/phase-3.md).
+- A `models` table: every model version, its status (current, older, deprecated), its price per million tokens, and when it was last checked. The pricing now in `config/donna.php` moves here
+- A defined list of capabilities, an enum in code and starting from what Donna already does (reply, tagging, extraction, and the work done by her tools). It grows only when a real task needs a new one
+- A join of model and capability with the eval score and the cost per run. The choice is code: the cheapest model whose score clears a threshold. A model never picks a model
+- A scheduled artisan command keeps the catalog current: new models, prices, deprecations. Its facts are code, not a model call
+- A new model gets one model call that proposes where Donna should use it (a first guess for each capability, with reasons). Nothing goes live until Josh approves it, and the eval run then replaces the guess with measured scores
+- A switch of a task's model is proposed, never made on its own, and goes through the approval flow
+- `/models` lists each model with its price and capabilities, read from the tables with no model call
 
-**Status:** built; awaiting daily use. The pickers, edit mode's keyboard, the viewer and a PDF's "Open original" still need checking on Josh's iPhone, and PDF text has not been tried on his real Stripe and Shopify files.
+**Not here:** a Haiku pass on every message, and sub-agents that delegate to cheaper models. Decide from the data: look at where the money goes in `costs` and pin heavy tool work (web search, long reads) to a capability if that is where it adds up.
 
-- Files — any plain text, PDFs and images, attached in the chat; create, view, manual edit (markdown), Donna-edit
-- Deterministic operations without the LLM (replace, replace a section, rename, append, delete lines, revert, CSV queries)
-- Working and kept files: Donna decides what to keep and says so; only kept files are chunked and embedded
-- Chunking at logical boundaries + embeddings; kept files join per-message context, and show in "What I looked at"
-- File viewer in the web chat (side panel on wide screens, sheet on the phone)
-- Attachments in chat: the plus, chips, cards, `/files`
-
-Moved ahead of the code-project phases because Josh wants files sooner: code projects don't need them, but nothing else waits on them either. Spaces, the Files storage, arrives here.
-
-**Done when:** Josh keeps and edits files with Donna in the web chat.
-
-## Phase 4 — GitHub, read-only
-
-Donna learns what is going on in Josh's code projects, read-only. Nothing is changed, so trust doesn't have to exist yet. It's the first integration, so it sets the pattern the later ones follow. Doc: [`tech/phase-4.md`](tech/phase-4.md).
-
-**Status:** built; awaiting daily use. Nothing has been run against real GitHub yet: the App has to be created and installed first ([`instructions/github-app.md`](instructions/github-app.md)), and the sync was only tested against copies of GitHub's payloads. The viewer for repos, issues, pull requests and docs still needs checking on Josh's iPhone.
-
-- A GitHub App, read-only, installed on Josh's account and the `ptrnformat` org; its credentials encrypted on the server
-- Repos, issues, pull requests, comments, CI and docs (READMEs, `doc`/`docs` markdown, Orc's rules and plugin docs) synced into Postgres by webhooks, with no model calls
-- Projects tied to repos (a project can have several), so "what's the state of my projects?" has a real answer; Donna proposes a project for a repo that has none
-- `/issue`, `/doc` and `/repos` show the raw text in the viewer at no cost; plain-language questions go to Donna
-- Tool bundles: an integration's tools load only when relevant (`ToolSearch`)
-
-**Done when:** Josh asks Donna about his code projects instead of opening GitHub.
-
-## Phase 5 — Graduated Autonomy
-
-Donna starts acting outside her own memory, so trust has to exist first. Small in what Josh sees, large in what Phases 6 and 7 build on. Doc: [`tech/phase-5.md`](tech/phase-5.md).
-
-- A permanent log of everything she changes, her existing tools included. Actions, Action Types and Trust Grants, with confirm-first enforced on the server: a write outside Donna waits for Josh's tap, and the model can't approve
-- Approvals in the web chat: a card with what she will post, **Approve** and **Decline**; a changed draft is asked for in chat. Approvals don't expire
-- Trust is earned per action type and per repo after ten unedited approvals; granting needs a tap, taking back doesn't; each repo earns its own, and a public repo never runs a comment or an issue silently
-- The first writes, on GitHub: comment, file an issue in Orc's format, add or remove a label from Orc's set that already exists in the repo (never create one, never merge). Filing issues and labels were retired in Phase 6; comments stay
-- Reported only when asked, apart from one line after a trusted write
-- Presence "doing it for him" — work done first, surfaced ready to approve (the full form arrives with Presence)
-
-Merging comes later, per repo, never offered after a count.
-
-**Done when:** Josh has Donna commenting, labelling and filing issues from the chat, approving each until she has earned trust, and can find everything she did in the log.
-
-## Phase 6 — Tasks + Code Work
-
-Josh and Donna write specs together; Claude Code builds them unattended and leaves a pull request for Josh to merge. Design in [`tech/phase-6.md`](tech/phase-6.md).
-
-- Code Tasks in Donna: a versioned markdown spec, tier, risk, dependencies and a status. Only Josh marks one ready, says go on a revision, or stops a stalled one
-- Spec sessions in the web chat: Donna proposes the tier, interviews and writes; Josh decides. Mockups are made in Claude Code with `/donna:mockup` and sent back with `/donna:update` (Orc's `/orc:task-mockup` and `/orc:task-update` until Phase 6.1)
-- Donna reads the source of every synced repository (a working copy on her server, read-only tools), so specs fit the code
-- The queue: dependency order, one task per repository from its start until it's done or dropped (review included), several repositories at once up to a configured limit (1 if parallel runs don't work on Max)
-- Unattended runs as Claude Code cloud scheduled tasks with `/donna-run:build` (Orc's `/orc:task-build` until Phase 6.1), fired by Donna through the API trigger, with her own scheduler re-firing what didn't start. A draft PR first, tests from the acceptance criteria, CI green, a PR written for a two-minute review. Never merged by Donna or a run
-- A small token-scoped API for the run: next, claim, report the PR, blocked, finished
-- Donna follows each task's PR through the existing GitHub sync, brings a run's questions to Josh as push notifications, and reports stalls
-- "What are you working on?" / "What's next?" answer from the queue
-- The old GitHub backlog is turned into Code Tasks in the chat; Josh closes the issues
-- Each code run records a cost row (trigger and duration; no token figures are available)
-- The usage question gets answered with real data: how many runs a week fit in the Max pool alongside Josh's own sessions, and how often a run is rejected for limits
-- Budgets are attempts, not dollars: a run stops after a fixed number of failed CI attempts and asks; Donna never re-queues a Code Task herself: one that asks, stalls or is stopped waits for Josh's go
-- Jobs, Workers and durable workflows moved to Phase 7: code work doesn't need them
-
-**Done when:** Josh can mark a spec ready, do something else, and come back to a green PR that he can review in two minutes and merge.
-
-### Phase 6.1 — Donna's own plugins
-
-The first real run failed at its claim: Orc's client and Donna's API had been built a day apart, in two repositories, against two readings of one contract. Donna's code-task skills move out of Orc into two Claude Code plugins in this repository, where one PR changes both sides and a test checks one against the other. Design in [`tech/phase-6.1.md`](tech/phase-6.1.md).
-
-- `donna` (`/donna:mockup`, `/donna:update`) for Josh's own sessions; `donna-run` (`/donna-run:build`) only in the `donna-runs` cloud environment
-- Both forked from Orc 2.2.0 and rewritten against Donna's API as built; Orc goes back to being Josh's own workflow
-- The API moves to `/api/v1/plugins`; a claim's session URL is optional; the hold check answers `409`; the markers become `donna:`
-- A contract test sends every request the real client makes through Donna's routes
-
-**Done when:** a ready task's run claims it, opens its draft PR and reaches review, and Josh's mockups go through `/donna:mockup` and `/donna:update`.
+**Done when:** the reply, tagging and extraction models are read from the catalog, a new model appears in it without a deploy, and `/models` answers.
 
 ## Phase 7 — Presence v1 + the native iOS app
 

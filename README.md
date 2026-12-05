@@ -40,7 +40,7 @@ Donna runs on my own server. My data lives there, my credentials stay encrypted 
 
 ## Where she is today
 
-Donna chats on the web from my Mac and my iPhone. She keeps and reads my files and follows my GitHub projects. Next, she starts acting on GitHub with trust she earns, then running code work on her own. After that she moves into the rest of my day: reminders, travel, email and native apps. The full road is in [`docs/phases.md`](docs/phases.md).
+Donna chats on the web from my Mac and my iPhone, in one conversation with one memory. She keeps and reads my files, follows my GitHub projects, and comments on them once I approve, earning trust per action. She turns specs we write together into Code Tasks, and Claude Code builds them unattended and leaves a pull request for me to merge. Next come ways to test her against my real conversations and to pick her models by cost and capability, then the rest of my day: reminders, travel, email and native apps. The full road is in [`docs/phases.md`](docs/phases.md).
 
 ## Learn more
 
