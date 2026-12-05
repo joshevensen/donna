@@ -50,8 +50,6 @@ export interface BubbleRow {
     key: string;
     who: Who;
     text: string;
-    /** Donna's words are markdown; Josh's are shown exactly as typed. */
-    markdown: boolean;
     position: Position;
     createdAt: string;
     sources: Source[];
@@ -118,7 +116,6 @@ function bubblesOf(item: TimelineItem, states: Options['fileStates']): Array<Dra
                 key: `outbox:${item.item.key}`,
                 who: 'josh',
                 text: item.item.body,
-                markdown: false,
                 createdAt: item.item.createdAt,
                 sources: [],
                 actions: [],
@@ -139,7 +136,6 @@ function bubblesOf(item: TimelineItem, states: Options['fileStates']): Array<Dra
                 key: `note:${item.note.id}`,
                 who: item.note.who,
                 text: item.note.text,
-                markdown: item.note.who === 'donna',
                 createdAt: item.note.createdAt,
                 sources: [],
                 actions: [],
@@ -181,7 +177,6 @@ function bubblesOf(item: TimelineItem, states: Options['fileStates']): Array<Dra
         key: `message:${message.id}:${index}`,
         who: message.author,
         text,
-        markdown: message.author === 'donna',
         createdAt: message.created_at,
         sources: message.sources,
         actions: whole && index === visible.length - 1 ? message.actions : [],

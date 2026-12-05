@@ -76,15 +76,48 @@ describe('Composer', () => {
         expect(onSend).not.toHaveBeenCalled();
     });
 
-    it('sends on Enter with a mouse and keyboard, and Shift+Enter is a new line', async () => {
+    it('makes Enter a new line everywhere, and Ctrl+Enter or Cmd+Enter send', async () => {
         const user = userEvent.setup();
         const onSend = vi.fn();
         render(<Composer onSend={onSend} costs={null} />);
+        const field = screen.getByLabelText('Message Donna');
 
-        await user.type(screen.getByLabelText('Message Donna'), 'First line{Shift>}{Enter}{/Shift}second line{Enter}');
+        await user.type(field, 'First line{Enter}second line');
 
-        expect(onSend).toHaveBeenCalledExactlyOnceWith('First line\nsecond line', []);
-        expect(screen.getByLabelText('Message Donna')).toHaveProperty('value', '');
+        expect(onSend).not.toHaveBeenCalled();
+
+        await user.keyboard('{Control>}{Enter}{/Control}');
+
+        expect(onSend).toHaveBeenLastCalledWith('First line\nsecond line', []);
+        expect(field).toHaveProperty('value', '');
+
+        await user.type(field, 'Again{Meta>}{Enter}{/Meta}');
+
+        expect(onSend).toHaveBeenLastCalledWith('Again', []);
+    });
+
+    it('carries a list on with Enter and ends it on an empty item', async () => {
+        const user = userEvent.setup();
+        render(<Composer onSend={() => {}} costs={null} />);
+        const field = screen.getByLabelText('Message Donna');
+
+        await user.type(field, '1. one{Enter}two{Enter}{Enter}after');
+
+        expect(field).toHaveProperty('value', '1. one\n2. two\nafter');
+    });
+
+    it('indents a list item with Tab, and outdents it with Shift+Tab', async () => {
+        const user = userEvent.setup();
+        render(<Composer onSend={() => {}} costs={null} />);
+        const field = screen.getByLabelText('Message Donna');
+
+        await user.type(field, '- one{Enter}two{Tab}');
+
+        expect(field).toHaveProperty('value', '- one\n  - two');
+
+        await user.keyboard('{Shift>}{Tab}{/Shift}');
+
+        expect(field).toHaveProperty('value', '- one\n- two');
     });
 
     it('makes Enter a new line on a phone, where the button sends', async () => {
@@ -113,7 +146,7 @@ describe('Composer', () => {
 
         expect(screen.getByLabelText('Message Donna')).toHaveProperty('value', 'Half a thought');
 
-        await user.type(screen.getByLabelText('Message Donna'), '{Enter}');
+        await user.type(screen.getByLabelText('Message Donna'), '{Control>}{Enter}{/Control}');
 
         expect(storage.draft()).toBe('');
     });

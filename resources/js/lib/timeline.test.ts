@@ -93,13 +93,7 @@ describe('buildRows', () => {
 
         const [, bubble] = buildRows([{ kind: 'outbox', item }], options);
 
-        expect(bubble).toMatchObject({ who: 'josh', text: 'Did it send?', markdown: false, outbox: item });
-    });
-
-    it('renders her words as markdown and his exactly as typed', () => {
-        const rows = bubbles(buildRows([message('josh', ['**not bold**']), message('donna', ['**bold**'])], options));
-
-        expect(rows.map((row) => row.markdown)).toEqual([false, true]);
+        expect(bubble).toMatchObject({ who: 'josh', text: 'Did it send?', outbox: item });
     });
 });
 

@@ -86,6 +86,14 @@ function show(items: TimelineItem[]) {
 }
 
 describe('file cards in the thread', () => {
+    it("renders Josh's messages as markdown, with raw HTML still dropped", () => {
+        show([message('josh', ['- one\n- **two**\n\n<script>alert(1)</script>'], [])]);
+
+        expect(screen.getAllByRole('listitem')).toHaveLength(2);
+        expect(screen.getByText('two').tagName).toBe('STRONG');
+        expect(document.querySelector('script')).toBeNull();
+    });
+
     it('shows what Josh attached as a card that opens the file, without toggling the bubble’s time', async () => {
         const user = userEvent.setup();
         const { onOpenFile } = show([message('josh', ['Which of these payouts are late?'], [card()])]);
