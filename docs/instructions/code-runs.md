@@ -20,7 +20,7 @@ Five things connect the pieces:
 - Donna's GitHub App is set up and syncing ([github-app.md](github-app.md)). Runs push and open pull requests as **you**: they push through the Claude GitHub App on your GitHub account, and Orc's `gh` calls use your token (step 3). Donna's App only reads them back.
 - The Claude GitHub App is installed on every repository you want Donna to build in (github.com/apps/claude). A Claude Code cloud session can't push to a repository without it.
 - You can sign in to the server as `forge`.
-- You have a GitHub token for `gh`, as in [claude-code-environment.md](claude-code-environment.md#before-you-start). The one in your `orc` environment works, if it reaches every repository the runs build in.
+- A GitHub token for `gh`, which Orc uses for the pull request, its comments and CI. Make one for the runs rather than reusing your `orc` environment's, so you can revoke either alone: github.com → **Settings** → **Developer settings** → **Fine-grained tokens** → **Generate new token**. **Resource owner**: your account (make a second token for `ptrnformat` if the organization's repositories don't appear; a fine-grained token belongs to one owner *(unverified)*). Pick the repositories Donna builds in. Give it read and write on **Contents**, **Issues** and **Pull requests**, and read on **Actions**, **Commit statuses** and **Metadata** *(unverified: the least Orc needs; add a permission if a run reports a `403`)*.
 
 ## 1. Give the server ripgrep
 
@@ -46,35 +46,115 @@ It prints the token once. Keep it on screen for step 3. A token made this way on
 
 ## 3. Make the cloud environment
 
-Runs need a cloud environment that loads Orc, installs what each repository's tests need, can reach Donna, and adds the token to their requests. Use a separate environment rather than your Default one or your own `donna` one: runs work unattended in every repository Donna builds in, so they get their own GitHub token, their own Donna token and a setup script for all of those repositories. It is set up like the `donna` environment in [claude-code-environment.md](claude-code-environment.md), with these differences.
+Runs need a cloud environment of their own, `donna-runs`, that loads Orc, installs what each repository's tests need, can reach Donna, and adds the token to their requests. Your own sessions stay on your `orc` environment ([claude-code-environment.md](claude-code-environment.md)). Runs work unattended and read text from outside, so they get their own tokens and a narrow network.
+
+If you already made an environment called `donna` from an earlier version of these steps, edit that one instead of adding a new one: rename it in step 2 and change each setting below.
 
 1. Open claude.ai/code. Click the environment selector under the message box, then **Add environment** *(unverified)*.
-2. **Name**: `Donna code runs`.
+2. **Name**: `donna-runs`.
 3. **Repositories**: leave empty. The scheduled task (step 5) says which repositories a run has.
-4. **Network access**: **Limited**, with **Allow package managers** ticked. **Allowed domains**, one per line: `donna.joshevensen.com`, then the five in [claude-code-environment.md step 3](claude-code-environment.md#3-network-access).
-5. **Environment variables**, two lines:
+4. **Network access**: **Limited**, with **Allow package managers** ticked. **Allowed domains**, one per line:
+
+   ```text
+   donna.joshevensen.com
+   github.com
+   api.github.com
+   codeload.github.com
+   keyserver.ubuntu.com
+   ppa.launchpadcontent.net
+   ```
+
+   Donna's host is for her task API. The GitHub hosts are for `gh`, adding Orc's marketplace, and Composer packages downloaded from GitHub. The Ubuntu hosts are for PHP 8.4: the cloud image ships 8.3. Package managers (apt, npm, Packagist) are covered by the tick box. Limited keeps a run misled by text it read from sending anything to a host you didn't list. Whether this list is enough is *(unverified)*: if a run reports `request blocked: no rule allows host`, add that host.
+5. **Environment variables**, two lines, the second with the token from **Before you start**:
 
    ```text
    DONNA_URL=https://donna.joshevensen.com
    GH_TOKEN=github_pat_…
    ```
 
-   Never put the Donna token here. Variables are stored in plain text, and every run can read them. The GitHub token has to be here, because `gh` has no other way to sign in, so keep it fine-grained and limited to the repositories the runs build in. Runs read issue and pull request text from outside; the Limited network list is what keeps a misled run from sending the token anywhere but GitHub.
+   Never put the Donna token here. Variables are stored in plain text, and every run can read them. The GitHub token has to be here, because a cloud session's `gh` has no other way to sign in *(seen in a cloud session on 2026-12-04)*.
 6. **Network secrets** → **Add secret**:
    - **Secret type**: **Bearer**.
    - **Allowed websites**: `donna.joshevensen.com`.
    - **Header name** `Authorization`, **Prefix** `Bearer`. Leave both at their defaults.
    - **Value**: the token from step 2.
    - **Add**. You can't see the value again. To change it, delete the secret and add it again.
-7. **Setup script**: paste the script from [claude-code-environment.md step 5](claude-code-environment.md#5-setup-script), with its first line changed to `# Donna code runs: orc 2.2.0 / util 0.5.0 (edit on each release to rebuild the cached environment)`. It loads Orc (step 4) and sets up Donna's tests. Then add a block for each other repository the runs build in that needs setting up. Each runs only when that repository's folder is there. From your `orc` environment, for example:
+7. **Setup script**: paste the script below. It loads Orc (step 4), installs PHP 8.4, and sets up Donna's tests: pgvector for the Postgres 16 already in the image, the `donna` role and `donna_testing` database, `composer install` and `npm ci`, and a `.env`. Each repository's part runs only when its folder is there, and fails with a warning instead of stopping the run. For another repository whose tests need something installed, add a block like the `crochet-theory` one at the end; most need nothing.
 
    ```bash
+   # donna-runs: orc 2.2.0 / util 0.5.0 (edit on each release to rebuild the cached environment)
+   set -e
+
+   export DEBIAN_FRONTEND=noninteractive
+
+   # Retry helper: Launchpad/apt mirrors intermittently return 503
+   retry() {
+     local i
+     for i in 1 2 3 4; do
+       "$@" && return 0
+       echo "Attempt $i failed: $*; retrying in $((i * 10))s" >&2
+       sleep $((i * 10))
+     done
+     return 1
+   }
+
+   APT_OPTS="-o Acquire::Retries=5 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30"
+
+   # Orc and util, from the hexbyte marketplace
+   claude plugin marketplace add joshevensen/hexbyte
+   claude plugin install orc@hexbyte
+   claude plugin install util@hexbyte
+
+   # PHP 8.4 (the image ships 8.3).
+   # Non-fatal: a keyserver/PPA outage must not abort the whole setup.
+   install_php() {
+     retry apt-get $APT_OPTS update || return 1
+     retry apt-get $APT_OPTS install -y gnupg ca-certificates curl || return 1
+     mkdir -p -m 755 /etc/apt/keyrings
+     retry bash -c 'curl -fsSL "https://keyserver.ubuntu.com/pks/lookup?op=get&search=0xB8DC7E53946656EFBCE4C1DD71DAEAAB4AD4CAB6" \
+       | gpg --dearmor --yes -o /etc/apt/keyrings/ondrej-php.gpg' || return 1
+     chmod go+r /etc/apt/keyrings/ondrej-php.gpg
+     echo "deb [signed-by=/etc/apt/keyrings/ondrej-php.gpg] https://ppa.launchpadcontent.net/ondrej/php/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") main" \
+       > /etc/apt/sources.list.d/ondrej-php.list
+     retry apt-get $APT_OPTS update || return 1
+     retry apt-get $APT_OPTS install -y \
+       php8.4-cli php8.4-bcmath php8.4-curl php8.4-gd php8.4-intl \
+       php8.4-mbstring php8.4-pgsql php8.4-sqlite3 php8.4-xml php8.4-zip || return 1
+     update-alternatives --set php /usr/bin/php8.4
+   }
+   if ! php -v 2>/dev/null | grep -q '^PHP 8\.4'; then
+     install_php || { echo "WARNING: PHP 8.4 install failed; continuing" >&2; rm -f /etc/apt/sources.list.d/ondrej-php.list; }
+   fi
+   php -v | head -1 || true
+
+   # Donna: Postgres with pgvector for the tests, then PHP and web app dependencies.
+   setup_donna() {
+     retry apt-get $APT_OPTS update || return 1
+     retry apt-get $APT_OPTS install -y postgresql-16-pgvector || return 1
+     service postgresql start || return 1
+     su postgres -c "psql -tAc \"SELECT 1 FROM pg_roles WHERE rolname='donna'\"" | grep -q 1 \
+       || su postgres -c "psql -c \"CREATE ROLE donna LOGIN SUPERUSER PASSWORD 'donna'\"" || return 1
+     su postgres -c "psql -tAc \"SELECT 1 FROM pg_database WHERE datname='donna_testing'\"" | grep -q 1 \
+       || su postgres -c "createdb -O donna donna_testing" || return 1
+     cd donna || return 1
+     # Root runs Composer here; without this it skips plugins, and Pest's --parallel is missing
+     COMPOSER_ALLOW_SUPERUSER=1 composer install --no-interaction --no-progress || return 1
+     npm ci --no-audit --no-fund || return 1
+     [ -f .env ] || cp .env.example .env
+     sed -i 's/^DB_PASSWORD=.*/DB_PASSWORD=donna/' .env
+     php artisan key:generate --no-interaction
+   }
+   if [ -d donna ]; then
+     (setup_donna) || echo "WARNING: Donna setup failed; continuing" >&2
+   fi
+
    # crochet-theory (formerly pattern-analyzer): Node deps for scripts/tests
    for d in crochet-theory pattern-analyzer; do
-     if [ -d "$d" ]; then (cd "$d" && npm ci --no-audit --no-fund); fi
+     if [ -d "$d" ]; then (cd "$d" && npm ci --no-audit --no-fund) || echo "WARNING: $d setup failed; continuing" >&2; fi
    done
    ```
 
+   The Donna part was run end to end in a cloud session on 2026-12-04, and all 789 tests passed in parallel against the Postgres it sets up. The `donna` role is a superuser so the migrations can create the `vector` extension; it only exists inside the run's throwaway container.
 8. **Save changes**.
 
 The run never sees the Donna token. Anthropic's network proxy adds the `Authorization` header to every request it sends to Donna's host.
@@ -83,7 +163,7 @@ The run never sees the Donna token. Anthropic's network proxy adds the `Authoriz
 
 `/orc:task-build` is a skill in Orc, a plugin from your `hexbyte` marketplace, added in **Orc 2.2.0**. A cloud session only has a plugin if the environment's setup script installs it: the `claude plugin` lines at the top of the script in step 3 do that, as they do in your `orc` environment. A plugin enabled only in your Mac's settings isn't loaded in the cloud.
 
-Anthropic caches the environment after the setup script runs, so sessions keep the Orc version from the last build. The script's first line names the version: when Orc releases, edit that line (in this environment, `donna`, and `orc`), and the next session builds again with the new version. On 2026-12-04 the `orc` environment's line still said 2.0.0, and its sessions had no `task-` skills, so bump it before using it for Donna's tasks.
+Anthropic caches the environment after the setup script runs, so runs keep the Orc version from the last build. The script's first line names the version: when Orc releases, edit that line (here and in your `orc` environment), and the next run builds again with the new version.
 
 Step 7 is the check: a run that says it doesn't know `/orc:task-build` has an old or missing Orc.
 
@@ -102,7 +182,7 @@ Step 7 is the check: a run that says it doesn't know `/orc:task-build` has an ol
    - You don't have to remember a new one. A run for a task in a repository that isn't on the list stops before changing anything, and Donna brings you its question naming the repository. Add it here, then tell her to go.
 
    A run can't fetch a missing repository itself: GitHub requests for a repository that isn't on the list are refused inside the session, even with your token.
-5. **Cloud environment**: `Donna code runs`, from step 3. It may be under **Advanced settings → General**.
+5. **Cloud environment**: `donna-runs`, from step 3. It may be under **Advanced settings → General**.
 6. **Model**: leave the default unless you have a reason. Orc chooses its own models for its sub-agents.
 7. **Connectors**: under **Advanced settings → Connectors**, remove every connector. A run needs GitHub and Donna, and reaches both without them.
 8. **Trigger**: **API** only. Add no **Schedule**: Donna's own scheduler is the fallback, and an hourly schedule would start a session every hour to find nothing to do.
@@ -133,7 +213,7 @@ This shows whether the fire URL and token are set, when Donna last fired, the la
 
 ## 8. The mockup skills on your Mac
 
-`/orc:task-mockup` and `/orc:task-update` run wherever you are working. In your own cloud sessions, they need the Donna token added to that environment, as in [claude-code-environment.md step 4](claude-code-environment.md#4-network-secrets). On your Mac, give Claude Code its own token:
+`/orc:task-mockup` and `/orc:task-update` run wherever you are working. In your own cloud sessions, they need a Donna token on your `orc` environment, as in [claude-code-environment.md](claude-code-environment.md#the-mockup-skills). On your Mac, give Claude Code its own token:
 
 ```bash
 cd /home/forge/donna.joshevensen.com/current && php8.4 artisan donna:token mac-orc --abilities=code-tasks
@@ -163,8 +243,8 @@ Redeploy after changing either.
 
 ## Changing things later
 
-- **A leaked or lost Donna token.** `php8.4 artisan donna:token --revoke=orc-runs` (or `mac-orc`, `cloud-orc`) kills it at once. Make a new one (step 2 or 8, or the `cloud-orc` one in [claude-code-environment.md step 4](claude-code-environment.md#4-network-secrets)) and put it where the old one was. For the runs' token, delete the network secret and add it again (step 3.6).
-- **A leaked GitHub token.** Revoke it on github.com (**Settings** → **Developer settings** → **Fine-grained tokens**), make a new one, and replace `GH_TOKEN` in step 3.5.
+- **A leaked or lost Donna token.** `php8.4 artisan donna:token --revoke=orc-runs` (or `mac-orc`, `cloud-orc`) kills it at once. Make a new one (step 2 or 8, or the `cloud-orc` one in [claude-code-environment.md](claude-code-environment.md#the-mockup-skills)) and put it where the old one was. For the runs' token, delete the network secret and add it again (step 3.6).
+- **A leaked GitHub token.** Revoke it on github.com (**Settings** → **Developer settings** → **Fine-grained tokens**), make a new one (**Before you start**), and replace `GH_TOKEN` in step 3.5.
 - **A new Orc release.** Edit the first line of the setup script (step 4).
 - **A leaked fire token.** On the scheduled task: **Edit**, the API trigger, **Regenerate**. The old token stops working at once. Run `donna:claude-code` again with the new token.
 - **A new repository.** Add it to the scheduled task (step 5.4), install the Claude GitHub App on it if it doesn't have it, give the GitHub token access to it, and add a block to the setup script if its tests need something installed (step 3.7).
@@ -175,6 +255,7 @@ Redeploy after changing either.
 | What you see | Cause | Fix |
 |---|---|---|
 | Donna says runs aren't starting | Fires are failing or being rejected: the token or URL is wrong, the task is paused, or your usage window is spent | `donna:claude-code --status` shows the last error. A `401` or `404` means run step 6 again. If usage is spent, nothing to do: Donna fires again after 15 minutes, then hourly after three tries, and the run starts once the window resets. claude.ai/settings/usage shows where you are. |
+| A run's tests can't connect to Postgres on port 5432 | Postgres stopped: it doesn't survive the container restarting *(seen on 2026-12-04)* | The run can start it with `service postgresql start`. If it blocks on it instead, tell Donna to go. |
 | A run says it doesn't know `/orc:task-build` | Orc isn't loaded in cloud runs, or the cached environment has Orc older than 2.2.0 | Step 4: edit the setup script's first line so the next run builds the environment again. |
 | A run can't use `gh`, or `gh` asks for `gh auth login` | `GH_TOKEN` is missing, expired, or doesn't reach that repository | Step 3.5. |
 | A run's setup or work says `request blocked: no rule allows host` | Limited network, host not listed | Add the host in step 3.4. A new run picks it up. |
