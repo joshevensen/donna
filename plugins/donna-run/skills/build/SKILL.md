@@ -243,7 +243,9 @@ Follow `${CLAUDE_PLUGIN_ROOT}/templates/build.md`, with these task rules:
 
 Screenshot every state the mockup has, on the built app, at 1280 and 390,
 named `{page}--{state}--{width}.png` the way `/donna:update` names mockup
-screenshots, into `.donna/tmp/task-{id}/results/`. Then, in one call:
+screenshots, into `.donna/tmp/task-{id}/results/`. Then send them, at most
+30 files a call (Donna refuses more in one call; calls in the same run add
+up, and the next run's set replaces this one):
 
 ```bash
 {donna} --run {run} files-post {id} --result {file-1} --result {file-2} ...   # --result before every file

@@ -96,8 +96,9 @@ and stop, sending nothing.
 - **Exit 4** (the task is past `draft`: its spec is locked): say
   `🔴 Donna refused: {her message}` and that nothing was sent or changed.
   Josh drafts it again with Donna first. Stop.
-- **Exit 5** (a file Donna can't take): say `🔴 Donna refused: {her message}`
-  and that nothing was stored. Stop.
+- **Exit 5** (a file Donna can't take, or a token she doesn't accept for
+  tasks): say `🔴 Donna refused: {her message}` and that nothing was stored.
+  Stop.
 - **Any other exit**: say what the helper printed, in one line. If the request
   never reached Donna (`DONNA_URL` unset, a bad argument, a missing file),
   say nothing was sent. Otherwise (a timeout, a dropped connection, a 5xx)

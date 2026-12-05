@@ -335,6 +335,8 @@ export interface WorkComment {
     body: string;
     /** Orc wrote it: drawn quieter, and signed "Orc". */
     orc: boolean;
+    /** One of Donna's build runs wrote it (posting as Josh): drawn quieter, and signed "Donna's run". */
+    run: boolean;
     /** Where a review comment sits in the diff. */
     path: string | null;
     line: number | null;

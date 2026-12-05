@@ -143,6 +143,17 @@ it('refuses a run that no longer holds its task', function (Closure $call) {
     'checking its hold' => fn (CodeTask $task, string $runId) => plugin('GET', "code-tasks/{$task->id}?run_id={$runId}"),
 ]);
 
+// Bug: the webhook can move the task to review before the run's last hold check, which then stopped a finished run.
+it('passes the hold check of the run whose task reached review, and only that run\'s', function () {
+    $task = CodeTask::factory()->ready()->create();
+    $runId = claim($task)->json('run_id');
+
+    $task->refresh()->update(['status' => CodeTaskStatus::Review]);
+
+    plugin('GET', "code-tasks/{$task->id}?run_id={$runId}")->assertOk();
+    plugin('GET', "code-tasks/{$task->id}?run_id=another-run")->assertConflict();
+});
+
 // phase-6.md, Cost: a run's duration is filled in when it reports its end.
 it('gives the run\'s cost row its duration when the run reports its end', function (string $endpoint, array $data) {
     $this->freezeSecond();

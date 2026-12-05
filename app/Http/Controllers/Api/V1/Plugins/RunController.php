@@ -6,6 +6,7 @@ use App\Code\Tasks\Runs;
 use App\Enums\CodeTaskStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\PluginTaskResource;
+use App\Integrations\GitHub\RunMarker;
 use App\Models\CodeTask;
 use Illuminate\Http\Request;
 
@@ -69,7 +70,9 @@ class RunController extends Controller
         $alreadyAsked = $codeTask->status === CodeTaskStatus::Blocked && $codeTask->blocked_reason === CodeTask::QUESTION;
 
         $this->ensureHeld($codeTask, $validated['run_id'], $alreadyAsked);
-        $this->runs->block($codeTask, $validated['question']);
+
+        // The run sends the same file it posts on the PR, marker and all; Josh's push gets the question alone.
+        $this->runs->block($codeTask, RunMarker::withoutMarker($validated['question']));
 
         return PluginTaskResource::load($codeTask->refresh());
     }

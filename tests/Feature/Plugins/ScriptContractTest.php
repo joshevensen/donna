@@ -104,7 +104,11 @@ function scratchFile(string $name, ?string $contents = null): string
 function claimedTask(): array
 {
     $task = CodeTask::factory()->ready()->create();
-    $runId = throughDonna(scriptRequest('donna-run', ['claim', (string) $task->id], ['CLAUDE_CODE_REMOTE_SESSION_ID' => 'cse_01Contract']))->assertOk()->json('run_id');
+    $runId = throughDonna(scriptRequest('donna-run', ['claim', (string) $task->id], ['CLAUDE_CODE_REMOTE_SESSION_ID' => 'cse_01Contract']))
+        ->assertOk()
+        // What /donna-run:build reads from the claim.
+        ->assertJsonStructure(['run_id', 'data' => ['id', 'title', 'tier', 'risk', 'status', 'repository' => ['full_name'], 'spec', 'files', 'pull_request']])
+        ->json('run_id');
 
     return [$task->refresh(), $runId];
 }
@@ -146,7 +150,11 @@ it('accepts every request the plugins\' script sends', function (Closure $send, 
         [$task, $runId] = claimedTask();
         $question = scratchFile('question.md', "<!-- donna:question -->\n**Soft-delete or hard-delete?**\n");
 
-        return [throughDonna(scriptRequest('donna-run', ['--run', $runId, 'blocked', (string) $task->id, '--question-file', $question])), $task];
+        $response = throughDonna(scriptRequest('donna-run', ['--run', $runId, 'blocked', (string) $task->id, '--question-file', $question]));
+        // The run's marker is for GitHub; Josh's push shows only the question.
+        expect($task->refresh()->question)->toBe('**Soft-delete or hard-delete?**');
+
+        return [$response, $task];
     }, CodeTaskStatus::Blocked],
     'ready' => [function () {
         [$task, $runId] = claimedTask();
@@ -175,6 +183,9 @@ it('accepts every request the plugins\' script sends', function (Closure $send, 
     'file-get' => [function () {
         $task = CodeTask::factory()->draft()->create();
         throughDonna(scriptRequest('donna', ['files-post', (string) $task->id, '--page', scratchFile('home.html', '<!doctype html><p>Home</p>')]))->assertOk();
+        // What /donna:mockup reads to pick up the pages Donna holds.
+        throughDonna(scriptRequest('donna', ['get', (string) $task->id]))
+            ->assertJsonStructure(['data' => ['spec', 'repository' => ['full_name'], 'files' => [['id', 'kind', 'name', 'url']]]]);
 
         return [throughDonna(scriptRequest('donna', ['file-get', (string) $task->id, (string) $task->files()->sole()->file_id, 'home.html'])), $task];
     }, CodeTaskStatus::Draft],

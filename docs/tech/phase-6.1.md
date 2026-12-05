@@ -57,13 +57,15 @@ plugins/donna-run/                  the runs Donna fires
   skills/build/SKILL.md             was /orc:task-build
   scripts/donna, scripts/gh-rest
   templates/                        working-style.md (unattended), build.md, readiness.md,
-                                    decisions.md, pr.md, task-pr.md, pull-request-template.md
+                                    decisions.md, task-pr.md, pull-request-template.md
   agents/                           implementer, test-writer, review-correctness, review-quality,
                                     review-impact, review-security, finding-verifier,
                                     decision-auditor, deploy-risk-scanner, ci-debugger
 ```
 
 Installed as `donna@donna` and `donna-run@donna`. Skills are `/donna:mockup`, `/donna:update` and `/donna-run:build`; agents are `donna-run:implementer` and so on. `conflict-classifier` stays behind: it only serves `/orc:ship`'s merge. `build.md` loses everything that only `ship` needs (the interview, issues, merging) and is written for one task, one PR, no merge.
+
+Two things changed in the build (donna#23). There is no `pr.md`: it was `/orc:ship`'s PR body, with screenshots committed to the branch, and nothing in a run uses it (`task-pr.md` is the run's PR body, and screenshots go to Donna). And `.orc/decisions/` stays the one `orc` path a run touches: it is the repository's rule store whoever builds there, so a run reads `resolved.md` and records what it decided in `made.md`, as Orc's `task-build` did. Splitting it would make Josh's Orc sessions and Donna's runs learn separately.
 
 Each plugin starts at `1.0.0`. The `CHANGELOG.md` at `plugins/` records both.
 
