@@ -1,5 +1,6 @@
-import type { AppAction, Approval, FileItem, LookupMatch, Message, ProjectSummary, RepositorySummary, Source } from '../api/types';
+import type { AppAction, Approval, CodeTaskSummary, FileItem, LookupMatch, Message, ProjectSummary, RepositorySummary, Source } from '../api/types';
 import { dateLabel, dayKey } from './dates';
+import type { TaskList } from './tasks';
 import { type CardFile, type FileState, withState } from './files';
 import type { OutboxItem } from './storage';
 
@@ -11,12 +12,13 @@ import type { OutboxItem } from './storage';
 
 /**
  * What a command answered with when the answer is cards, not words: the
- * projects with their lines, the repos, or what `/issue` or `/doc` found
+ * projects with their lines, the repos, the tasks, or what `/doc` found
  * when it found more than one.
  */
 export type NoteCards =
     | { kind: 'projects'; projects: ProjectSummary[]; unlinked: number }
     | { kind: 'repos'; repos: RepositorySummary[] }
+    | { kind: 'tasks'; list: TaskList; tasks: CodeTaskSummary[] }
     | { kind: 'matches'; matches: LookupMatch[] };
 
 /** Something shown on this device only, like a command and its answer (the answer to /files carries the files). Never sent anywhere. */

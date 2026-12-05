@@ -4,6 +4,7 @@ import type {
     DocumentDetail,
     FileDetail,
     FileItem,
+    CodeTaskSummary,
     IssueDetail,
     Lookup,
     Me,
@@ -298,12 +299,15 @@ export const api = {
 
     document: (id: number) => request<{ data: DocumentDetail }>('GET', `/documents/${id}`).then((response) => response.data),
 
-    /** What `/issue` and `/doc` name, matched by the server so the rules live in one place. */
-    lookup: (query: { command: 'issue'; repo: string; number: number } | { command: 'doc'; repo: string; q: string }) => {
+    /** What `/doc` names, matched by the server so the rules live in one place. */
+    lookup: (query: { command: 'doc'; repo: string; q: string }) => {
         const params = new URLSearchParams(Object.entries(query).map(([key, value]): [string, string] => [key, String(value)]));
 
         return request<{ data: Lookup }>('GET', `/lookup?${params}`).then((response) => response.data);
     },
+
+    /** Every Code Task, unfinished ones in queue order. */
+    codeTasks: () => request<{ data: CodeTaskSummary[] }>('GET', '/code-tasks').then((response) => response.data),
 
     people: () => request<{ data: PersonSummary[] }>('GET', '/people').then((response) => response.data),
 

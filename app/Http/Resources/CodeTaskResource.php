@@ -31,7 +31,7 @@ class CodeTaskResource extends JsonResource
             'project' => ['id' => $this->project->id, 'name' => $this->project->name],
             'repository' => Refs::repository($this->repository),
             'spec_file_id' => $this->spec_file_id,
-            'pull_request' => $this->pullRequest === null ? null : Refs::pullRequest($this->pullRequest),
+            'pull_request' => $this->pullRequest === null ? null : [...Refs::pullRequest($this->pullRequest), 'url' => $this->pullRequest->url],
             'dependencies' => $this->dependencies->map(fn (CodeTask $dependency): array => [
                 'id' => $dependency->id,
                 'label' => $dependency->label(),

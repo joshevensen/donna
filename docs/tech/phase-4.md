@@ -4,6 +4,8 @@ Donna can see Josh's code projects. His GitHub repos are synced into her databas
 
 **Status:** built; awaiting daily use. Approved by Josh on 2026-11-28, with the mockup. Where the build had to depart from this doc, the text below has been corrected and the change is listed under [What changed while building](#what-changed-while-building). **Nothing has been run against real GitHub:** the App has to be created and installed first ([`github-app.md`](../instructions/github-app.md)), and the build could not reach GitHub's API, so the sync was tested against payloads written to GitHub's documented shapes. Tool search has not been run against the live Anthropic API either. The viewer has not been checked on a real iPhone.
 
+**Since built:** `/issue` was removed (task 6) in favor of `/tasks` and `/drafts`, which list Code Tasks. The `/issue` text below is the original design.
+
 **Mockup:** seven phone screens on one canvas, [open the artifact](https://claude.ai/artifact/2NfHnD2wCQiRTtot8vbAaK) (private to Josh). The source is kept in [`phase-4/mockup/`](phase-4/mockup/) so the design survives if the link doesn't. They are static drawings of: `/projects` with a line per project, `/repos` grouped by project, `/doc` with two matches and the command list with arguments, a repo's Issues tab grouped by milestone, an issue with its linked PR, a pull request with its CI, and a repo doc. Where the mockup and this doc disagree, the doc wins.
 
 ---

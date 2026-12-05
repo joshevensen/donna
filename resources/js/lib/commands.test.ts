@@ -14,11 +14,14 @@ describe('parseCommand', () => {
     it.each([
         ['/cost', 'cost'],
         ['/decline', 'decline'],
+        ['/drafts', 'drafts'],
         ['/files', 'files'],
         ['/people', 'people'],
         ['/projects', 'projects'],
         ['/repos', 'repos'],
         ['/settings', 'settings'],
+        ['/tasks', 'tasks'],
+        ['/DRAFTS', 'drafts'],
         ['  /COST  ', 'cost'],
         ['/Projects\n', 'projects'],
         ['\t/SeTTings ', 'settings'],
@@ -26,12 +29,8 @@ describe('parseCommand', () => {
         expect(parseCommand(text)).toEqual({ name, args: [] });
     });
 
-    // `/issue {repo} {number}` and `/doc {repo} {path or name}`: the arguments go to the lookup, never to Donna.
+    // `/doc {repo} {path or name}`: the arguments go to the lookup, never to Donna.
     it.each([
-        ['/issue fibermade 42', 'issue', ['fibermade', '42']],
-        ['/issue fibermade #42', 'issue', ['fibermade', '42']],
-        ['  /ISSUE  ptrnformat/pattern-parser   7 ', 'issue', ['ptrnformat/pattern-parser', '7']],
-        ['/issue Kitchen remodel 3', 'issue', ['Kitchen remodel', '3']],
         ['/doc donna vision', 'doc', ['donna', 'vision']],
         ['/doc donna docs/tech/phase-4.md', 'doc', ['donna', 'docs/tech/phase-4.md']],
         ['/Doc fibermade launch checklist', 'doc', ['fibermade', 'launch checklist']],
@@ -40,7 +39,7 @@ describe('parseCommand', () => {
     });
 
     // Still a command, so it is answered on the device with how to use it.
-    it.each(['/issue', '/issue 42', '/issue fibermade', '/issue fibermade forty-two', '/issue fibermade 42 please', '/issue fibermade 0', '/issue fibermade #0', '/doc', '/doc donna'])(
+    it.each(['/doc', '/doc donna'])(
         'keeps %j as a command with no arguments when they are missing or do not fit',
         (text) => {
             expect(parseCommand(text)?.args).toEqual([]);
@@ -59,6 +58,8 @@ describe('parseCommand', () => {
         '/files/launch-plan.md',
         '/etc/hosts is wrong',
         '/issues are piling up',
+        '/issue donna 42',
+        '/tasks now',
         '/docs/vision.md',
         'what is /cost',
         'cost',

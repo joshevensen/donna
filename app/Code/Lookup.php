@@ -3,16 +3,14 @@
 namespace App\Code;
 
 use App\Models\Document;
-use App\Models\Issue;
-use App\Models\PullRequest;
 use App\Models\Repository;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Number;
 use Illuminate\Support\Str;
 
 /**
- * Matches what Josh types after `/issue` and `/doc` to rows, in code. The
- * rules live here once, for the web app's commands and for Donna's tools.
+ * Matches what Josh types after `/doc` to rows, in code. The
+ * rules live here once, for the web app's command and for Donna's tools.
  *
  * The repo is a repo's name, or a project's name or alias for that
  * project's repos. A doc is its path, then its file name, then any path
@@ -26,47 +24,6 @@ class Lookup
     private const int CHOICES = 10;
 
     public function __construct(private RepositoryFinder $repositories) {}
-
-    /**
-     * `/issue {repo} {number}`: the issue or pull request with that number.
-     *
-     * @return array{matches: list<array{type: string, id: int, title: string, repository: string}>, message: string|null}
-     */
-    public function issue(string $repo, int $number): array
-    {
-        $repositories = $this->repositories->named($repo);
-
-        if ($repositories->isEmpty()) {
-            return $this->answer([], $this->unknown($repo));
-        }
-
-        $byId = $repositories->keyBy('id');
-        $ids = $repositories->modelKeys();
-
-        $found = collect([
-            ...Issue::query()->present()->whereIn('repository_id', $ids)->where('number', $number)->get(),
-            ...PullRequest::query()->whereIn('repository_id', $ids)->where('number', $number)->get(),
-        ])->sortBy(fn (Issue|PullRequest $item): string => $byId[$item->repository_id]->name)->values();
-
-        if ($found->isEmpty()) {
-            $latest = max(
-                (int) Issue::query()->present()->whereIn('repository_id', $ids)->max('number'),
-                (int) PullRequest::query()->whereIn('repository_id', $ids)->max('number'),
-            );
-
-            return $this->answer([], "There's no #{$number} in {$this->names($repositories)}.".($latest > 0 ? " The latest is #{$latest}." : ''));
-        }
-
-        return $this->answer(
-            $found->map(fn (Issue|PullRequest $item): array => [
-                'type' => $item->getMorphClass(),
-                'id' => $item->id,
-                'title' => "#{$item->number} {$item->title}",
-                'repository' => $byId[$item->repository_id]->displayName(),
-            ])->all(),
-            $found->count() > 1 ? "#{$number} is in ".Number::spell($found->count()).' repos. Which one?' : null,
-        );
-    }
 
     /**
      * `/doc {repo} {path or name}`.

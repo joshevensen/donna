@@ -160,6 +160,29 @@ describe('file cards in the thread', () => {
 });
 
 describe('command answers drawn as cards', () => {
+    it('answers /tasks with a heading per repo and status, a PR link only where there is a pull request, and /drafts with no PR links', () => {
+        const row = (id: number, title: string, status: 'review' | 'ready' | 'idea', pull_request: { number: number; url: string } | null) => ({
+            id,
+            label: `Task ${id}`,
+            title,
+            status,
+            repository: { id: 1, name: 'donna' },
+            pull_request,
+        });
+        const tasks = [row(6, 'Tasks command', 'review', { number: 25, url: 'https://github.com/joshevensen/donna/pull/25' }), row(7, 'Queue view', 'ready', null), row(8, 'An idea', 'idea', null)];
+        const note = (kind: 'active' | 'drafts') => ({ kind: 'note' as const, note: { id: kind, who: 'donna' as const, text: '', cards: { kind: 'tasks' as const, list: kind, tasks }, createdAt: '2026-11-27T20:10:00Z' } });
+
+        show([note('active')]);
+
+        expect(screen.getByRole('heading', { name: 'donna' })).toBeTruthy();
+        expect(screen.getAllByRole('heading', { level: 4 }).map((heading) => heading.textContent)).toEqual(['Review', 'Ready']);
+        const link = screen.getByRole('link', { name: 'PR #25' });
+        expect(link.getAttribute('href')).toBe('https://github.com/joshevensen/donna/pull/25');
+        expect(screen.getAllByRole('link')).toHaveLength(1);
+        expect(screen.getByText('Task 7').closest('li')?.textContent).toBe('Task 7Queue view');
+        expect(screen.queryByText('An idea')).toBeNull();
+    });
+
     const pull = (number: number, ci: 'passing' | 'failing' | 'running' | 'none') => ({ id: number, number, title: 'A pull request', state: 'open' as const, draft: false, ci, repository: { id: 1, name: 'fibermade-app' } });
 
     const fibermade = {

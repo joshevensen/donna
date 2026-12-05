@@ -417,9 +417,9 @@ export interface DocumentDetail {
     repository: RepositoryRef;
 }
 
-/** Something `/issue` or `/doc` found. */
+/** Something `/doc` found. */
 export interface LookupMatch {
-    type: 'issue' | 'pull_request' | 'document';
+    type: 'document';
     id: number;
     /** "#42 Migrate a Shopify store's products" or "docs/launch.md". */
     title: string;
@@ -427,8 +427,22 @@ export interface LookupMatch {
     repository: string;
 }
 
-/** What `/issue` or `/doc` answers: the matches, and what to say when there isn't exactly one. */
+/** What `/doc` answers: the matches, and what to say when there isn't exactly one. */
 export interface Lookup {
     matches: LookupMatch[];
     message: string | null;
+}
+
+export type CodeTaskStatus = 'idea' | 'draft' | 'ready' | 'building' | 'blocked' | 'review' | 'revise' | 'done' | 'dropped';
+
+/** A Code Task as `/tasks` and `/drafts` list it: only what a row shows. */
+export interface CodeTaskSummary {
+    id: number;
+    /** "Task 42". */
+    label: string;
+    title: string;
+    status: CodeTaskStatus;
+    repository: RepositoryRef;
+    /** The pull request, with its full GitHub URL; null until the build opens one. */
+    pull_request: { number: number; url: string } | null;
 }
