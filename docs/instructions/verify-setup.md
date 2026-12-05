@@ -79,18 +79,18 @@ After [github-app.md, step 7](github-app.md#7-let-donna-write-to-github): `donna
 
 ## Code tasks
 
-After Phase 6 is deployed and [code-runs.md](code-runs.md) has been followed. The build tested all of this against a faked `/fire` and GitHub's sample payloads. These are the parts only a real run can show.
+After Phase 6.1 is deployed and [code-runs.md](code-runs.md) has been followed. The builds tested all of this against a faked `/fire`, GitHub's sample payloads, and the requests the plugins' own client makes. These are the parts only a real run can show.
 
 - **Donna reads code.** Ask her something only the source answers ("where does Donna price a reply?"). She should quote the file and the lines, with a link to the file on GitHub.
 - **A spec, start to finish.** Pick something small and real, in a repository with CI. Tell Donna you want it built. She proposes a tier and interviews you. Check that saying "ready" while the spec still has an open question is refused, and that it works once the question is answered.
-- **It starts by itself.** Within a minute of "ready", a session appears on claude.ai/code. Donna's queue ("what are you working on?") shows the task `building`, with that session's link.
-- **The draft PR comes first.** A draft pull request titled `Task {id}: {title}`, whose body starts with the `orc:task` marker, appears on GitHub before any code. Its only commit is empty. If GitHub refused that, the run says so: tell Donna's maintainer.
+- **It starts by itself.** Within a minute of "ready", a session appears on claude.ai/code, running `/donna-run:build`. Donna's queue ("what are you working on?") shows the task `building`, with that session's link. Open the link: it should be the run's session. The link is built from the session's ID, a pattern seen in an ordinary cloud session but not yet in a scheduled task's run; if it opens the wrong page or none, the claim still worked, so tell Donna's maintainer.
+- **The draft PR comes first.** A draft pull request titled `Task {id}: {title}`, whose body starts with the `donna:task` marker, on a `donna/task-{id}-…` branch, appears on GitHub before any code. Its only commit is empty. If GitHub refused that, the run says so: tell Donna's maintainer.
 - **Review.** When the run finishes, the PR is marked ready, CI is green, and the next time you talk to her Donna tells you, with the link. Only a question pushes to your phone; everything else waits for your next message. The body reads in two minutes: each acceptance criterion with its test.
 - **A revision.** Comment on the PR, then tell Donna to go. The same PR gets a new push, and each comment gets a reply. A comment from another account (on a public repository) is ignored.
 - **A question.** Give a task a spec with a real ambiguity left in it. The run should comment one question on the PR and stop, and your phone gets one push with that question, not two.
 - **Merge.** Merge the PR yourself. The task becomes `done`, and the next task in that repository starts on its own.
 - **Two at once.** With ready tasks in two repositories, both start. If the second never starts, or fails on usage, set `DONNA_CODE_RUNS=1` ([code-runs.md](code-runs.md#settings)).
-- **A mockup.** For a `ui` task, run `/orc:task-mockup {id}` on your Mac, then `/orc:task-update {id}`. Back in the chat, Donna lists what arrived. After the build, she shows the run's screenshots beside the mockup.
+- **A mockup.** For a `ui` task, run `/donna:mockup {id}` on your Mac, then `/donna:update {id}`. Back in the chat, Donna lists what arrived. After the build, she shows the run's screenshots beside the mockup.
 - **Usage.** claude.ai/settings/usage after a few runs shows what they cost. Donna can't see it. Her cost report shows runs and minutes, not dollars.
 
 ## On the iPhone

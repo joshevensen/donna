@@ -18,7 +18,7 @@ Do this as step 3 of [code-runs.md](code-runs.md#3-make-the-donna-runs-environme
 ### Before you start
 
 - The `orc-runs` Donna token from [code-runs.md step 2](code-runs.md#2-make-the-runs-token), still on screen.
-- A GitHub token for `gh`, which Orc uses for the pull request, its comments and CI. Make one for the runs rather than reusing your `orc` environment's, so you can revoke either alone: github.com → **Settings** → **Developer settings** → **Fine-grained tokens** → **Generate new token**. **Resource owner**: your account (make a second token for `ptrnformat` if the organization's repositories don't appear; a fine-grained token belongs to one owner *(unverified)*). Pick the repositories Donna builds in. Give it read and write on **Contents**, **Issues** and **Pull requests**, and read on **Actions**, **Commit statuses** and **Metadata** *(unverified: the least Orc needs; add a permission if a run reports a `403`)*.
+- A GitHub token for `gh`, which a run uses for the pull request, its comments and CI. Make one for the runs rather than reusing your `orc` environment's, so you can revoke either alone: github.com → **Settings** → **Developer settings** → **Fine-grained tokens** → **Generate new token**. **Resource owner**: your account (make a second token for `ptrnformat` if the organization's repositories don't appear; a fine-grained token belongs to one owner *(unverified)*). Pick the repositories Donna builds in. Give it read and write on **Contents**, **Issues** and **Pull requests**, and read on **Actions**, **Commit statuses** and **Metadata** *(unverified: the least a run needs; add a permission if a run reports a `403`)*.
 
 ### Steps
 
@@ -38,7 +38,7 @@ If you already made an environment called `donna` from an earlier version of the
    ppa.launchpadcontent.net
    ```
 
-   Donna's host is for her task API. The GitHub hosts are for `gh`, adding Orc's marketplace, and Composer packages downloaded from GitHub. The Ubuntu hosts are for PHP 8.4: the cloud image ships 8.3. Package managers (apt, npm, Packagist) are covered by the tick box. Limited keeps a run misled by text it read from sending anything to a host you didn't list. Whether this list is enough is *(unverified)*: if a run reports `request blocked: no rule allows host`, add that host.
+   Donna's host is for her task API. The GitHub hosts are for `gh`, adding Donna's plugin marketplace (her repository is public, so no sign-in), and Composer packages downloaded from GitHub. The Ubuntu hosts are for PHP 8.4: the cloud image ships 8.3. Package managers (apt, npm, Packagist) are covered by the tick box. Limited keeps a run misled by text it read from sending anything to a host you didn't list. Whether this list is enough is *(unverified)*: if a run reports `request blocked: no rule allows host`, add that host.
 5. **Environment variables**, two lines, the second with the runs' GitHub token (**Before you start**):
 
    ```text
@@ -53,10 +53,10 @@ If you already made an environment called `donna` from an earlier version of the
    - **Header name** `Authorization`, **Prefix** `Bearer`. Leave both at their defaults.
    - **Value**: the `orc-runs` token from [code-runs.md step 2](code-runs.md#2-make-the-runs-token).
    - **Add**. You can't see the value again. To change it, delete the secret and add it again.
-7. **Setup script**: paste the script below. It loads Orc ([Keeping Orc current](#keeping-orc-current)), installs PHP 8.4, and sets up Donna's tests: pgvector for the Postgres 16 already in the image, the `donna` role and `donna_testing` database, `composer install` and `npm ci`, and a `.env`. The Donna part runs only when the `donna` folder is there, and fails with a warning instead of stopping the run.
+7. **Setup script**: paste the script below. It loads Donna's `donna-run` plugin ([Keeping the plugins current](#keeping-the-plugins-current)), installs PHP 8.4, and sets up Donna's tests: pgvector for the Postgres 16 already in the image, the `donna` role and `donna_testing` database, `composer install` and `npm ci`, and a `.env`. The Donna part runs only when the `donna` folder is there, and fails with a warning instead of stopping the run.
 
    ```bash
-   # donna-runs: orc 2.2.0 / util 0.5.0 (edit on each release to rebuild the cached environment)
+   # donna-runs: donna-run 1.0.0 (edit on each release to rebuild the cached environment)
    set -e
 
    export DEBIAN_FRONTEND=noninteractive
@@ -74,10 +74,9 @@ If you already made an environment called `donna` from an earlier version of the
 
    APT_OPTS="-o Acquire::Retries=5 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30"
 
-   # Orc and util, from the hexbyte marketplace
-   claude plugin marketplace add joshevensen/hexbyte
-   claude plugin install orc@hexbyte
-   claude plugin install util@hexbyte
+   # Donna's donna-run plugin (/donna-run:build), from the donna marketplace in her public repository
+   claude plugin marketplace add joshevensen/donna
+   claude plugin install donna-run@donna
 
    # PHP 8.4 (the image ships 8.3).
    # Non-fatal: a keyserver/PPA outage must not abort the whole setup.
@@ -123,6 +122,8 @@ If you already made an environment called `donna` from an earlier version of the
    fi
    ```
 
+   **Made `donna-runs` before Phase 6.1?** Its script loads Orc from `hexbyte`. Replace its first line, and the four lines that load Orc and util from `hexbyte`, with the first line and the three `donna-run` lines above, and save. The runs no longer use Orc at all.
+
    The Donna part was run end to end in a cloud session on 2026-12-04, and all 789 tests passed in parallel against the Postgres it sets up. The `donna` role is a superuser so the migrations can create the `vector` extension; it only exists inside the run's throwaway container.
 8. **Save changes**.
 
@@ -130,17 +131,25 @@ The run never sees the Donna token. Anthropic's network proxy adds the `Authoriz
 
 ## orc: your own sessions
 
-Your `orc` environment is the one you use for every repository. To work on Donna there, it needs a current Orc and Donna's test setup.
+Your `orc` environment is the one you use for every repository. To work on Donna there, and to make mockups for her, it needs Donna's `donna` plugin beside Orc, and Donna's test setup.
 
-### 1. Bring Orc up to date
+### 1. Add Donna's plugin
 
-Open claude.ai/code, the environment selector, then **Edit** on `orc` *(unverified: from a session it's the cloud environment menu in the title bar)*. In **Setup script**, change the first line to the current versions:
+Open claude.ai/code, the environment selector, then **Edit** on `orc` *(unverified: from a session it's the cloud environment menu in the title bar)*. In **Setup script**, add these lines below the `claude plugin` lines that install Orc and util:
 
 ```bash
-# orc 2.2.0 / util 0.5.0 (edit on each release to rebuild the cached environment)
+# Donna's donna plugin (/donna:mockup, /donna:update), from the donna marketplace in her public repository
+claude plugin marketplace add joshevensen/donna
+claude plugin install donna@donna
 ```
 
-Your `orc` environment said 2.0.0 on 2026-12-04, and its sessions had no `/orc:task-mockup`, `/orc:task-update` or `/orc:task-build`. See [Keeping Orc current](#keeping-orc-current).
+Then add the `donna` version to the first line, so the cached environment builds again:
+
+```bash
+# orc 2.2.0 / util 0.5.0 / donna 1.0.0 (edit on each release to rebuild the cached environment)
+```
+
+Orc stays: `ship`, `idea` and `discuss` are for your own work. Its `/orc:task-*` skills are Donna's old ones and no longer talk to her API; use `/donna:mockup` and `/donna:update`. See [Keeping the plugins current](#keeping-the-plugins-current).
 
 ### 2. Add Donna's test setup
 
@@ -183,11 +192,11 @@ Start a session on `orc` with the `donna` repository and ask Claude to run the v
 
 - `php -v` says 8.4,
 - the Pest suite passes, in parallel,
-- `/orc:task-build` is offered, which shows the new Orc loaded.
+- `/donna:mockup` is offered, which shows Donna's plugin loaded.
 
 ### The mockup skills
 
-`/orc:task-mockup` and `/orc:task-update` talk to Donna. To use them in your cloud sessions, give the `orc` environment a Donna token of its own, so revoking one place's token doesn't break the others. On the server:
+`/donna:mockup` and `/donna:update` talk to Donna. To use them in your cloud sessions, give the `orc` environment a Donna token of its own, so revoking one place's token doesn't break the others. On the server:
 
 ```bash
 cd /home/forge/donna.joshevensen.com/current && php8.4 artisan donna:token cloud-orc --abilities=code-tasks
@@ -199,17 +208,20 @@ Then on the `orc` environment:
 2. **Network secrets** → **Add secret**: **Bearer**, **Allowed websites** `donna.joshevensen.com`, header and prefix left at `Authorization` / `Bearer`, the token as the **Value**, **Add**. The session never sees it: the proxy adds it to requests to Donna.
 3. **Save changes**. A new session picks them up.
 
-## Keeping Orc current
+## Keeping the plugins current
 
-`/orc:task-build`, `/orc:task-mockup` and `/orc:task-update` are skills in Orc, a plugin from your `hexbyte` marketplace; `/orc:task-build` arrived in **Orc 2.2.0**. A cloud session only has a plugin if its environment's setup script installs it: the `claude plugin` lines at the top of both scripts do that. A plugin enabled only in your Mac's settings isn't loaded in the cloud.
+Donna's two plugins are in her own repository, listed by its `donna` marketplace: `donna-run` (`/donna-run:build`) only in `donna-runs`, and `donna` (`/donna:mockup`, `/donna:update`) in `orc` and on your Mac. Orc and util, from your `hexbyte` marketplace, are only in `orc`, for your own work. A cloud session only has a plugin if its environment's setup script installs it: the `claude plugin` lines in each script do that. A plugin enabled only in your Mac's settings isn't loaded in the cloud.
 
-Because the build is cached, sessions keep the Orc version from the last build. Each script's first line names the version. When Orc or util releases (the version is in `plugins/orc/.claude-plugin/plugin.json` in hexbyte), edit that line in **both** environments, and the next session or run builds again with the new version.
+Because the build is cached, sessions keep the plugin versions from the last build. Each script's first line names them. When a plugin releases, edit that line in the environment that installs it, and the next session or run builds again with the new version:
+
+- `donna-run` or `donna`: the version is in `plugins/{name}/.claude-plugin/plugin.json` in Donna's repository, and each release is in `plugins/CHANGELOG.md`. A release that changes Donna's API ships in the same deploy.
+- Orc or util: the version is in `plugins/orc/.claude-plugin/plugin.json` in hexbyte. It changes only your own sessions.
 
 ## Changing things later
 
 - **A leaked GitHub token.** Revoke it on github.com (**Settings** → **Developer settings** → **Fine-grained tokens**), make a new one, and replace `GH_TOKEN` in that environment's **Environment variables**.
 - **A leaked Donna token.** Revoke it on the server ([code-runs.md → Changing things later](code-runs.md#changing-things-later)), make a new one, then delete the environment's network secret and add it again with the new value.
-- **A new Orc release.** [Keeping Orc current](#keeping-orc-current).
+- **A new plugin release.** [Keeping the plugins current](#keeping-the-plugins-current).
 - **A new repository the runs build in.** Give the runs' GitHub token access to it. The rest is in [code-runs.md](code-runs.md#changing-things-later).
 
 ## When something is off
@@ -218,7 +230,8 @@ Because the build is cached, sessions keep the Orc version from the last build. 
 |---|---|---|
 | Tests can't connect to Postgres on port 5432 | Postgres stopped: the setup script starts it, but it doesn't survive the container restarting *(seen on 2026-12-04)* | In a session, ask Claude to run `service postgresql start`. A run can do the same; if it blocks on it instead, tell Donna to go. |
 | `Unknown option "--parallel"` | Composer skipped its plugins because it ran as root, so Pest's plugin list wasn't built | Check the `composer install` line has `COMPOSER_ALLOW_SUPERUSER=1`. In a session, ask Claude to run `COMPOSER_ALLOW_SUPERUSER=1 composer dump-autoload`. |
-| A session or run doesn't know an Orc skill, such as `/orc:task-build` | The cached environment has an older Orc, or the script didn't install it | [Keeping Orc current](#keeping-orc-current), then a new session or run. |
+| A run doesn't know `/donna-run:build`, or a session doesn't know `/donna:mockup` | The cached environment has an older version of the plugin, or the script didn't install it | [Keeping the plugins current](#keeping-the-plugins-current), then a new session or run. |
+| A run fails at its claim with `422`, or any Donna call with `404` | The run has Orc's old `/orc:task-build`, which calls `/api/v1/orc` with the wrong fields | Change the `donna-runs` setup script and the scheduled task's prompt to `donna-run` (donna-runs step 7, [code-runs.md step 4](code-runs.md#4-create-the-scheduled-task)). |
 | `gh` asks for `gh auth login`, or gets `403` on a repository | `GH_TOKEN` is missing, expired, or doesn't reach that repository | Fix the token and the environment variable. A new session picks it up. |
 | `request blocked: no rule allows host` | `donna-runs` is on Limited network and the host isn't listed | Add the host under **Allowed domains** (donna-runs step 4). A new run picks it up. |
 | A run can't reach Donna, or gets `401` from her | The allowed domain or network secret is missing or wrong, or the token was revoked | donna-runs steps 4 and 6. Network changes take up to a minute. |
