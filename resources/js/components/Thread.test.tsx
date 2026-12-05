@@ -49,6 +49,7 @@ function message(author: 'josh' | 'donna', bubbles: string[], files: MessageFile
             actions: [],
             files,
             client_key: null,
+            discussion: false,
             created_at: '2026-11-27T20:05:00Z',
         },
     };

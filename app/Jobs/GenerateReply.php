@@ -173,6 +173,8 @@ class GenerateReply implements ShouldQueue
                 'actions' => $this->reply->meta['actions'] ?? [],
                 // Whether this reply read text from outside: GitHub or the web.
                 'read_outside_text' => $attempt->hasReadOutsideText(),
+                // Set when the reply was started: the mode Josh sent his message in.
+                'discussion' => $this->reply->meta['discussion'] ?? false,
             ]),
         ]);
 

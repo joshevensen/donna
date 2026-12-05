@@ -11,6 +11,7 @@ import { SourcesSheet } from '../components/SourcesSheet';
 import { Thread, type ThreadHandle } from '../components/Thread';
 import { WorkViewer } from '../components/WorkViewer';
 import { useAppActions } from '../hooks/useAppActions';
+import { useSession } from '../hooks/useSession';
 import { useKeyboardViewport } from '../hooks/useKeyboardViewport';
 import { useMessages } from '../hooks/useMessages';
 import type { AttachedFile } from '../lib/attachments';
@@ -215,6 +216,14 @@ export function ChatPage({ me }: { me: Me }) {
         [addNote, declineAll, openViewer],
     );
 
+    // Discussion mode lives on the server, so every device shows the same state. Turning it either way sends nothing.
+    const { signedIn } = useSession();
+    const toggleDiscussion = useCallback(() => {
+        api.setDiscussion(!me.discussion)
+            .then(signedIn)
+            .catch(() => addNote('I couldn\u2019t change discussion mode. Try again.'));
+    }, [me.discussion, signedIn, addNote]);
+
     const onSend = useCallback(
         (text: string, files: AttachedFile[] = []) => {
             // A message with files is always for Donna, whatever its text starts with.
@@ -319,7 +328,7 @@ export function ChatPage({ me }: { me: Me }) {
                         </div>
                     )}
 
-                    <Composer onSend={onSend} costs={conversation.costs} />
+                    <Composer onSend={onSend} costs={conversation.costs} discussion={me.discussion} onToggleDiscussion={toggleDiscussion} />
 
                     {sheet !== null && <SourcesSheet sources={sheet} onClose={closeSheet} onOpen={openViewer} />}
 

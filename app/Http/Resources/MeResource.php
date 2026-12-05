@@ -24,6 +24,8 @@ class MeResource extends JsonResource
         return [
             'name' => $this->name,
             'timezone' => config('donna.timezone'),
+            // Whether Donna is in discussion mode: she talks things through and changes nothing.
+            'discussion' => $this->discussion_mode,
             'push' => [
                 // Whether this device is subscribed is the browser's to say, not the server's.
                 'configured' => $configured,

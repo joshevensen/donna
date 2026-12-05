@@ -21,6 +21,7 @@ export interface FakeMessage {
     files: FakeMessageFile[];
     approvals: FakeApproval[];
     client_key: string | null;
+    discussion: boolean;
     created_at: string;
 }
 
@@ -585,6 +586,7 @@ export class FakeDonna {
             files: [],
             approvals: [],
             client_key: null,
+            discussion: false,
             created_at: at,
             ...extra,
         };
@@ -898,7 +900,7 @@ export class FakeDonna {
     }
 
     private me() {
-        return { name: 'Josh', timezone: 'America/Chicago', push: { configured: false, public_key: null } };
+        return { name: 'Josh', timezone: 'America/Chicago', discussion: false, push: { configured: false, public_key: null } };
     }
 
     private find(id: number): FakeMessage {
