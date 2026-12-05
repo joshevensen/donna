@@ -31,6 +31,8 @@ export interface Note {
     files?: FileItem[];
     /** The answer to /projects, /repos or a lookup, as it was when he asked. */
     cards?: NoteCards;
+    /** The id of the newest server message there was when this was made: it sits right after that one, and stays there. */
+    after?: number;
     createdAt: string;
 }
 

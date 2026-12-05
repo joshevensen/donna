@@ -127,4 +127,26 @@ describe('useMessages', () => {
 
         expect(result.current.fileStates.get(7)).toMatchObject({ kept: false });
     });
+
+    // /drafts answers on this device only. It must stay where it was asked, not ride at the bottom under every later reply.
+    it('keeps a command\'s answer where it was asked as later messages arrive', async () => {
+        let later: Message[] = [];
+
+        vi.mocked(api.messages).mockImplementation(async (query = {}) =>
+            'after' in query
+                ? { data: later.filter((item) => item.id > (query.after ?? 0)), meta: { next_after: null } }
+                : { data: [message(2, 'donna'), message(1, 'josh')], meta: { next_before: null } },
+        );
+
+        const { result } = renderHook(() => useMessages());
+
+        await waitFor(() => expect(result.current.ready).toBe(true));
+
+        act(() => result.current.addNote('No drafts or ideas.'));
+
+        later = [message(3, 'josh'), message(4, 'donna')];
+        await act(() => vi.advanceTimersByTimeAsync(10_000));
+
+        expect(result.current.items.map((item) => (item.kind === 'message' ? item.message.id : item.kind))).toEqual([1, 2, 'note', 3, 4]);
+    });
 });

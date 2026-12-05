@@ -52,6 +52,13 @@ function localTime(item: TimelineItem): string {
     return item.kind === 'outbox' ? item.item.createdAt : item.kind === 'note' ? item.note.createdAt : '';
 }
 
+/** The message a note sits right after (0: before them all). One with no place of its own goes after the newest. */
+function noteAnchor(note: Note, ids: number[]): number {
+    const after = note.after ?? Infinity;
+
+    return ids.filter((id) => id <= after).at(-1) ?? 0;
+}
+
 /**
  * The one conversation: what the server has, what this device hasn't
  * managed to send yet, and the polling that keeps the two in step. There are
@@ -330,7 +337,9 @@ export function useMessages(): Conversation {
 
     const addNote = useCallback(
         (text: string, who: Note['who'] = 'donna', files?: FileItem[], cards?: NoteCards) => {
-            setNotes((existing) => [...existing, { id: uuid(), who, text, ...(files ? { files } : {}), ...(cards ? { cards } : {}), createdAt: new Date().toISOString() }]);
+            const after = Math.max(0, ...messages.current.keys());
+
+            setNotes((existing) => [...existing, { id: uuid(), who, text, ...(files ? { files } : {}), ...(cards ? { cards } : {}), after, createdAt: new Date().toISOString() }]);
             noteFiles(files ?? []);
         },
         [noteFiles],
@@ -487,22 +496,23 @@ export function useMessages(): Conversation {
         }
     }, [deliver, offline, ready]);
 
-    const fromServer: TimelineItem[] = [...messages.current.values()]
-        .sort((one, other) => one.id - other.id)
-        .map((message) => ({
-            kind: 'message',
-            message,
-            visibleBubbles: reveal.current?.visibleCount(message.id, message.bubbles.length),
-        }));
+    const sorted = [...messages.current.values()].sort((one, other) => one.id - other.id);
+    const ids = sorted.map((message) => message.id);
 
-    // Local things have no place in the server's order: they sit at the end, oldest first.
-    const local: TimelineItem[] = [
-        ...outbox.map((item): TimelineItem => ({ kind: 'outbox', item })),
-        ...notes.map((note): TimelineItem => ({ kind: 'note', note })),
-    ].sort((one, other) => localTime(one).localeCompare(localTime(other)));
+    // A note stays where it was made: right after the message that was newest then, so a command's
+    // answer scrolls up with the conversation instead of staying at the bottom under later replies.
+    const anchored = (id: number) => notes.filter((note) => noteAnchor(note, ids) === id).map((note): TimelineItem => ({ kind: 'note', note }));
+
+    const fromServer: TimelineItem[] = sorted.flatMap((message): TimelineItem[] => [
+        { kind: 'message', message, visibleBubbles: reveal.current?.visibleCount(message.id, message.bubbles.length) },
+        ...anchored(message.id),
+    ]);
+
+    // Unsent messages have no place in the server's order yet: they sit at the end, oldest first.
+    const unsent: TimelineItem[] = outbox.map((item): TimelineItem => ({ kind: 'outbox', item })).sort((one, other) => localTime(one).localeCompare(localTime(other)));
 
     return {
-        items: [...fromServer, ...local],
+        items: [...anchored(0), ...fromServer, ...unsent],
         typing: waiting || (reveal.current?.typing ?? false) || outbox.some((item) => item.state === 'sending'),
         offline,
         failedJobs,
