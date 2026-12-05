@@ -124,15 +124,6 @@ it('lets one run claim a task: the second gets 409, and the first has its sessio
         ->input_tokens->toBe(0)->output_tokens->toBe(0)->usd->toEqual(0)->duration_seconds->toBeNull();
 });
 
-// phase-6.1.md: the URL is only shown to Josh, so a run that can't build one still claims.
-it('lets a run claim without its session\'s URL', function () {
-    $task = CodeTask::factory()->ready()->create();
-
-    plugin('POST', "code-tasks/{$task->id}/claim", ['session_id' => 'cse_one'])->assertOk()->assertJsonPath('data.status', 'building');
-
-    expect($task->refresh())->session_id->toBe('cse_one')->session_url->toBeNull();
-});
-
 // Josh stopped it: the run's next call is refused, and the run ends.
 it('refuses a run that no longer holds its task', function (Closure $call) {
     $task = CodeTask::factory()->ready()->create();
@@ -151,14 +142,6 @@ it('refuses a run that no longer holds its task', function (Closure $call) {
     // phase-6.1.md: the hold check the run makes before every push.
     'checking its hold' => fn (CodeTask $task, string $runId) => plugin('GET', "code-tasks/{$task->id}?run_id={$runId}"),
 ]);
-
-// The mockup skills read a task without a run; the holding run reads it as its hold check.
-it('reads a task for the run holding it, or for no run at all', function (bool $withRun) {
-    $task = CodeTask::factory()->ready()->create();
-    $runId = claim($task)->json('run_id');
-
-    plugin('GET', "code-tasks/{$task->id}".($withRun ? "?run_id={$runId}" : ''))->assertOk()->assertJsonPath('data.status', 'building');
-})->with(['the holding run' => true, 'no run' => false]);
 
 // phase-6.md, Cost: a run's duration is filled in when it reports its end.
 it('gives the run\'s cost row its duration when the run reports its end', function (string $endpoint, array $data) {

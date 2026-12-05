@@ -122,6 +122,7 @@ it('accepts every request the plugins\' script sends', function (Closure $send, 
 
         return [throughDonna(scriptRequest('donna-run', ['next']))->assertJsonPath('data.id', $task->id), $task];
     }, CodeTaskStatus::Ready],
+    // The holding run passes its hold check; one that no longer holds the task gets 409 (PluginsApiTest).
     'get, as the hold check' => [function () {
         [$task, $runId] = claimedTask();
 
@@ -179,7 +180,8 @@ it('accepts every request the plugins\' script sends', function (Closure $send, 
     }, CodeTaskStatus::Draft],
 ]);
 
-// phase-6.1.md: the claim builds the session's URL only from a cloud session's ID.
+// phase-6.1.md: the claim builds the session's URL only from a cloud session's ID; without one it
+// still claims, and Donna stores no URL.
 it('claims with the session the run is in', function (array $env, string $sessionId, ?string $sessionUrl) {
     $task = CodeTask::factory()->ready()->create();
 
