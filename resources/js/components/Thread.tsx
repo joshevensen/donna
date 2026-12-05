@@ -1,7 +1,6 @@
 import { type MouseEvent, type Ref, useCallback, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import type { AppAction, Approval, ProjectSummary, Source } from '../api/types';
 import { timeLabel } from '../lib/dates';
-import { splitFences } from '../lib/fences';
 import { arrivalLabel } from '../lib/files';
 import type { PushResult } from '../lib/push';
 import { type BubbleRow, bubbleRadius, isCodeOnly, type ListedFile, type NoteCards, type Row } from '../lib/timeline';
@@ -11,7 +10,7 @@ import { ApprovalCard } from './ApprovalCard';
 import { FileCard } from './FileCard';
 import { AlertIcon, RetryIcon } from './icons';
 import { MatchListing, ProjectListing, RepoListing } from './Listings';
-import { CodeBlock, Markdown } from './Markdown';
+import { Markdown } from './Markdown';
 
 /** Closer to the newest message than this, and a new one scrolls into view. */
 const NEAR_BOTTOM_PX = 120;
@@ -254,7 +253,7 @@ function Bubble({ row, open, time, timeZone, onToggle, onRetrySend, onDiscardSen
                 {row.listing !== null ? (
                     <FileListing files={row.listing} timeZone={timeZone} onOpenFile={onOpenFile} />
                 ) : (
-                    row.text !== '' && (row.markdown ? <Markdown text={row.text} /> : <Typed text={row.text} />)
+                    row.text !== '' && <Markdown text={row.text} />
                 )}
                 {row.cards !== null && <Cards cards={row.cards} timeZone={timeZone} onOpen={onOpen} onProject={onProject} onCommand={onCommand} />}
             </div>
@@ -359,26 +358,6 @@ function FileListing({ files, timeZone, onOpenFile }: { files: ListedFile[]; tim
                     ))}
                 </section>
             ))}
-        </div>
-    );
-}
-
-/**
- * Josh's words as he typed them, except that a fenced block is drawn as code.
- * Nothing else is read as markdown.
- */
-function Typed({ text }: { text: string }) {
-    const segments = splitFences(text);
-
-    if (!segments.some((segment) => segment.kind === 'code')) {
-        return text;
-    }
-
-    return (
-        <div className="markdown">
-            {segments.map((segment, at) =>
-                segment.kind === 'code' ? <CodeBlock key={at} language={segment.language} text={segment.text} /> : <p key={at}>{segment.text}</p>,
-            )}
         </div>
     );
 }

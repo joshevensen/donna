@@ -17,6 +17,7 @@ import {
     restored,
     uploaded,
 } from '../lib/attachments';
+import { applyEdit, continueList, type ListEdit, shiftList } from '../lib/lists';
 import { isTouchFirst, uuid } from '../lib/platform';
 import { storage } from '../lib/storage';
 import { composerHeight } from '../lib/viewport';
@@ -248,12 +249,72 @@ export function Composer({ onSend, costs }: { onSend: (text: string, files: Atta
         input.current?.focus();
     };
 
+    // Where to put the selection once an automatic edit has rendered.
+    const selectAfter = useRef<[number, number] | null>(null);
+
+    useLayoutEffect(() => {
+        if (selectAfter.current) {
+            input.current?.setSelectionRange(...selectAfter.current);
+            selectAfter.current = null;
+        }
+    }, [text]);
+
+    /**
+     * Make an automatic edit the way typing would, so Undo steps back over it. Browsers that
+     * won't do that leave the text to be set directly.
+     */
+    const edit = (change: ListEdit) => {
+        const element = input.current;
+
+        if (!element) {
+            return;
+        }
+
+        selectAfter.current = change.selection;
+        element.setSelectionRange(change.from, change.to);
+
+        const typed = typeof document.execCommand === 'function' && document.execCommand('insertText', false, change.insert);
+
+        if (!typed) {
+            setText(applyEdit(element.value, change));
+        }
+    };
+
     const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-        // With a keyboard and mouse, Enter sends and Shift+Enter is a new line. On a phone
-        // Enter is always a new line: the send button sends.
-        if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && !isTouchFirst()) {
-            event.preventDefault();
-            submit();
+        if (event.nativeEvent.isComposing) {
+            return;
+        }
+
+        const { selectionStart, selectionEnd, value } = event.currentTarget;
+
+        // Enter is always a new line, and on a list line it carries the list on. Cmd+Enter
+        // (Ctrl+Enter off a Mac) sends, as does the send button.
+        if (event.key === 'Enter') {
+            if (event.metaKey || event.ctrlKey) {
+                event.preventDefault();
+                submit();
+
+                return;
+            }
+
+            const change = continueList(value, selectionStart, selectionEnd);
+
+            if (change) {
+                event.preventDefault();
+                edit(change);
+            }
+
+            return;
+        }
+
+        // Tab moves a list item a level on a desktop; elsewhere it keeps moving focus.
+        if (event.key === 'Tab' && !event.metaKey && !event.ctrlKey && !event.altKey && !isTouchFirst()) {
+            const change = shiftList(value, selectionStart, selectionEnd, event.shiftKey);
+
+            if (change) {
+                event.preventDefault();
+                edit(change);
+            }
         }
     };
 
