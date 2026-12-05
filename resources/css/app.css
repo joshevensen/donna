@@ -1205,7 +1205,7 @@ a.button {
     font-size: 0.8125rem;
 }
 
-/* What a command takes after its name, as a hint: "/issue repo number". */
+/* What a command takes after its name, as a hint: "/doc repo doc". */
 .picker__args {
     color: var(--donna-shirt-65);
 }

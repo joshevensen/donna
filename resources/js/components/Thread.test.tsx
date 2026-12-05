@@ -183,6 +183,16 @@ describe('command answers drawn as cards', () => {
         expect(screen.queryByText('An idea')).toBeNull();
     });
 
+    it('answers /drafts with the drafts and ideas and no PR links, even for a task that has a pull request', () => {
+        const draft = { id: 8, label: 'Task 8', title: 'An idea', status: 'idea' as const, repository: { id: 1, name: 'donna' }, pull_request: { number: 3, url: 'https://github.com/x/y/pull/3' } };
+
+        show([{ kind: 'note', note: { id: 'd', who: 'donna', text: '', cards: { kind: 'tasks', list: 'drafts', tasks: [draft] }, createdAt: '2026-11-27T20:10:00Z' } }]);
+
+        expect(screen.getByText('An idea')).toBeTruthy();
+        expect(screen.queryAllByRole('link')).toHaveLength(0);
+        expect(screen.queryAllByRole('heading', { level: 4 })).toHaveLength(0);
+    });
+
     const pull = (number: number, ci: 'passing' | 'failing' | 'running' | 'none') => ({ id: number, number, title: 'A pull request', state: 'open' as const, draft: false, ci, repository: { id: 1, name: 'fibermade-app' } });
 
     const fibermade = {

@@ -79,6 +79,19 @@ test('/tasks lists what is in flight by repo and status with a PR link, /drafts 
     expect(donna.sends).toHaveLength(0);
 });
 
+test('/tasks and /drafts say so when there is nothing to list', async ({ page, donna }) => {
+    donna.codeTasks = [];
+
+    await page.goto('/');
+    await page.getByLabel('Message Donna').fill('/tasks');
+    await page.getByRole('button', { name: 'Send' }).click();
+    await expect(page.getByText('Nothing in flight.')).toBeVisible();
+
+    await page.getByLabel('Message Donna').fill('/drafts');
+    await page.getByRole('button', { name: 'Send' }).click();
+    await expect(page.getByText('No drafts or ideas.')).toBeVisible();
+});
+
 test('/projects shows a line per project: its open issues, and each open pull request with its CI in words', async ({ page, donna }) => {
     donna.seedRepos();
 

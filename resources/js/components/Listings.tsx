@@ -172,7 +172,7 @@ export function TaskListing({ tasks, list }: { tasks: CodeTaskSummary[]; list: T
                                     <li key={task.id} className="task-row">
                                         <span className="task-row__number">{task.label}</span>
                                         <span className="task-row__title">{task.title}</span>
-                                        {task.pull_request !== null && (
+                                        {list === 'active' && task.pull_request !== null && (
                                             <a className="task-row__pr" href={task.pull_request.url} target="_blank" rel="noopener noreferrer">
                                                 PR #{task.pull_request.number}
                                             </a>
