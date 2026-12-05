@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * What a run reports, through the Orc API, and what the webhook learns
+ * What a run reports, through the plugins' API, and what the webhook learns
  * about the same run. The ID in a fire is only a hint: a run claims a task,
  * a claim succeeds once, and only the run holding a task can report on it.
  */
@@ -28,9 +28,11 @@ class Runs
 
     /**
      * Claim a task for a run. Returns the new run ID, or null when it can't
-     * be claimed: someone else has it, or it is no longer eligible.
+     * be claimed: someone else has it, or it is no longer eligible. The
+     * session's URL is only shown to Josh, so a run that couldn't build one
+     * still claims.
      */
-    public function claim(CodeTask $task, string $sessionId, string $sessionUrl): ?string
+    public function claim(CodeTask $task, string $sessionId, ?string $sessionUrl): ?string
     {
         return DB::transaction(function () use ($task, $sessionId, $sessionUrl): ?string {
             // Claims are serialized, so two runs racing can't both take the last slot or the same task.

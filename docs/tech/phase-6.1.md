@@ -2,7 +2,7 @@
 
 Donna's code-task skills leave Orc and become two Claude Code plugins in this repository: `donna` for the mockups Josh makes in his own sessions, and `donna-run` for the unattended build Donna fires. Orc goes back to being Josh's own workflow (`ship`, `idea`, `discuss`), with nothing of Donna's in it. Phase 6's design is unchanged except where this doc says so: [`phase-6.md`](phase-6.md).
 
-**Status:** approved by Josh on 2026-12-05. The second plugin keeps the name `donna-run` (Josh, 2026-12-05: not `task`, which already means a Code Task, a scheduled task and Claude Code's task tools).
+**Status:** approved by Josh on 2026-12-05, and built the same day ([donna#23](https://github.com/joshevensen/donna/pull/23)). The second plugin keeps the name `donna-run` (Josh, 2026-12-05: not `task`, which already means a Code Task, a scheduled task and Claude Code's task tools).
 
 **Why.** The first automated run (2026-12-05) failed at its claim: Donna answered `422`, "The session id field is required (and 1 more error)". Orc 2.2.0's `donna` script and Donna's Phase 6 API were built a day apart, in two repositories, against two different readings of the contract. The claim was only the first break. Every later call would have failed too:
 
@@ -57,13 +57,15 @@ plugins/donna-run/                  the runs Donna fires
   skills/build/SKILL.md             was /orc:task-build
   scripts/donna, scripts/gh-rest
   templates/                        working-style.md (unattended), build.md, readiness.md,
-                                    decisions.md, pr.md, task-pr.md, pull-request-template.md
+                                    decisions.md, task-pr.md, pull-request-template.md
   agents/                           implementer, test-writer, review-correctness, review-quality,
                                     review-impact, review-security, finding-verifier,
                                     decision-auditor, deploy-risk-scanner, ci-debugger
 ```
 
 Installed as `donna@donna` and `donna-run@donna`. Skills are `/donna:mockup`, `/donna:update` and `/donna-run:build`; agents are `donna-run:implementer` and so on. `conflict-classifier` stays behind: it only serves `/orc:ship`'s merge. `build.md` loses everything that only `ship` needs (the interview, issues, merging) and is written for one task, one PR, no merge.
+
+Two things changed in the build (donna#23). There is no `pr.md`: it was `/orc:ship`'s PR body, with screenshots committed to the branch, and nothing in a run uses it (`task-pr.md` is the run's PR body, and screenshots go to Donna). And `.orc/decisions/` stays the one `orc` path a run touches: it is the repository's rule store whoever builds there, so a run reads `resolved.md` and records what it decided in `made.md`, as Orc's `task-build` did. Splitting it would make Josh's Orc sessions and Donna's runs learn separately.
 
 Each plugin starts at `1.0.0`. The `CHANGELOG.md` at `plugins/` records both.
 

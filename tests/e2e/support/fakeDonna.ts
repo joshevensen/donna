@@ -141,6 +141,7 @@ export interface FakeComment {
     author: string;
     body: string;
     orc: boolean;
+    run: boolean;
     path: string | null;
     line: number | null;
     url: string | null;
@@ -427,6 +428,7 @@ export class FakeDonna {
                     author: 'joshevensen',
                     body: 'The minimum should be per colorway, not per order.',
                     orc: false,
+                    run: false,
                     path: 'OrderForm.tsx',
                     line: 88,
                     url: null,
@@ -438,6 +440,7 @@ export class FakeDonna {
                     author: 'joshevensen',
                     body: '<!-- orc:reply 1 -->\nFixed: the minimum is checked per colorway, with a test.',
                     orc: true,
+                    run: false,
                     path: 'OrderForm.tsx',
                     line: 88,
                     url: null,
@@ -488,8 +491,8 @@ export class FakeDonna {
                     '| 1 | `app/Jobs/Import.php:40` | Queue the import | job · inline | job | high | Exports run to thousands of rows |',
                 ].join('\n'),
                 comments: [
-                    { id: 11, kind: 'conversation', author: 'joshevensen', body: 'Studio two goes first. Their export has 180 products.', orc: false, path: null, line: null, url: null, posted_at: ago(60 * 48) },
-                    { id: 12, kind: 'conversation', author: 'joshevensen', body: '<!-- orc:note -->\nOpened #48. Standard tier.', orc: true, path: null, line: null, url: null, posted_at: ago(60 * 26) },
+                    { id: 11, kind: 'conversation', author: 'joshevensen', body: 'Studio two goes first. Their export has 180 products.', orc: false, run: false, path: null, line: null, url: null, posted_at: ago(60 * 48) },
+                    { id: 12, kind: 'conversation', author: 'joshevensen', body: '<!-- orc:note -->\nOpened #48. Standard tier.', orc: true, run: false, path: null, line: null, url: null, posted_at: ago(60 * 26) },
                 ],
             }),
             issue(44, 'Wholesale order form for shops', { pull_requests: [ref(wholesale)] }),

@@ -1,0 +1,8 @@
+{
+  "name": "donna-run",
+  "description": "The unattended build Donna fires: /donna-run:build claims a ready Code Task, opens a draft PR, builds and checks it, gets CI green and marks the PR ready for Josh. Never merges.",
+  "version": "1.0.0",
+  "author": {
+    "name": "Josh Evensen"
+  }
+}

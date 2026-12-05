@@ -1,11 +1,12 @@
 <?php
 
-namespace App\Http\Controllers\Api\V1\Orc;
+namespace App\Http\Controllers\Api\V1\Plugins;
 
 use App\Code\Tasks\Runs;
 use App\Enums\CodeTaskStatus;
 use App\Http\Controllers\Controller;
-use App\Http\Resources\OrcTaskResource;
+use App\Http\Resources\PluginTaskResource;
+use App\Integrations\GitHub\RunMarker;
 use App\Models\CodeTask;
 use Illuminate\Http\Request;
 
@@ -21,26 +22,27 @@ class RunController extends Controller
 
     /**
      * Claim the task. Returns the run ID every later call carries; 409 when
-     * it is taken or no longer eligible.
+     * it is taken or no longer eligible. The session's URL is optional: it
+     * is only shown to Josh, and a claim never fails for want of a link.
      */
-    public function claim(Request $request, CodeTask $codeTask): OrcTaskResource
+    public function claim(Request $request, CodeTask $codeTask): PluginTaskResource
     {
         $validated = $request->validate([
             'session_id' => ['required', 'string', 'max:255'],
-            'session_url' => ['required', 'url:https', 'max:500'],
+            'session_url' => ['nullable', 'url:https', 'max:500'],
         ]);
 
-        $runId = $this->runs->claim($codeTask, $validated['session_id'], $validated['session_url']);
+        $runId = $this->runs->claim($codeTask, $validated['session_id'], $validated['session_url'] ?? null);
 
         abort_if($runId === null, 409, "{$codeTask->label()} can't be claimed: another run has it, or it is no longer next. Ask for the next task again.");
 
-        return OrcTaskResource::load($codeTask->refresh())->additional(['run_id' => $runId]);
+        return PluginTaskResource::load($codeTask->refresh())->additional(['run_id' => $runId]);
     }
 
     /**
      * The run opened its PR. Idempotent.
      */
-    public function pullRequest(Request $request, CodeTask $codeTask): OrcTaskResource
+    public function pullRequest(Request $request, CodeTask $codeTask): PluginTaskResource
     {
         $validated = $request->validate([
             'run_id' => ['required', 'string'],
@@ -51,14 +53,14 @@ class RunController extends Controller
         $this->ensureHeld($codeTask, $validated['run_id']);
         $this->runs->pullRequest($codeTask, (int) $validated['number']);
 
-        return OrcTaskResource::load($codeTask->refresh());
+        return PluginTaskResource::load($codeTask->refresh());
     }
 
     /**
      * The run is stuck on one question and ends. Idempotent: the same
      * question also arrives as a PR comment, and Josh gets one push.
      */
-    public function blocked(Request $request, CodeTask $codeTask): OrcTaskResource
+    public function blocked(Request $request, CodeTask $codeTask): PluginTaskResource
     {
         $validated = $request->validate([
             'run_id' => ['required', 'string'],
@@ -68,23 +70,25 @@ class RunController extends Controller
         $alreadyAsked = $codeTask->status === CodeTaskStatus::Blocked && $codeTask->blocked_reason === CodeTask::QUESTION;
 
         $this->ensureHeld($codeTask, $validated['run_id'], $alreadyAsked);
-        $this->runs->block($codeTask, $validated['question']);
 
-        return OrcTaskResource::load($codeTask->refresh());
+        // The run sends the same file it posts on the PR, marker and all; Josh's push gets the question alone.
+        $this->runs->block($codeTask, RunMarker::withoutMarker($validated['question']));
+
+        return PluginTaskResource::load($codeTask->refresh());
     }
 
     /**
      * The run finished: the PR is ready and CI is green. Idempotent: the
      * webhook may have moved the task to review already.
      */
-    public function ready(Request $request, CodeTask $codeTask): OrcTaskResource
+    public function ready(Request $request, CodeTask $codeTask): PluginTaskResource
     {
         $validated = $request->validate(['run_id' => ['required', 'string']]);
 
         $this->ensureHeld($codeTask, $validated['run_id'], $codeTask->status === CodeTaskStatus::Review);
         $this->runs->finished($codeTask);
 
-        return OrcTaskResource::load($codeTask->refresh());
+        return PluginTaskResource::load($codeTask->refresh());
     }
 
     /**

@@ -197,14 +197,15 @@ function Check({ check }: { check: CheckItem }) {
 }
 
 /**
- * Someone's comment, on Raised. One of Orc's own is quieter, on Inset, and
- * signed "Orc": it is the tool reporting, not a person talking.
+ * Someone's comment, on Raised. One of Orc's own, or a build run's, is
+ * quieter, on Inset, and signed "Orc" or "Donna's run": it is the tool
+ * reporting, not a person talking.
  */
 function Comment({ comment, base, timeZone }: { comment: WorkComment; base: string | null; timeZone: string }) {
     return (
-        <article className="comment" data-orc={comment.orc}>
+        <article className="comment" data-orc={comment.orc || comment.run}>
             <p className="comment__meta">
-                <span className="comment__author">{comment.orc ? 'Orc' : comment.author}</span>
+                <span className="comment__author">{comment.orc ? 'Orc' : comment.run ? "Donna's run" : comment.author}</span>
                 {comment.posted_at !== null && <span> · {dateLabel(comment.posted_at, timeZone)}</span>}
                 {comment.path !== null && (
                     <span>

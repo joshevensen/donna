@@ -8,13 +8,13 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * A Code Task as Orc's task skills read it (`/api/v1/orc`): what to build,
+ * A Code Task as Donna's plugins read it (`/api/v1/plugins`): what to build,
  * where, against which mockup, and the PR once there is one. The run gets
  * attachments through Donna's own host, never from storage.
  *
  * @mixin CodeTask
  */
-class OrcTaskResource extends JsonResource
+class PluginTaskResource extends JsonResource
 {
     /**
      * @return array<string, mixed>
@@ -46,7 +46,7 @@ class OrcTaskResource extends JsonResource
                 'mime' => $attached->file->mime,
                 'size_bytes' => $attached->file->size_bytes,
                 'version' => $attached->file->currentVersion?->number,
-                'url' => route('api.v1.orc.code-tasks.files.show', [$this->id, $attached->file_id]),
+                'url' => route('api.v1.plugins.code-tasks.files.show', [$this->id, $attached->file_id]),
             ])->all(),
             'dependencies' => $this->dependencies->map(fn (CodeTask $dependency): array => [
                 'id' => $dependency->id,

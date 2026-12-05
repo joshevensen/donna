@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * The one place a Code Task's status changes. Josh's word (ready, go, stop)
  * comes through the action service's executors; the run's reports through
- * the Orc API; what happens on GitHub through the webhook. Every change is
+ * the plugins' API; what happens on GitHub through the webhook. Every change is
  * logged as an action, and anything that may free a slot or a repository
  * asks for runs to be started.
  */

@@ -13,7 +13,7 @@ vi.mock('../api/client', async (original) => ({
 const app = { id: 1, name: 'fibermade-app' };
 
 function comment(overrides: Partial<WorkComment> = {}): WorkComment {
-    return { id: 1, kind: 'conversation', author: 'joshevensen', body: 'Studio two goes first.', orc: false, path: null, line: null, url: null, posted_at: '2026-11-26T18:00:00Z', ...overrides };
+    return { id: 1, kind: 'conversation', author: 'joshevensen', body: 'Studio two goes first.', orc: false, run: false, path: null, line: null, url: null, posted_at: '2026-11-26T18:00:00Z', ...overrides };
 }
 
 function issue(overrides: Partial<IssueDetail> = {}): IssueDetail {
@@ -103,24 +103,25 @@ describe('an issue', () => {
         expect(onOpen).toHaveBeenCalledExactlyOnceWith({ kind: 'pull_request', id: 48 }, 'fibermade-app #42');
     });
 
-    // Orc's comments are the tool reporting, not a person: quieter, signed Orc, and its marker never shows.
-    it('draws a comment of Orc’s quieter and signed Orc, and a person’s under their own name', async () => {
-        vi.mocked(api.issue).mockResolvedValue(
-            issue({ comments: [comment(), comment({ id: 2, orc: true, body: '<!-- orc:note -->\nOpened #48. Standard tier.' })] }),
-        );
+    // Orc's comments, and a build run's, are the tool reporting, not a person: quieter, signed, and the marker never shows.
+    it.each([
+        { by: 'Orc', flags: { orc: true }, body: '<!-- orc:note -->\nOpened #48. Standard tier.', marker: 'orc:note' },
+        { by: "Donna's run", flags: { run: true }, body: '<!-- donna:reply 1 -->\nOpened #48. Standard tier.', marker: 'donna:reply' },
+    ])('draws a comment of $by quieter and signed $by, and a person’s under their own name', async ({ by, flags, body, marker }) => {
+        vi.mocked(api.issue).mockResolvedValue(issue({ comments: [comment(), comment({ id: 2, ...flags, body })] }));
 
         open('issue');
 
         const person = (await screen.findByText('Studio two goes first.')).closest('.comment')!;
-        const orc = screen.getByText('Opened #48. Standard tier.').closest('.comment')!;
+        const tool = screen.getByText('Opened #48. Standard tier.').closest('.comment')!;
 
         expect(screen.getByRole('heading', { name: '2 comments' })).toBeTruthy();
         expect(person.getAttribute('data-orc')).toBe('false');
         expect(person.textContent).toContain('joshevensen');
-        expect(orc.getAttribute('data-orc')).toBe('true');
-        expect(orc.textContent).toContain('Orc');
-        expect(orc.textContent).not.toContain('joshevensen');
-        expect(orc.textContent).not.toContain('orc:note');
+        expect(tool.getAttribute('data-orc')).toBe('true');
+        expect(tool.textContent).toContain(by);
+        expect(tool.textContent).not.toContain('joshevensen');
+        expect(tool.textContent).not.toContain(marker);
     });
 
     it('says it is no longer on GitHub when it was deleted there, and offers the way back', async () => {

@@ -96,7 +96,7 @@ class AppServiceProvider extends ServiceProvider
             }
         });
 
-        // A token reaches only what its abilities allow: a run's `code-tasks` token reaches the Orc API and nothing else.
+        // A token reaches only what its abilities allow: a run's `code-tasks` token reaches the plugins' API and nothing else.
         Sanctum::authenticateAccessTokensUsing(fn (PersonalAccessToken $token, bool $isValid): bool => $isValid && TokenScope::allows($token, request()));
 
         // The push package reads its own config; Donna's is the one place the keys are set.

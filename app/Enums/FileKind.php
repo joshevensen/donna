@@ -6,7 +6,7 @@ namespace App\Enums;
  * What a file is, decided from its content when it arrives. Markdown, CSV
  * and text live in Postgres as versions; a PDF keeps its original in storage
  * and its extracted text as one version; an image is only its original.
- * HTML only arrives as a Code Task's mockup page, through the Orc API.
+ * HTML only arrives as a Code Task's mockup page, through the plugins' API.
  */
 enum FileKind: string
 {
