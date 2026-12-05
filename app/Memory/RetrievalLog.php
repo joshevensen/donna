@@ -28,9 +28,9 @@ class RetrievalLog
     private array $considered = [];
 
     /**
-     * @var array<string, list<int>>
+     * @var array<string, list<int>>|null Null until the limits have been applied.
      */
-    private array $limited = [];
+    private ?array $limited = null;
 
     /**
      * Note a search's ranked candidates, after the project boost.
@@ -55,10 +55,16 @@ class RetrievalLog
     /**
      * Every candidate, best first, with how it was found and what became of it.
      *
-     * @return array<string, list<array{id: int, score: float, found_by: list<string>, project_boost: bool, outcome: string}>>
+     * Null when the limits were never noted: a snapshot that would label budget drops as limit cuts is worse than none.
+     *
+     * @return array<string, list<array{id: int, score: float, found_by: list<string>, project_boost: bool, outcome: string}>>|null
      */
-    public function snapshot(Memory $kept): array
+    public function snapshot(Memory $kept): ?array
     {
+        if ($this->limited === null) {
+            return null;
+        }
+
         $final = $this->keptIds($kept);
         $snapshot = [];
 

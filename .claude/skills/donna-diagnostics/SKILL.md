@@ -29,14 +29,14 @@ If the token isn't added (a `401` or `403`), say so and stop; don't look for ano
 | `GET /messages/{id}` | One reply in full (pass Josh's message or Donna's reply): `context.memory_block` (what she read), `context.sources`, `retrieval` (every candidate retrieval considered), `tool_calls` with results, `raw_reply` (`contains_separator` says whether she wrote a `---` line), `actions`, `cost`. |
 | `GET /memory` | `facts`, `topics`, `people`, `projects`, `character` (versions, not text) with when each was learned and from which message. `q`, `limit` (per section), `include_superseded=1`. |
 | `GET /extraction-runs` | The daily extraction's runs with status and cost. |
-| `GET /extraction-runs/{id}` | What one run asked the model (`requests[].request`) and decided (`requests[].response`), and the facts it produced. |
+| `GET /extraction-runs/{id}` | What one run asked the model (`requests[].request`) and decided (`requests[].response`), and the facts it produced. `facts_created` is approximate: facts carry no link to a run, so it counts facts created within a minute of the results being applied (`facts` lists at most 200). A reply's `cost` includes every model call charged to the message, tagging included. |
 
 ## Reading `retrieval`
 
 Per kind (`exchanges`, `facts`, `chunks`, `sources`), every candidate ranked best first: `id`, `score`, `found_by` (`meaning` = embedding, `words` = full-text), `project_boost`, and `outcome`:
 
 - `kept`: in the memory block.
-- `cut_by_limit`: ranked below the kind's limit (`config/donna.php` → `context`).
+- `cut_by_limit`: not kept at the limit step: ranked below the kind's limit (`config/donna.php` → `context`), or, rarely, an exchange folded into its partner message or a row since deleted.
 - `dropped_by_budget`: made the limit, then removed to fit the memory token budget.
 
 It holds IDs and scores only. Look an ID up in `/memory` or `/messages`. A reply from before snapshots shipped says `recorded: false`: the data doesn't exist, so don't guess at it.

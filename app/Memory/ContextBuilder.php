@@ -91,7 +91,7 @@ class ContextBuilder
             sources: $this->sources->from($memory),
             attachments: $attached->map(fn (AttachedFile $file): ?Attachment => $file->attachment)->filter()->values()->all(),
             // Noting what was considered is never allowed to hold up or fail a reply.
-            retrieval: rescue(fn (): array => $this->retrieval->snapshot($memory)),
+            retrieval: rescue(fn (): ?array => $this->retrieval->snapshot($memory)),
         );
     }
 
