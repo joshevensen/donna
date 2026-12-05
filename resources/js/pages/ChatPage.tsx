@@ -17,6 +17,7 @@ import type { AttachedFile } from '../lib/attachments';
 import { ANSWER_FAILED, formatCosts, formatPeople } from '../lib/answers';
 import { COMMANDS, type ParsedCommand, parseCommand } from '../lib/commands';
 import { buildRows } from '../lib/timeline';
+import { groupTasks } from '../lib/tasks';
 import { type ViewEntry, type ViewTarget, viewKey } from '../lib/viewing';
 
 /** Wide enough for the file to sit beside the chat instead of over it. The same line the stylesheet draws. */
@@ -28,7 +29,6 @@ const ANSWERS = {
     people: () => api.people().then(formatPeople),
 } satisfies Partial<Record<ParsedCommand['name'], () => Promise<string>>>;
 
-/** What `/issue` and `/doc` say when what was typed after them doesn't fit. */
 /** What to say when the server refused a command's arguments: its first reason, or how the command is used. */
 function refusal(error: ApiError, fallback: string): string {
     return Object.values(error.errors)[0]?.[0] ?? fallback;
@@ -162,7 +162,21 @@ export function ChatPage({ me }: { me: Me }) {
 
                     return;
 
-                case 'issue':
+                case 'tasks':
+                case 'drafts': {
+                    const list = command.name === 'tasks' ? 'active' : 'drafts';
+
+                    api.codeTasks()
+                        .then((tasks) =>
+                            groupTasks(tasks, list).length > 0
+                                ? addNote('', 'donna', undefined, { kind: 'tasks', list, tasks })
+                                : addNote(list === 'active' ? 'Nothing in flight.' : 'No drafts or ideas.'),
+                        )
+                        .catch(failed);
+
+                    return;
+                }
+
                 case 'doc': {
                     const [repo, rest] = command.args;
 
@@ -173,7 +187,7 @@ export function ChatPage({ me }: { me: Me }) {
                         return;
                     }
 
-                    api.lookup(command.name === 'issue' ? { command: 'issue', repo, number: Number(rest) } : { command: 'doc', repo, q: rest })
+                    api.lookup({ command: 'doc', repo, q: rest })
                         .then((found) => {
                             const [only, ...others] = found.matches;
 

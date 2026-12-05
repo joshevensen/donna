@@ -96,7 +96,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::get('people', [PersonController::class, 'index'])->name('people.index');
         Route::get('costs', [CostController::class, 'index'])->name('costs.index');
 
-        // Josh's repos as Donna has them synced, for /repos, /issue, /doc and the viewer.
+        // Josh's repos as Donna has them synced, for /repos, /doc and the viewer.
         // Read-only: they read her own tables, never GitHub.
         Route::get('repositories', [RepositoryController::class, 'index'])->name('repositories.index');
         Route::get('repositories/{repository}', [RepositoryController::class, 'show'])->name('repositories.show');

@@ -1,0 +1,21 @@
+<?php
+
+use App\Models\CodeTask;
+use App\Models\PullRequest;
+use App\Models\User;
+
+use function Pest\Laravel\actingAs;
+use function Pest\Laravel\getJson;
+
+// Story: /tasks links a task's pull request to GitHub (task 6, AC-4).
+it('gives a task its pull request with the full GitHub URL, and none when it has no pull request', function () {
+    actingAs(User::factory()->create());
+    $pullRequest = PullRequest::factory()->create(['number' => 25]);
+    $withPullRequest = CodeTask::factory()->ready()->create(['pull_request_id' => $pullRequest->id]);
+    $without = CodeTask::factory()->ready()->create();
+
+    $tasks = collect(getJson('/api/v1/code-tasks')->assertOk()->json('data'))->keyBy('id');
+
+    expect($tasks[$withPullRequest->id]['pull_request'])->toMatchArray(['number' => 25, 'url' => $pullRequest->url])
+        ->and($tasks[$without->id]['pull_request'])->toBeNull();
+});

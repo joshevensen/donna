@@ -304,12 +304,13 @@ describe('the command picker', () => {
             '/cost',
             '/decline',
             '/doc repo doc',
+            '/drafts',
             '/files',
-            '/issue repo number',
             '/people',
             '/projects',
             '/repos',
             '/settings',
+            '/tasks',
         ]);
         expect(within(list).getByText('Your projects and where they stand')).toBeTruthy();
         expect(screen.getByRole('button', { name: 'Commands' }).getAttribute('aria-expanded')).toBe('true');
@@ -348,9 +349,9 @@ describe('the command picker', () => {
         render(<Composer onSend={vi.fn()} costs={null} />);
 
         await user.click(screen.getByRole('button', { name: 'Commands' }));
-        await user.click(within(screen.getByRole('list', { name: 'Commands' })).getByText('/issue'));
+        await user.click(within(screen.getByRole('list', { name: 'Commands' })).getByText('/doc'));
 
-        expect(screen.getByLabelText('Message Donna')).toHaveProperty('value', '/issue ');
+        expect(screen.getByLabelText('Message Donna')).toHaveProperty('value', '/doc ');
         expect(document.activeElement).toBe(screen.getByLabelText('Message Donna'));
     });
 

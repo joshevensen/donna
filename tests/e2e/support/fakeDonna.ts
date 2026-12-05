@@ -257,7 +257,7 @@ export class FakeDonna {
         { id: 2, name: 'Kitchen remodel', tier: 'secondary', status: 'active', owner: 'Kristen', repositories: [], open_issues: 0, open_issues_with_pr: 0, pull_requests: [] },
     ];
 
-    /** What /repos, the viewer, `/issue` and `/doc` answer from: nothing, until `seedRepos()` syncs some. */
+    /** What /repos, the viewer, `/doc` answers from: nothing, until `seedRepos()` syncs some. */
     repositories: FakeRepository[] = [];
     issues: FakeIssue[] = [];
     pullRequests: FakePullRequest[] = [];
@@ -266,8 +266,11 @@ export class FakeDonna {
     /** How many repos GET /projects says are in no project. */
     unlinkedRepositories = 0;
 
-    /** Every lookup `/issue` and `/doc` made, as the query it sent. */
+    /** Every lookup `/doc` made, as the query it sent. */
     lookups: Record<string, string>[] = [];
+
+    /** What GET /code-tasks answers, for `/tasks` and `/drafts`. */
+    codeTasks: unknown[] = [];
 
     /** What /people answers from: everyone but Josh and Donna. */
     people: { id: number; name: string; relationship: string | null }[] = [
@@ -678,6 +681,10 @@ export class FakeDonna {
             return found ? json(200, { data: found }) : json(404, { message: 'Not found.' });
         }
 
+        if (path === '/code-tasks' && method === 'GET') {
+            return json(200, { data: this.codeTasks });
+        }
+
         if (path === '/lookup' && method === 'GET') {
             return json(200, { data: this.lookup(url.searchParams) });
         }
@@ -861,9 +868,8 @@ export class FakeDonna {
     }
 
     /**
-     * `/issue` and `/doc`, matched roughly the way the server does: the repo
-     * by name, or every repo of the project by that name; then the number, or
-     * the doc by path, by file name, or by a part of its path.
+     * `/doc`, matched roughly the way the server does: the repo by name, or
+     * every repo of the project by that name; then the doc by path, by file name, or by a part of its path.
      */
     private lookup(query: URLSearchParams) {
         this.lookups.push(Object.fromEntries(query));
@@ -876,20 +882,6 @@ export class FakeDonna {
 
         if (repos.length === 0) {
             return { matches: [], message: `I don't have a repo or project called "${query.get('repo')}". /repos lists them.` };
-        }
-
-        if (query.get('command') === 'issue') {
-            const number = Number(query.get('number'));
-
-            const matches = [
-                ...this.issues.filter((issue) => ids.has(issue.repository.id) && issue.number === number).map((issue) => ({ type: 'issue', id: issue.id, title: `#${issue.number} ${issue.title}`, repository: issue.repository.name })),
-                ...this.pullRequests.filter((pull) => ids.has(pull.repository.id) && pull.number === number).map((pull) => ({ type: 'pull_request', id: pull.id, title: `#${pull.number} ${pull.title}`, repository: pull.repository.name })),
-            ];
-
-            const latest = Math.max(0, ...this.issues.filter((issue) => ids.has(issue.repository.id)).map((issue) => issue.number), ...this.pullRequests.filter((pull) => ids.has(pull.repository.id)).map((pull) => pull.number));
-            const none = `There's no #${number} in ${repos.map((repo) => repo.name).join(' or ')}.${latest > 0 ? ` The latest is #${latest}.` : ''}`;
-
-            return { matches, message: matches.length === 0 ? none : matches.length > 1 ? `#${number} is in two repos. Which one?` : null };
         }
 
         const wanted = (query.get('q') ?? '').toLowerCase();

@@ -47,7 +47,7 @@ After Phase 4 is deployed and [github-app.md](github-app.md) has been followed. 
 - **Put a repo in a project.** Tell her "fibermade-app and fibermade-website are part of Fibermade". `/repos` then groups them under Fibermade, and `/projects` shows Fibermade's line: its open issues, how many have a pull request, and a mark per open pull request for its CI. Check the counts against GitHub.
 - **A test push shows up within a minute.** Edit a line of a README or a doc on a repo's default branch on GitHub and commit it. Within a minute or two, `/doc {repo} readme` shows the new text.
   - If it takes up to an hour, webhooks aren't arriving and only the hourly catch-up is: see the table at the end of [github-app.md](github-app.md).
-- **An issue, as written.** `/issue {repo} {number}` for an issue Orc built: its body with the Decisions table drawn as a table, its comments in order with Orc's in the quieter style, and the linked pull request with its CI at the top. Compare it with the same issue on GitHub. **GitHub**, at the top right, opens it there.
+- **An issue, as written.** Open a repo with `/repos`, then an issue Orc built: its body with the Decisions table drawn as a table, its comments in order with Orc's in the quieter style, and the linked pull request with its CI at the top. Compare it with the same issue on GitHub. **GitHub**, at the top right, opens it there.
 - **A pull request's CI.** Open a pull request with a failed check from the repo's Pull requests tab. The CI section names each check. Push a fix: once the new run finishes, it turns to passing without you doing anything, and the old failure is gone.
 - **Close an issue on GitHub.** Within a minute or two it has left the repo's Issues tab and the project's count.
 - **Delete a comment on GitHub.** Open that issue again: the comment is gone.
@@ -55,7 +55,7 @@ After Phase 4 is deployed and [github-app.md](github-app.md) has been followed. 
 - **Ask her how Orc does something** ("what does Orc do when CI fails?"). She should read it from the hexbyte repo's docs, not guess.
 - **A repo with no project.** If one has been pushed to in the last 90 days, she should propose a project for it when it fits the conversation, once.
 - **Milestones.** "What's left before {a milestone's due date}?" only has an answer if the issues are in a milestone with that due date. Fibermade's issues may not use milestones yet *(unverified)*; if they don't, she will say there is nothing, which is true.
-- **It costs nothing to look.** `/issue`, `/doc`, `/repos` and `/projects` don't move the spend line under the input. Asking her does.
+- **It costs nothing to look.** `/tasks`, `/drafts`, `/doc`, `/repos` and `/projects` don't move the spend line under the input. Asking her does.
 - **Is it syncing?** Ask her "is GitHub syncing?". She only brings it up herself when it is failing.
 
 ## Actions and approvals
@@ -102,7 +102,8 @@ These can only be checked on the phone itself:
 - **Edit mode.** Tapping the text raises the keyboard, the text area shrinks to sit above it, **Cancel** and **Save** stay visible, and the page doesn't zoom.
 - **A PDF's "Open original"**, in Safari and in the installed app. In the installed app, check it opens without asking you to sign in and that there is a way back.
 - **A repo, an issue, a pull request and a doc in the viewer.** `/repos`, tap a repo, tap an issue, tap its pull request. Each covers the whole screen; the back arrow at the top left goes back one step and the cross closes it. The three tabs are easy to hit. A wide table in an issue (Orc's Decisions) scrolls sideways inside itself without moving the page.
-- **`/issue` and `/doc` from the command list.** Tap `/`, tap `/issue`: it goes into the field followed by a space and the keyboard stays up for the repo and number. When it opens the viewer, the keyboard drops.
+- **`/tasks` and `/drafts` on the phone.** Type each: the rows sit under a repo heading (and a status heading for `/tasks`), a long title wraps without widening the page, and a `PR #25` link opens the pull request on GitHub.
+- **`/doc` from the command list.** Tap `/`, tap `/doc`: it goes into the field followed by a space and the keyboard stays up for the repo and doc name. When it opens the viewer, the keyboard drops.
 - **"GitHub"** at the top right of the viewer opens the issue or doc on GitHub, in Safari or the GitHub app, and there is a way back to Donna from the installed app.
 
 - **An approval card**: its text wraps inside the card without widening the page, a long draft scrolls inside its own box with the buttons still in reach, and **Approve** and **Decline** are easy to tap apart from each other.

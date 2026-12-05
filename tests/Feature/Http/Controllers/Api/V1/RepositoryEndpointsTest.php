@@ -19,7 +19,7 @@ use function Pest\Laravel\actingAs;
 use function Pest\Laravel\getJson;
 
 /*
- | /projects, /repos, /issue, /doc and the viewer answer from these. They
+ | /projects, /repos, /doc and the viewer answer from these. They
  | read Donna's own synced tables: no model call, no cost, and never GitHub.
  */
 
@@ -51,7 +51,7 @@ it('returns 401 without a session', function (string $uri) {
     'an issue' => '/api/v1/issues/1',
     'a pull request' => '/api/v1/pull-requests/1',
     'a document' => '/api/v1/documents/1',
-    'lookup' => '/api/v1/lookup?command=issue&repo=donna&number=1',
+    'lookup' => '/api/v1/lookup?command=doc&repo=donna&q=vision',
 ]);
 
 // Story: /projects shows one line per project; Fibermade is two repos and its line covers both.
@@ -166,7 +166,7 @@ it('adds closed issues and pull requests a page at a time, most recently closed 
         ->and($second->json('data.closed.next_page'))->toBeNull();
 });
 
-// Story: /issue shows the issue as it is on GitHub: its body, its comments, the linked pull request and its CI.
+// Story: opening an issue shows the issue as it is on GitHub: its body, its comments, the linked pull request and its CI.
 it('shows an issue as written, with its comments in order and the pull request that closes it', function () {
     actingAs(User::factory()->create());
     ['issue' => $issue, 'app' => $app, 'pullRequest' => $pullRequest, 'launch' => $launch] = fibermadeRepos();
@@ -253,40 +253,6 @@ it('answers 404 for what is gone', function (string $uri) {
     'a pull request in an archived repo' => [fn (): string => '/api/v1/pull-requests/'.PullRequest::factory()->for(Repository::factory()->archived())->create()->id],
 ]);
 
-// Story: /issue fibermade 42. The matching rules live in PHP, once.
-it('matches /issue to an issue or a pull request', function (string $repo, int $number, array $titles, ?string $message) {
-    actingAs(User::factory()->create());
-    ['site' => $site, 'app' => $app] = fibermadeRepos();
-    Issue::factory()->for($site)->create(['number' => 42, 'title' => 'Pricing page']);
-    Issue::factory()->for($app)->removed()->create(['number' => 7]);
-    $donna = Repository::factory()->named('donna')->create(['project_id' => Project::factory()->proposed()->create(['name' => 'Sandbox'])->id]);
-    Issue::factory()->for($donna)->create(['number' => 17, 'title' => 'Voice notes']);
-
-    $response = getJson('/api/v1/lookup?'.http_build_query(['command' => 'issue', 'repo' => $repo, 'number' => $number]))->assertOk();
-
-    expect($response->json('data.matches.*.title'))->toBe($titles)
-        ->and($response->json('data.message'))->toBe($message);
-})->with([
-    'by the repo\'s name' => ['fibermade-app', 42, ['#42 Migrate a Shopify store'], null],
-    'a pull request, by its number' => ['Fibermade-App', 48, ['#48 Shopify product import'], null],
-    'by a project\'s alias, in the one repo that has it' => ['fm', 48, ['#48 Shopify product import'], null],
-    'by a project\'s name, in both of its repos' => ['fibermade', 42, ['#42 Migrate a Shopify store', '#42 Pricing page'], '#42 is in two repos. Which one?'],
-    'a number that is not there' => ['donna', 99, [], "There's no #99 in donna. The latest is #17."],
-    'an issue deleted on GitHub' => ['fibermade-app', 7, [], "There's no #7 in fibermade-app. The latest is #48."],
-    'a repo nobody has heard of' => ['nope', 1, [], 'I don\'t have a repo or project called "nope". /repos lists them.'],
-    'a project Josh has not agreed to' => ['Sandbox', 17, [], 'I don\'t have a repo or project called "Sandbox". /repos lists them.'],
-]);
-
-it('says which kind of thing each match is, and where', function () {
-    actingAs(User::factory()->create());
-    ['issue' => $issue, 'pullRequest' => $pullRequest] = fibermadeRepos();
-
-    expect(getJson('/api/v1/lookup?command=issue&repo=fibermade-app&number=42')->json('data.matches'))
-        ->toBe([['type' => 'issue', 'id' => $issue->id, 'title' => '#42 Migrate a Shopify store', 'repository' => 'fibermade-app']])
-        ->and(getJson('/api/v1/lookup?command=issue&repo=fibermade-app&number=48')->json('data.matches.0'))
-        ->toMatchArray(['type' => 'pull_request', 'id' => $pullRequest->id]);
-});
-
 // Story: /doc donna vision. A doc's path, then its file name, then anything that contains what was typed.
 it('matches /doc to a doc', function (string $repo, string $query, array $paths, ?string $message) {
     actingAs(User::factory()->create());
@@ -319,9 +285,8 @@ it('refuses a lookup that is missing its arguments', function (string $query, st
 
     getJson("/api/v1/lookup?{$query}")->assertUnprocessable()->assertJsonValidationErrors($field);
 })->with([
-    'an issue without a number' => ['command=issue&repo=donna', 'number'],
     'a doc without a name' => ['command=doc&repo=donna', 'q'],
-    'no repo' => ['command=issue&number=4', 'repo'],
+    'no repo' => ['command=doc&q=vision', 'repo'],
     'another command' => ['command=merge&repo=donna', 'command'],
 ]);
 
@@ -349,6 +314,5 @@ it('answers without calling a model, recording a cost, or reaching GitHub', func
     'an issue' => '/api/v1/issues/{issue}',
     'a pull request' => '/api/v1/pull-requests/{pullRequest}',
     'a document' => '/api/v1/documents/{document}',
-    '/issue' => '/api/v1/lookup?command=issue&repo=fibermade&number=42',
     '/doc' => '/api/v1/lookup?command=doc&repo=fibermade&q=vision',
 ]);

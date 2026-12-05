@@ -1205,7 +1205,7 @@ a.button {
     font-size: 0.8125rem;
 }
 
-/* What a command takes after its name, as a hint: "/issue repo number". */
+/* What a command takes after its name, as a hint: "/doc repo doc". */
 .picker__args {
     color: var(--donna-shirt-65);
 }
@@ -2737,4 +2737,61 @@ button.doc-row:hover {
     display: grid;
     height: 100%;
     place-items: center;
+}
+
+/* /tasks and /drafts: a repo heading, a status heading under it, then a row per task that wraps on a phone. */
+
+.task-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.task-group__title {
+    margin: 0;
+    padding: 0 4px;
+    color: var(--donna-shirt);
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+
+.task-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.task-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 8px;
+    min-width: 0;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--donna-canvas-45);
+    color: var(--donna-shirt);
+    line-height: 1.4;
+}
+
+.task-row__number {
+    color: rgb(244 235 225 / 80%);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.task-row__title {
+    flex: 1 1 12rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.task-row__pr {
+    color: inherit;
+    font-size: 0.75rem;
+    text-decoration: underline;
 }

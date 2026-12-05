@@ -1,9 +1,10 @@
 import { useId } from 'react';
-import type { LookupMatch, ProjectStatus, ProjectSummary, RepositorySummary } from '../api/types';
+import type { CodeTaskSummary, LookupMatch, ProjectStatus, ProjectSummary, RepositorySummary } from '../api/types';
 import { ciWord, groupRepos, projectLine, projectTagline, repoLine } from '../lib/repos';
+import { type TaskList, groupTasks } from '../lib/tasks';
 import type { ViewTarget } from '../lib/viewing';
 import { CiChip } from './Ci';
-import { ChevronIcon, FileIcon, IssueIcon, PullRequestIcon, RepoIcon } from './icons';
+import { ChevronIcon, FileIcon, RepoIcon } from './icons';
 
 /*
  | The answers to /projects, /repos and a lookup that found several things,
@@ -125,9 +126,7 @@ export function RepoListing({ repos, timeZone, onOpen }: { repos: RepositorySumm
     );
 }
 
-const MATCH_KINDS = { issue: 'issue', pull_request: 'pull request', document: 'doc' } as const;
-
-/** What `/issue` or `/doc` found when it found more than one thing: a card each, to choose from. */
+/** What `/doc` found when it found more than one doc: a card each, to choose from. */
 export function MatchListing({ matches, onOpen }: { matches: LookupMatch[]; onOpen: (target: ViewTarget) => void }) {
     return (
         <div className="file-listing__group">
@@ -136,19 +135,54 @@ export function MatchListing({ matches, onOpen }: { matches: LookupMatch[]; onOp
                     key={`${match.type}:${match.id}`}
                     type="button"
                     className="repo-card"
-                    aria-label={`Open ${MATCH_KINDS[match.type]} ${match.title} in ${match.repository}`}
+                    aria-label={`Open doc ${match.title} in ${match.repository}`}
                     onClick={() => onOpen({ kind: match.type, id: match.id })}
                 >
                     <span className="repo-card__icon">
-                        {match.type === 'document' ? <FileIcon size={20} /> : match.type === 'issue' ? <IssueIcon size={20} /> : <PullRequestIcon size={20} />}
+                        <FileIcon size={20} />
                     </span>
                     <span className="repo-card__text">
-                        <span className="repo-card__name" data-mono={match.type === 'document'}>
+                        <span className="repo-card__name" data-mono="true">
                             {match.title}
                         </span>
                         <span className="repo-card__line">{match.repository}</span>
                     </span>
                 </button>
+            ))}
+        </div>
+    );
+}
+
+/**
+ * /tasks and /drafts: a heading per repo, then per status for /tasks, and a
+ * row per task with its number, its title and, once it has one, its pull
+ * request on GitHub. The repo isn't repeated on a row.
+ */
+export function TaskListing({ tasks, list }: { tasks: CodeTaskSummary[]; list: TaskList }) {
+    return (
+        <div className="file-listing">
+            {groupTasks(tasks, list).map((repo) => (
+                <section key={repo.repository} className="file-listing__group" aria-label={repo.repository}>
+                    <h3 className="file-listing__title">{repo.repository}</h3>
+                    {repo.groups.map((group) => (
+                        <div key={group.title ?? 'all'} className="task-group" role="group" aria-label={group.title ?? undefined}>
+                            {group.title !== null && <h4 className="task-group__title">{group.title}</h4>}
+                            <ul className="task-list">
+                                {group.tasks.map((task) => (
+                                    <li key={task.id} className="task-row">
+                                        <span className="task-row__number">{task.label}</span>
+                                        <span className="task-row__title">{task.title}</span>
+                                        {list === 'active' && task.pull_request !== null && (
+                                            <a className="task-row__pr" href={task.pull_request.url} target="_blank" rel="noopener noreferrer">
+                                                PR #{task.pull_request.number}
+                                            </a>
+                                        )}
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    ))}
+                </section>
             ))}
         </div>
     );

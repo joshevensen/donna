@@ -14,10 +14,9 @@ class LookupRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'command' => ['required', Rule::in(['issue', 'doc'])],
+            'command' => ['required', Rule::in(['doc'])],
             'repo' => ['required', 'string', 'max:255'],
-            'number' => ['required_if:command,issue', 'integer', 'min:1'],
-            'q' => ['required_if:command,doc', 'string', 'max:500'],
+            'q' => ['required', 'string', 'max:500'],
         ];
     }
 }

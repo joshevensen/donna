@@ -9,7 +9,7 @@ import { ActionButton } from './ActionButton';
 import { ApprovalCard } from './ApprovalCard';
 import { FileCard } from './FileCard';
 import { AlertIcon, RetryIcon } from './icons';
-import { MatchListing, ProjectListing, RepoListing } from './Listings';
+import { MatchListing, ProjectListing, RepoListing, TaskListing } from './Listings';
 import { Markdown } from './Markdown';
 
 /** Closer to the newest message than this, and a new one scrolls into view. */
@@ -314,7 +314,7 @@ function Bubble({ row, open, time, timeZone, onToggle, onRetrySend, onDiscardSen
     );
 }
 
-/** A command's answer drawn as cards: the projects, the repos, or the things a lookup found. */
+/** A command's answer drawn as cards: the projects, the repos, the tasks, or the things a lookup found. */
 function Cards({
     cards,
     timeZone,
@@ -333,6 +333,8 @@ function Cards({
             return <ProjectListing projects={cards.projects} unlinked={cards.unlinked} onProject={onProject} onCommand={onCommand} />;
         case 'repos':
             return <RepoListing repos={cards.repos} timeZone={timeZone} onOpen={onOpen} />;
+        case 'tasks':
+            return <TaskListing tasks={cards.tasks} list={cards.list} />;
         case 'matches':
             return <MatchListing matches={cards.matches} onOpen={onOpen} />;
     }

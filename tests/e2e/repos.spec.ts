@@ -1,7 +1,7 @@
 import { expect, test } from './support/test';
 
 /*
- | Josh's code projects, read in the app: /repos, /issue and /projects answer
+ | Josh's code projects, read in the app: /repos, /tasks and /projects answer
  | from what was synced, in the viewer or as cards. None of it reaches Donna.
  */
 
@@ -53,17 +53,43 @@ test('/repos lists the repos by project, and a repo opens to its issues, an issu
     expect(donna.sends).toHaveLength(0);
 });
 
-test('/issue fibermade 42 opens that issue at once, and never reaches Donna', async ({ page, donna }) => {
-    donna.seedRepos();
+test('/tasks lists what is in flight by repo and status with a PR link, /drafts lists the rest, and neither reaches Donna', async ({ page, donna }) => {
+    const task = (id: number, title: string, status: string, pull_request: { number: number; url: string } | null) => ({ id, label: `Task ${id}`, title, status, repository: { id: 1, name: 'donna' }, pull_request });
+
+    donna.codeTasks = [
+        task(6, 'Tasks command', 'review', { number: 25, url: 'https://github.com/joshevensen/donna/pull/25' }),
+        task(7, 'Queue view', 'ready', null),
+        task(8, 'An idea', 'idea', null),
+        task(9, 'Shipped', 'done', null),
+    ];
 
     await page.goto('/');
-    await page.getByLabel('Message Donna').fill('/issue fibermade 42');
+    await page.getByLabel('Message Donna').fill('/tasks');
     await page.getByRole('button', { name: 'Send' }).click();
 
-    await expect(page.getByRole('region', { name: /fibermade-app #42/ }).getByRole('heading', { name: "Migrate a Shopify store's products and stock" })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'PR #25' })).toHaveAttribute('href', 'https://github.com/joshevensen/donna/pull/25');
+    await expect(page.getByText('Queue view')).toBeVisible();
+    await expect(page.getByText('An idea')).toHaveCount(0);
 
-    expect(donna.lookups).toEqual([{ command: 'issue', repo: 'fibermade', number: '42' }]);
+    await page.getByLabel('Message Donna').fill('/drafts');
+    await page.getByRole('button', { name: 'Send' }).click();
+
+    await expect(page.getByText('An idea')).toBeVisible();
+
     expect(donna.sends).toHaveLength(0);
+});
+
+test('/tasks and /drafts say so when there is nothing to list', async ({ page, donna }) => {
+    donna.codeTasks = [];
+
+    await page.goto('/');
+    await page.getByLabel('Message Donna').fill('/tasks');
+    await page.getByRole('button', { name: 'Send' }).click();
+    await expect(page.getByText('Nothing in flight.')).toBeVisible();
+
+    await page.getByLabel('Message Donna').fill('/drafts');
+    await page.getByRole('button', { name: 'Send' }).click();
+    await expect(page.getByText('No drafts or ideas.')).toBeVisible();
 });
 
 test('/projects shows a line per project: its open issues, and each open pull request with its CI in words', async ({ page, donna }) => {
@@ -86,7 +112,7 @@ test('/projects shows a line per project: its open issues, and each open pull re
     expect(donna.sends).toHaveLength(0);
 });
 
-test('/doc with two matches asks which, a number that is not there says so, and /issue alone says how to use it, all without Donna', async ({ page, donna }) => {
+test('/doc with two matches asks which, and /doc alone says how to use it, all without Donna', async ({ page, donna }) => {
     donna.seedRepos();
 
     const ask = async (text: string) => {
@@ -109,16 +135,10 @@ test('/doc with two matches asks which, a number that is not there says so, and 
     await expect(doc.getByRole('heading', { name: 'Website launch', level: 1 })).toBeVisible();
     await doc.getByRole('button', { name: 'Close' }).click();
 
-    await ask('/issue donna 99');
-    await expect(page.getByText(/^There's no #99 in donna\./)).toBeVisible();
-
-    await ask('/issue');
+    await ask('/doc');
     await expect(page.getByText('Use it like this:')).toBeVisible();
 
-    // Only the two that named something were looked up, and nothing went to Donna.
-    expect(donna.lookups).toEqual([
-        { command: 'doc', repo: 'fibermade', q: 'launch' },
-        { command: 'issue', repo: 'donna', number: '99' },
-    ]);
+    // Only the one that named something was looked up, and nothing went to Donna.
+    expect(donna.lookups).toEqual([{ command: 'doc', repo: 'fibermade', q: 'launch' }]);
     expect(donna.sends).toHaveLength(0);
 });
