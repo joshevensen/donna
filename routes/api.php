@@ -5,6 +5,9 @@ use App\Http\Controllers\Api\V1\Auth\LoginCodeController;
 use App\Http\Controllers\Api\V1\Auth\SessionController;
 use App\Http\Controllers\Api\V1\CodeTaskController;
 use App\Http\Controllers\Api\V1\CostController;
+use App\Http\Controllers\Api\V1\Diagnostics\ExtractionRunController;
+use App\Http\Controllers\Api\V1\Diagnostics\MemoryController as DiagnosticMemoryController;
+use App\Http\Controllers\Api\V1\Diagnostics\MessageController as DiagnosticMessageController;
 use App\Http\Controllers\Api\V1\DocumentController;
 use App\Http\Controllers\Api\V1\FileBodyController;
 use App\Http\Controllers\Api\V1\FileContentController;
@@ -25,6 +28,7 @@ use App\Http\Controllers\Api\V1\PushSubscriptionController;
 use App\Http\Controllers\Api\V1\RepositoryController;
 use App\Http\Controllers\Webhooks\GitHubWebhookController;
 use App\Http\Middleware\EnsureCodeTasksToken;
+use App\Http\Middleware\EnsureDiagnosticsToken;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->name('api.v1.')->group(function () {
@@ -129,6 +133,29 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::post('code-tasks/{codeTask}/pull-request', [RunController::class, 'pullRequest'])->name('code-tasks.pull-request');
         Route::post('code-tasks/{codeTask}/blocked', [RunController::class, 'blocked'])->name('code-tasks.blocked');
         Route::post('code-tasks/{codeTask}/ready', [RunController::class, 'ready'])->name('code-tasks.ready');
+    });
+
+    /*
+    |--------------------------------------------------------------------------
+    | Diagnostics
+    |--------------------------------------------------------------------------
+    |
+    | How Donna is working, for Claude Code to analyze in a session of its own:
+    | what she was given for a reply and what was left out, what she knows, and
+    | what the daily extraction decided. Read-only, forever: every route here is
+    | a GET, and a test fails for one that isn't. Only a token made with
+    | `--abilities=diagnostics` gets in, never a full token, a code run's token
+    | or the web app's session, and such a token gets nowhere else
+    | (`App\Auth\TokenScope`).
+    |
+    */
+
+    Route::prefix('diagnostics')->name('diagnostics.')->middleware(['auth:sanctum', EnsureDiagnosticsToken::class])->group(function () {
+        Route::get('messages', [DiagnosticMessageController::class, 'index'])->name('messages.index');
+        Route::get('messages/{message}', [DiagnosticMessageController::class, 'show'])->whereNumber('message')->name('messages.show');
+        Route::get('memory', [DiagnosticMemoryController::class, 'index'])->name('memory.index');
+        Route::get('extraction-runs', [ExtractionRunController::class, 'index'])->name('extraction-runs.index');
+        Route::get('extraction-runs/{extractionRun}', [ExtractionRunController::class, 'show'])->whereNumber('extractionRun')->name('extraction-runs.show');
     });
 });
 

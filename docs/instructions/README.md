@@ -29,6 +29,7 @@ Each file is one task. Do them in this order the first time. Afterwards they are
 |---|---|
 | [`environment-variables.md`](environment-variables.md) | Every setting: where it lives, its default, what it does |
 | [`claude-code-environment.md`](claude-code-environment.md) | Both Claude Code cloud environments: `donna-runs` for the runs Donna starts (network, tokens, setup script) and your own `orc` (Donna's plugin and test setup, a token for the mockup skills), and keeping the plugins current in both |
+| [`diagnostics.md`](diagnostics.md) | The read-only API Claude Code uses to analyze how Donna works: its `diagnostics` token and its own `donna-diagnostics` cloud environment, kept apart from the code runs' |
 | [`operating.md`](operating.md) | Resizing, spend, updating, what files accumulate, reading the log of what Donna did, and what to look at when something is off |
 
 ## Conventions
