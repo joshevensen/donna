@@ -10,9 +10,9 @@ use Laravel\Sanctum\PersonalAccessToken;
  * abilities `*`, and `*` can do anything, so the rule is enforced on both
  * sides:
  *
- * - a `code-tasks` token reaches `/api/v1/orc` and nothing else: every
+ * - a `code-tasks` token reaches `/api/v1/plugins` and nothing else: every
  *   other route refuses any token that doesn't carry `*`;
- * - `/api/v1/orc` accepts only a token that carries `code-tasks` itself,
+ * - `/api/v1/plugins` accepts only a token that carries `code-tasks` itself,
  *   never a `*` token and never the web app's session
  *   (`EnsureCodeTasksToken`).
  */
@@ -32,7 +32,7 @@ class TokenScope
      */
     public static function allows(PersonalAccessToken $token, Request $request): bool
     {
-        return self::isOrcRoute($request) || in_array('*', $token->abilities ?? [], true);
+        return self::isPluginsRoute($request) || in_array('*', $token->abilities ?? [], true);
     }
 
     /**
@@ -45,8 +45,11 @@ class TokenScope
             && ! in_array('*', $token->abilities ?? [], true);
     }
 
-    public static function isOrcRoute(Request $request): bool
+    /**
+     * Whether the request is for the routes Donna's plugins call.
+     */
+    public static function isPluginsRoute(Request $request): bool
     {
-        return $request->is('api/v1/orc', 'api/v1/orc/*');
+        return $request->is('api/v1/plugins', 'api/v1/plugins/*');
     }
 }

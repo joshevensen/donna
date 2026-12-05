@@ -8,6 +8,7 @@ use App\Code\RepositoryFinder;
 use App\Code\SyncedText;
 use App\Code\WorkText;
 use App\Integrations\GitHub\Orc;
+use App\Integrations\GitHub\RunMarker;
 use App\Memory\Tokens;
 use App\Models\Check;
 use App\Models\Comment;
@@ -149,19 +150,32 @@ class ReadIssue implements Classified, ReadsOutsideText, Tool
 
         return SyncedText::wrap(
             "{$where}, description by ".$this->writer($item->body, $item->author),
-            $this->cut(Orc::withoutMarker($item->body), config('donna.github.read_tokens')),
+            $this->cut($this->withoutMarker($item->body), config('donna.github.read_tokens')),
         );
     }
 
     /**
-     * Who wrote a piece of text: the account, and that it was Orc posting
-     * from it when it was. The account is always named.
+     * Who wrote a piece of text: the account, and that it was Orc or one
+     * of Donna's build runs posting from it when it was. The account is
+     * always named.
      */
     private function writer(?string $text, ?string $author): string
     {
         $author ??= 'someone';
 
-        return Orc::wrote($text, $author) ? "Orc (posting as {$author})" : $author;
+        return match (true) {
+            Orc::wrote($text, $author) => "Orc (posting as {$author})",
+            RunMarker::wrote($text, $author) => "Donna's build run (posting as {$author})",
+            default => $author,
+        };
+    }
+
+    /**
+     * The text without Orc's marker or a run's.
+     */
+    private function withoutMarker(?string $text): string
+    {
+        return RunMarker::withoutMarker(Orc::withoutMarker($text));
     }
 
     /**
@@ -178,7 +192,11 @@ class ReadIssue implements Classified, ReadsOutsideText, Tool
 
         return 'Comments ('.$comments->count().($earlier > 0 ? "; the {$earlier} earliest are not shown" : '')."), oldest first:\n"
             .$shown->map(function (Comment $comment) use ($where, $comments): string {
-                $replyTo = Orc::wrote($comment->body, $comment->author) ? Orc::repliesTo($comment->body) : null;
+                $replyTo = match (true) {
+                    Orc::wrote($comment->body, $comment->author) => Orc::repliesTo($comment->body),
+                    RunMarker::wrote($comment->body, $comment->author) => RunMarker::repliesTo($comment->body),
+                    default => null,
+                };
 
                 $source = implode(', ', array_filter([
                     $where,
@@ -188,7 +206,7 @@ class ReadIssue implements Classified, ReadsOutsideText, Tool
                     $replyTo !== null ? 'answering '.($comments->firstWhere('external_id', $replyTo)?->author ?? 'an earlier comment') : null,
                 ]));
 
-                return SyncedText::wrap($source, $this->cut(Orc::withoutMarker($comment->body), config('donna.github.comment_tokens')), $comment->url);
+                return SyncedText::wrap($source, $this->cut($this->withoutMarker($comment->body), config('donna.github.comment_tokens')), $comment->url);
             })->implode("\n");
     }
 
