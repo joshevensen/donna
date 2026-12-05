@@ -84,6 +84,16 @@ class Message extends Model
     }
 
     /**
+     * What retrieval considered for this reply, when it was recorded.
+     *
+     * @return HasOne<RetrievalSnapshot, $this>
+     */
+    public function retrievalSnapshot(): HasOne
+    {
+        return $this->hasOne(RetrievalSnapshot::class);
+    }
+
+    /**
      * What Donna changed, or asked to, while writing this reply.
      *
      * @return HasMany<Action, $this>

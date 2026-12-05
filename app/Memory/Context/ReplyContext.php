@@ -18,6 +18,7 @@ final readonly class ReplyContext
      * @param  string  $prompt  The memory block followed by Josh's message.
      * @param  list<array{type: string, label: string, file_id?: int}>  $sources  The top of the memory block, named for "What I looked at".
      * @param  list<Attachment>  $attachments  Images and scans Josh attached, shown to the model itself for this turn only.
+     * @param  array<string, list<array<string, mixed>>>|null  $retrieval  What retrieval considered and what became of it, for diagnostics; null when it couldn't be noted.
      */
     public function __construct(
         public string $character,
@@ -27,5 +28,6 @@ final readonly class ReplyContext
         public Memory $memory,
         public array $sources = [],
         public array $attachments = [],
+        public ?array $retrieval = null,
     ) {}
 }

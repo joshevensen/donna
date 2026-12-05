@@ -17,6 +17,7 @@ use App\Models\CodeTaskNote;
 use App\Models\File;
 use App\Models\Message;
 use App\Models\Person;
+use App\Models\RetrievalSnapshot;
 use App\Notifications\ReplyReady;
 use App\Push\Presence;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -105,6 +106,12 @@ class GenerateReply implements ShouldQueue
         }
 
         $context = $contexts->build($message);
+
+        // For diagnostics only: a failure to note it never holds up the reply.
+        rescue(fn () => $context->retrieval === null ? null : RetrievalSnapshot::query()->updateOrCreate(
+            ['message_id' => $this->reply->id],
+            ['data' => $context->retrieval],
+        ));
         $looks = new Looks;
 
         // If an earlier attempt at this reply already did things, she is told, so she

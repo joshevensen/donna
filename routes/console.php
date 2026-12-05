@@ -7,6 +7,7 @@ use App\Jobs\FireCodeRuns;
 use App\Jobs\PollExtractions;
 use App\Jobs\ReportStalledRuns;
 use App\Jobs\StartExtraction;
+use App\Models\RetrievalSnapshot;
 use App\Models\Trace;
 use App\Models\WebhookDelivery;
 use Illuminate\Support\Facades\Schedule;
@@ -83,4 +84,4 @@ Schedule::job(new ReportStalledRuns)->everyFifteenMinutes();
 |
 */
 
-Schedule::command('model:prune', ['--model' => [Trace::class, WebhookDelivery::class]])->daily();
+Schedule::command('model:prune', ['--model' => [Trace::class, RetrievalSnapshot::class, WebhookDelivery::class]])->daily();

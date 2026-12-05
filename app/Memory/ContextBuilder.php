@@ -59,13 +59,21 @@ class ContextBuilder
         private FileLibrary $library,
     ) {}
 
+    private RetrievalLog $retrieval;
+
     public function build(Message $message): ReplyContext
     {
+        $this->retrieval = new RetrievalLog;
+
         $recent = $this->recentMessages($message);
 
         $attached = $this->files->attached($message);
 
-        $memory = $this->fitToBudget($this->recall($message, $recent, $attached));
+        $recalled = $this->recall($message, $recent, $attached);
+
+        rescue(fn () => $this->retrieval->limited($recalled), report: true);
+
+        $memory = $this->fitToBudget($recalled);
 
         $this->recollection->markRetrieved($memory->facts);
 
@@ -82,6 +90,8 @@ class ContextBuilder
             memory: $memory,
             sources: $this->sources->from($memory),
             attachments: $attached->map(fn (AttachedFile $file): ?Attachment => $file->attachment)->filter()->values()->all(),
+            // Noting what was considered is never allowed to hold up or fail a reply.
+            retrieval: rescue(fn (): array => $this->retrieval->snapshot($memory)),
         );
     }
 
@@ -230,11 +240,11 @@ class ContextBuilder
             ->pluck('id')
             ->all();
 
-        return $this->recollection->sources(
-            $this->boost($scores, $boosted),
-            config('donna.context.related_sources'),
-            $this->why($matches, $boosted, 'project'),
-        );
+        $scores = $this->boost($scores, $boosted);
+        $why = $this->why($matches, $boosted, 'project');
+        $this->retrieval->consider('sources', $scores, $why, 'project');
+
+        return $this->recollection->sources($scores, config('donna.context.related_sources'), $why);
     }
 
     /**
@@ -329,11 +339,11 @@ class ContextBuilder
             ->pluck('file_chunks.id')
             ->all();
 
-        return $this->recollection->chunks(
-            $this->boost($scores, $boosted),
-            config('donna.context.related_chunks'),
-            $this->why($matches, $boosted, 'linked'),
-        );
+        $scores = $this->boost($scores, $boosted);
+        $why = $this->why($matches, $boosted, 'linked');
+        $this->retrieval->consider('chunks', $scores, $why, 'linked');
+
+        return $this->recollection->chunks($scores, config('donna.context.related_chunks'), $why);
     }
 
     /**
@@ -361,11 +371,11 @@ class ContextBuilder
             ->pluck('message_topic.message_id')
             ->all();
 
-        return $this->recollection->exchanges(
-            $this->boost($scores, $boosted),
-            config('donna.context.related_messages'),
-            $this->why($matches, $boosted, 'project'),
-        );
+        $scores = $this->boost($scores, $boosted);
+        $why = $this->why($matches, $boosted, 'project');
+        $this->retrieval->consider('exchanges', $scores, $why, 'project');
+
+        return $this->recollection->exchanges($scores, config('donna.context.related_messages'), $why);
     }
 
     /**
@@ -397,11 +407,11 @@ class ContextBuilder
             ->pluck('fact_id')
             ->all();
 
-        return $this->recollection->facts(
-            $this->boost($scores, $boosted),
-            config('donna.context.related_facts'),
-            $this->why($matches, $boosted, 'project'),
-        );
+        $scores = $this->boost($scores, $boosted);
+        $why = $this->why($matches, $boosted, 'project');
+        $this->retrieval->consider('facts', $scores, $why, 'project');
+
+        return $this->recollection->facts($scores, config('donna.context.related_facts'), $why);
     }
 
     /**

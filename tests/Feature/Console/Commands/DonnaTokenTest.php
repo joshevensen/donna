@@ -35,6 +35,25 @@ it('creates a code-tasks token that reaches only the Orc API', function () {
     getJson('/api/v1/messages', ['Authorization' => "Bearer {$token}"])->assertUnauthorized();
 });
 
+// Task 4, AC-6: a diagnostics token reaches only the diagnostics API.
+it('creates a diagnostics token that reaches only the diagnostics API', function () {
+    donnaExists();
+
+    Artisan::call('donna:token', ['name' => 'diagnostics', '--abilities' => 'diagnostics']);
+
+    $token = str(Artisan::output())->match('/^\d+\|\w+$/m')->value();
+
+    expect(PersonalAccessToken::sole()->abilities)->toBe(['diagnostics']);
+
+    getJson('/api/v1/diagnostics/messages', ['Authorization' => "Bearer {$token}"])->assertOk();
+
+    Auth::forgetGuards();
+    getJson('/api/v1/messages', ['Authorization' => "Bearer {$token}"])->assertUnauthorized();
+
+    Auth::forgetGuards();
+    expect(getJson('/api/v1/plugins/code-tasks/next', ['Authorization' => "Bearer {$token}"])->status())->toBeIn([401, 403]);
+});
+
 it('revokes every token with a label at once, and only those', function () {
     ['user' => $user] = donnaExists();
     $leaked = $user->createToken('mac-orc', ['code-tasks'])->plainTextToken;
