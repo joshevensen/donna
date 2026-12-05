@@ -1,0 +1,18 @@
+{
+  "name": "donna",
+  "owner": {
+    "name": "Josh Evensen"
+  },
+  "plugins": [
+    {
+      "name": "donna",
+      "source": "./plugins/donna",
+      "description": "Mockups for Donna's Code Tasks, in Josh's own sessions: /donna:mockup makes and tunes them where the code is, /donna:update sends them to Donna."
+    },
+    {
+      "name": "donna-run",
+      "source": "./plugins/donna-run",
+      "description": "The unattended build Donna fires: /donna-run:build claims a ready Code Task, opens a draft PR, builds and checks it, gets CI green and marks the PR ready for Josh. Never merges."
+    }
+  ]
+}
