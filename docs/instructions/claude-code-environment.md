@@ -40,7 +40,13 @@ Limited keeps a session that has been misled by text it read (an issue, a web pa
 
 ## 4. Network secrets
 
-None. Add one only if you want to run `/orc:task-mockup` or `/orc:task-update` for Donna's own tasks from this environment: make a Donna token with the `code-tasks` ability and add it exactly as in [code-runs.md step 3](code-runs.md#3-make-the-cloud-environment) (the secret, `DONNA_URL`, and `donna.joshevensen.com` under **Allowed domains**).
+None, unless you want to run `/orc:task-mockup` or `/orc:task-update` from this environment. Then make a token of its own on the server:
+
+```bash
+cd /home/forge/donna.joshevensen.com/current && php8.4 artisan donna:token cloud-orc --abilities=code-tasks
+```
+
+and add it the way [code-runs.md step 3](code-runs.md#3-make-the-cloud-environment) does for the runs: the network secret for `donna.joshevensen.com` (3.6), `DONNA_URL=https://donna.joshevensen.com` as a second environment variable (3.5), and `donna.joshevensen.com` under **Allowed domains** (3.4). A token of its own means revoking one place's token doesn't break the others.
 
 ## 5. Setup script
 
