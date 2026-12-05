@@ -21,9 +21,9 @@ use function Pest\Laravel\getJson;
 use function Pest\Laravel\travel;
 
 /*
- | The Orc API (phase-6.md, API): what a build run and the mockup skills
- | call. A run asks for the next task, claims it once, and only the run
- | holding a task can report on it.
+ | The plugins' API (phase-6.md, API; phase-6.1.md, Donna's changes): what
+ | a build run and the mockup skills call. A run asks for the next task,
+ | claims it once, and only the run holding a task can report on it.
  */
 
 beforeEach(function () {
@@ -35,16 +35,16 @@ beforeEach(function () {
 /**
  * A request from a run or a mockup skill, with a `code-tasks` token.
  */
-function orc(string $method, string $uri, array $data = []): TestResponse
+function plugin(string $method, string $uri, array $data = []): TestResponse
 {
     $token = User::first()->createToken('orc-runs', ['code-tasks'])->plainTextToken;
 
-    return test()->json($method, "/api/v1/orc/{$uri}", $data, ['Authorization' => "Bearer {$token}"]);
+    return test()->json($method, "/api/v1/plugins/{$uri}", $data, ['Authorization' => "Bearer {$token}"]);
 }
 
 function claim(CodeTask $task, string $session = 'session_one'): TestResponse
 {
-    return orc('POST', "code-tasks/{$task->id}/claim", ['session_id' => $session, 'session_url' => "https://claude.ai/code/{$session}"]);
+    return plugin('POST', "code-tasks/{$task->id}/claim", ['session_id' => $session, 'session_url' => "https://claude.ai/code/{$session}"]);
 }
 
 /**
@@ -54,7 +54,7 @@ function sendFiles(CodeTask $task, array $files, ?string $runId = null): TestRes
 {
     $token = User::first()->createToken('mac-orc', ['code-tasks'])->plainTextToken;
 
-    return test()->post("/api/v1/orc/code-tasks/{$task->id}/files", ['files' => $files, 'run_id' => $runId], ['Authorization' => "Bearer {$token}", 'Accept' => 'application/json']);
+    return test()->post("/api/v1/plugins/code-tasks/{$task->id}/files", ['files' => $files, 'run_id' => $runId], ['Authorization' => "Bearer {$token}", 'Accept' => 'application/json']);
 }
 
 function page(string $name, string $html = '<!doctype html><html><body><h1>Home</h1></body></html>'): array
@@ -71,7 +71,7 @@ function screenshot(string $name, string $kind = 'screenshot'): array
 it('hands a run the next task in queue order, or nothing', function (Closure $given, ?string $expected) {
     $given();
 
-    $response = orc('GET', 'code-tasks/next');
+    $response = plugin('GET', 'code-tasks/next');
 
     $expected === null
         ? $response->assertNoContent()
@@ -135,11 +135,24 @@ it('refuses a run that no longer holds its task', function (Closure $call) {
 
     expect($task->refresh()->status)->toBe(CodeTaskStatus::Blocked);
 })->with([
-    'reporting its PR' => fn (CodeTask $task, string $runId) => orc('POST', "code-tasks/{$task->id}/pull-request", ['run_id' => $runId, 'number' => 7]),
-    'asking a question' => fn (CodeTask $task, string $runId) => orc('POST', "code-tasks/{$task->id}/blocked", ['run_id' => $runId, 'question' => 'Which table?']),
-    'reporting it finished' => fn (CodeTask $task, string $runId) => orc('POST', "code-tasks/{$task->id}/ready", ['run_id' => $runId]),
+    'reporting its PR' => fn (CodeTask $task, string $runId) => plugin('POST', "code-tasks/{$task->id}/pull-request", ['run_id' => $runId, 'number' => 7]),
+    'asking a question' => fn (CodeTask $task, string $runId) => plugin('POST', "code-tasks/{$task->id}/blocked", ['run_id' => $runId, 'question' => 'Which table?']),
+    'reporting it finished' => fn (CodeTask $task, string $runId) => plugin('POST', "code-tasks/{$task->id}/ready", ['run_id' => $runId]),
     'sending screenshots' => fn (CodeTask $task, string $runId) => sendFiles($task, [screenshot('built.png', 'result')], $runId),
+    // phase-6.1.md: the hold check the run makes before every push.
+    'checking its hold' => fn (CodeTask $task, string $runId) => plugin('GET', "code-tasks/{$task->id}?run_id={$runId}"),
 ]);
+
+// Bug: the webhook can move the task to review before the run's last hold check, which then stopped a finished run.
+it('passes the hold check of the run whose task reached review, and only that run\'s', function () {
+    $task = CodeTask::factory()->ready()->create();
+    $runId = claim($task)->json('run_id');
+
+    $task->refresh()->update(['status' => CodeTaskStatus::Review]);
+
+    plugin('GET', "code-tasks/{$task->id}?run_id={$runId}")->assertOk();
+    plugin('GET', "code-tasks/{$task->id}?run_id=another-run")->assertConflict();
+});
 
 // phase-6.md, Cost: a run's duration is filled in when it reports its end.
 it('gives the run\'s cost row its duration when the run reports its end', function (string $endpoint, array $data) {
@@ -148,7 +161,7 @@ it('gives the run\'s cost row its duration when the run reports its end', functi
     $runId = claim($task)->json('run_id');
 
     travel(20)->minutes();
-    orc('POST', "code-tasks/{$task->id}/{$endpoint}", ['run_id' => $runId, ...$data])->assertOk();
+    plugin('POST', "code-tasks/{$task->id}/{$endpoint}", ['run_id' => $runId, ...$data])->assertOk();
 
     expect(Cost::sole()->duration_seconds)->toBe(1200);
 })->with([
@@ -162,19 +175,19 @@ it('blocks the task on the run\'s question and pushes it to Josh once, however o
     $task = CodeTask::factory()->ready()->create();
     $runId = claim($task)->json('run_id');
 
-    orc('POST', "code-tasks/{$task->id}/blocked", ['run_id' => $runId, 'question' => 'Soft-delete or hard-delete?'])->assertOk()->assertJsonPath('data.status', 'blocked');
-    orc('POST', "code-tasks/{$task->id}/blocked", ['run_id' => $runId, 'question' => 'Soft-delete or hard-delete?'])->assertOk();
+    plugin('POST', "code-tasks/{$task->id}/blocked", ['run_id' => $runId, 'question' => 'Soft-delete or hard-delete?'])->assertOk()->assertJsonPath('data.status', 'blocked');
+    plugin('POST', "code-tasks/{$task->id}/blocked", ['run_id' => $runId, 'question' => 'Soft-delete or hard-delete?'])->assertOk();
 
     expect($task->refresh())->question->toBe('Soft-delete or hard-delete?')
         ->and($sent)->toHaveCount(1);
 });
 
 // phase-6.md, Security: the run's token reaches the task endpoints and nothing else; nothing else reaches them.
-it('refuses a code-tasks token on every route outside the Orc API', function () {
+it('refuses a code-tasks token on every route outside the plugins\' API', function () {
     $token = User::first()->createToken('orc-runs', ['code-tasks'])->plainTextToken;
 
     $routes = collect(Route::getRoutes()->getRoutes())->filter(fn ($route): bool => str_starts_with($route->uri(), 'api/')
-        && ! str_starts_with($route->uri(), 'api/v1/orc')
+        && ! str_starts_with($route->uri(), 'api/v1/plugins')
         && in_array('auth:sanctum', $route->gatherMiddleware(), true));
 
     expect($routes)->not->toBeEmpty();
@@ -187,11 +200,11 @@ it('refuses a code-tasks token on every route outside the Orc API', function () 
     });
 });
 
-it('refuses a full token and the web app\'s session inside the Orc API', function (Closure $request) {
+it('refuses a full token and the web app\'s session inside the plugins\' API', function (Closure $request) {
     $request()->assertForbidden();
 })->with([
-    'a full token' => fn () => getJson('/api/v1/orc/code-tasks/next', ['Authorization' => 'Bearer '.User::first()->createToken('macbook')->plainTextToken]),
-    'the session' => fn () => actingAs(User::first())->getJson('/api/v1/orc/code-tasks/next'),
+    'a full token' => fn () => getJson('/api/v1/plugins/code-tasks/next', ['Authorization' => 'Bearer '.User::first()->createToken('macbook')->plainTextToken]),
+    'the session' => fn () => actingAs(User::first())->getJson('/api/v1/plugins/code-tasks/next'),
 ]);
 
 // phase-6.md, Mockups: sending again replaces the set; a page sent again is a new version of the same File.
@@ -210,7 +223,7 @@ it('replaces the mockup set, keeping each page as one File with versions', funct
     expect($task->files()->with('file')->get()->map(fn ($attached) => [$attached->kind->value, $attached->file->name])->sort()->values()->all())
         ->toBe([['mockup', 'home.html'], ['mockup', 'settings.html'], ['screenshot', 'home-full.png']]);
 
-    orc('GET', "code-tasks/{$task->id}/files/{$home->id}")->assertOk()->assertHeader('Content-Type', 'text/html; charset=UTF-8')
+    plugin('GET', "code-tasks/{$task->id}/files/{$home->id}")->assertOk()->assertHeader('Content-Type', 'text/html; charset=UTF-8')
         ->assertStreamedContent('<!doctype html><p>Home, again</p>');
 });
 

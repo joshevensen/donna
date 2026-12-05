@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Integrations\GitHub\Orc;
+use App\Integrations\GitHub\RunMarker;
 use App\Models\Check;
 use App\Models\Comment;
 use App\Models\Issue;
@@ -107,7 +108,7 @@ class Refs
     }
 
     /**
-     * A comment as the viewer draws it. Orc's own are marked, so they can be drawn quieter.
+     * A comment as the viewer draws it. Orc's own, and a build run's, are marked, so they can be drawn quieter.
      *
      * @return array<string, mixed>
      */
@@ -119,6 +120,7 @@ class Refs
             'author' => $comment->author ?? 'someone',
             'body' => (string) $comment->body,
             'orc' => Orc::wrote($comment->body, $comment->author),
+            'run' => RunMarker::wrote($comment->body, $comment->author),
             'path' => $comment->path,
             'line' => $comment->line,
             'url' => $comment->url,

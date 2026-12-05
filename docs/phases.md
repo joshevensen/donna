@@ -117,20 +117,31 @@ Merging comes later, per repo, never offered after a count.
 Josh and Donna write specs together; Claude Code builds them unattended and leaves a pull request for Josh to merge. Design in [`tech/phase-6.md`](tech/phase-6.md).
 
 - Code Tasks in Donna: a versioned markdown spec, tier, risk, dependencies and a status. Only Josh marks one ready, says go on a revision, or stops a stalled one
-- Spec sessions in the web chat: Donna proposes the tier, interviews and writes; Josh decides. Mockups are made in Claude Code with Orc's `/orc:task-mockup` and sent back with `/orc:task-update`
+- Spec sessions in the web chat: Donna proposes the tier, interviews and writes; Josh decides. Mockups are made in Claude Code with `/donna:mockup` and sent back with `/donna:update` (Orc's `/orc:task-mockup` and `/orc:task-update` until Phase 6.1)
 - Donna reads the source of every synced repository (a working copy on her server, read-only tools), so specs fit the code
 - The queue: dependency order, one task per repository from its start until it's done or dropped (review included), several repositories at once up to a configured limit (1 if parallel runs don't work on Max)
-- Unattended runs as Claude Code cloud scheduled tasks with Orc's new `/orc:task-build` (hexbyte#45), fired by Donna through the API trigger, with her own scheduler re-firing what didn't start. A draft PR first, tests from the acceptance criteria, CI green, a PR written for a two-minute review. Never merged by Donna or Orc
+- Unattended runs as Claude Code cloud scheduled tasks with `/donna-run:build` (Orc's `/orc:task-build` until Phase 6.1), fired by Donna through the API trigger, with her own scheduler re-firing what didn't start. A draft PR first, tests from the acceptance criteria, CI green, a PR written for a two-minute review. Never merged by Donna or a run
 - A small token-scoped API for the run: next, claim, report the PR, blocked, finished
 - Donna follows each task's PR through the existing GitHub sync, brings a run's questions to Josh as push notifications, and reports stalls
 - "What are you working on?" / "What's next?" answer from the queue
 - The old GitHub backlog is turned into Code Tasks in the chat; Josh closes the issues
 - Each code run records a cost row (trigger and duration; no token figures are available)
 - The usage question gets answered with real data: how many runs a week fit in the Max pool alongside Josh's own sessions, and how often a run is rejected for limits
-- Budgets are attempts, not dollars: Orc stops after a fixed number of failed CI attempts and asks; Donna never re-queues a Code Task herself: one that asks, stalls or is stopped waits for Josh's go
+- Budgets are attempts, not dollars: a run stops after a fixed number of failed CI attempts and asks; Donna never re-queues a Code Task herself: one that asks, stalls or is stopped waits for Josh's go
 - Jobs, Workers and durable workflows moved to Phase 7: code work doesn't need them
 
 **Done when:** Josh can mark a spec ready, do something else, and come back to a green PR that he can review in two minutes and merge.
+
+### Phase 6.1 — Donna's own plugins
+
+The first real run failed at its claim: Orc's client and Donna's API had been built a day apart, in two repositories, against two readings of one contract. Donna's code-task skills move out of Orc into two Claude Code plugins in this repository, where one PR changes both sides and a test checks one against the other. Design in [`tech/phase-6.1.md`](tech/phase-6.1.md).
+
+- `donna` (`/donna:mockup`, `/donna:update`) for Josh's own sessions; `donna-run` (`/donna-run:build`) only in the `donna-runs` cloud environment
+- Both forked from Orc 2.2.0 and rewritten against Donna's API as built; Orc goes back to being Josh's own workflow
+- The API moves to `/api/v1/plugins`; a claim's session URL is optional; the hold check answers `409`; the markers become `donna:`
+- A contract test sends every request the real client makes through Donna's routes
+
+**Done when:** a ready task's run claims it, opens its draft PR and reaches review, and Josh's mockups go through `/donna:mockup` and `/donna:update`.
 
 ## Phase 7 — Presence v1 + the native iOS app
 

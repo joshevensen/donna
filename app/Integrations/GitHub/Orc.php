@@ -14,22 +14,14 @@ namespace App\Integrations\GitHub;
  *   `<!-- orc:pr -->` on a pull request it opened, `<!-- orc:reply 123 -->`
  *   on its answer to comment 123, and `orc:parent`, `orc:idea`, `orc:stop`,
  *   `orc:summary`, `orc:note` for the rest.
- * - `/orc:task-build` (hexbyte#45), building a Code Task: its PR body
- *   starts `<!-- orc:task 42 -->`; a question it stops on is a comment
- *   starting `<!-- orc:question -->`; a revision's answer to one of Josh's
- *   comments starts `<!-- orc:reply -->`.
+ * - Donna's own build runs carry `donna:` markers, not these: they are
+ *   read by `RunMarker`, which uses `couldBe()` from here.
  * - A build-ready issue keeps its record of choices as a markdown table
  *   under a `## Decisions` heading:
  *   `| # | Where | Decision | Options | Chose | Confidence | Why |`.
  */
 class Orc
 {
-    public const string TASK = 'task';
-
-    public const string QUESTION = 'question';
-
-    public const string REPLY = 'reply';
-
     private const string MARKER = '/^\s*<!--\s*orc:([a-z-]+)(?:\s+([^\s>-][^>]*?))?\s*-->/';
 
     /**
@@ -44,7 +36,7 @@ class Orc
     }
 
     /**
-     * Whether an account is one Orc posts from.
+     * Whether an account is one Orc, or one of Donna's runs, posts from.
      */
     public static function couldBe(?string $author): bool
     {
@@ -73,17 +65,6 @@ class Orc
     {
         return preg_match(self::MARKER, (string) $text, $match) === 1 && $match[1] === 'reply' && isset($match[2])
             ? trim($match[2])
-            : null;
-    }
-
-    /**
-     * The Code Task a pull request builds, from its `orc:task` marker. Who
-     * wrote it is `wrote()`'s question.
-     */
-    public static function taskId(?string $text): ?int
-    {
-        return preg_match(self::MARKER, (string) $text, $match) === 1 && $match[1] === self::TASK && ctype_digit(trim($match[2] ?? ''))
-            ? (int) trim($match[2])
             : null;
     }
 

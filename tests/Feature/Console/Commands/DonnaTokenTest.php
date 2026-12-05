@@ -28,7 +28,7 @@ it('creates a code-tasks token that reaches only the Orc API', function () {
 
     $token = str(Artisan::output())->match('/^\d+\|\w+$/m')->value();
 
-    getJson('/api/v1/orc/code-tasks/next', ['Authorization' => "Bearer {$token}"])->assertNoContent();
+    getJson('/api/v1/plugins/code-tasks/next', ['Authorization' => "Bearer {$token}"])->assertNoContent();
 
     // Each request signs in afresh, as it does on the server.
     Auth::forgetGuards();
@@ -43,5 +43,5 @@ it('revokes every token with a label at once, and only those', function () {
     $this->artisan('donna:token', ['--revoke' => 'mac-orc'])->assertSuccessful();
 
     expect(PersonalAccessToken::pluck('name')->all())->toBe(['macbook']);
-    getJson('/api/v1/orc/code-tasks/next', ['Authorization' => "Bearer {$leaked}"])->assertUnauthorized();
+    getJson('/api/v1/plugins/code-tasks/next', ['Authorization' => "Bearer {$leaked}"])->assertUnauthorized();
 });

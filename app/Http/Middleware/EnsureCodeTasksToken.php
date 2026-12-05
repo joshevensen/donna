@@ -8,7 +8,7 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The Orc API takes a `code-tasks` token and nothing else: not a full
+ * The plugins' API takes a `code-tasks` token and nothing else: not a full
  * token, and not the web app's signed-in session.
  */
 class EnsureCodeTasksToken

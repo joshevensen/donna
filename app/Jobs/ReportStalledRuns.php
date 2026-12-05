@@ -34,7 +34,8 @@ class ReportStalledRuns implements ShouldQueue
                 $task->update(['stall_reported_at' => now()]);
 
                 $tasks->note($task, CodeTaskNoteKind::Stalled, "The run building {$task->label()} \"{$task->title}\" in {$task->repository->displayName()} has stalled: no push or PR activity for {$quiet}. "
-                    ."Its session: {$task->session_url}. Donna doesn't retry it on her own: Josh says stop, then go when he wants it run again.");
+                    .($task->session_url ? "Its session: {$task->session_url}. " : "Its session ID: {$task->session_id}. ")
+                    ."Donna doesn't retry it on her own: Josh says stop, then go when he wants it run again.");
             });
     }
 }

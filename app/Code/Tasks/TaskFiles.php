@@ -18,8 +18,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * What Orc's task skills send Donna for a task: the mockup set from
- * `/orc:task-update` (pages, their screenshots, a note), and the build
+ * What Donna's plugins send her for a task: the mockup set from
+ * `/donna:update` (pages, their screenshots, a note), and the build
  * run's screenshots of what it built.
  *
  * Sending a mockup set again replaces the earlier one. A page sent again
@@ -58,7 +58,7 @@ class TaskFiles
             };
 
             if ($same !== null && ! $same->file->trashed()) {
-                $this->writer->write($same->file, $this->text($upload['bytes']), MessageAuthor::Josh, 'Sent again by /orc:task-update');
+                $this->writer->write($same->file, $this->text($upload['bytes']), MessageAuthor::Josh, 'Sent again by /donna:update');
                 $same->touch();
                 $kept[] = $same->id;
 
@@ -76,7 +76,7 @@ class TaskFiles
 
         $counts = collect($uploads)->countBy(fn (array $upload): string => $upload['kind']->value);
 
-        $this->tasks->note($task, CodeTaskNoteKind::MockupArrived, "A mockup arrived for {$task->label()} \"{$task->title}\" from /orc:task-update: "
+        $this->tasks->note($task, CodeTaskNoteKind::MockupArrived, "A mockup arrived for {$task->label()} \"{$task->title}\" from /donna:update: "
             .Str::plural('page', $counts->get('mockup', 0), prependCount: true).', '
             .Str::plural('screenshot', $counts->get('screenshot', 0), prependCount: true)
             .($counts->has('note') ? ', and a note of what was decided while tuning it' : '')
@@ -147,7 +147,7 @@ class TaskFiles
         return DB::transaction(function () use ($name, $kind, $mime, $body): File {
             $file = File::create(['name' => $name, 'kind' => $kind, 'mime' => $mime, 'size_bytes' => strlen($body)]);
 
-            $this->writer->write($file, $body, MessageAuthor::Josh, 'Sent by /orc:task-update');
+            $this->writer->write($file, $body, MessageAuthor::Josh, 'Sent by /donna:update');
 
             return $file;
         });

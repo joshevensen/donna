@@ -1,0 +1,8 @@
+{
+  "name": "donna",
+  "description": "Mockups for Donna's Code Tasks, in Josh's own sessions: /donna:mockup makes and tunes them where the code is, /donna:update sends them to Donna.",
+  "version": "1.0.0",
+  "author": {
+    "name": "Josh Evensen"
+  }
+}

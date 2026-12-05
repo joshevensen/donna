@@ -68,13 +68,3 @@ it('takes text as Orc\'s only when it carries the marker and comes from an accou
 it('gives Orc\'s words without the marker', function () {
     expect(Orc::withoutMarker("<!-- orc:reply 9003 -->\nYes."))->toBe('Yes.');
 });
-
-// phase-6.md, Watching the PR: a PR is linked to its Code Task from the `orc:task` marker.
-it('reads the Code Task a pull request builds from its marker', function (string $body, ?int $task) {
-    expect(Orc::taskId($body))->toBe($task);
-})->with([
-    'the marker' => ["<!-- orc:task 42 -->\n## Outcome", 42],
-    'no number' => ["<!-- orc:task -->\n## Outcome", null],
-    'another marker' => ["<!-- orc:pr -->\nCloses #42", null],
-    'quoted further down' => ["Looks like\n<!-- orc:task 42 -->", null],
-]);

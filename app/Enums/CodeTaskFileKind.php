@@ -20,7 +20,7 @@ enum CodeTaskFileKind: string
     case Result = 'result';
 
     /**
-     * Sent by `/orc:task-update`, as one set that replaces the last one.
+     * Sent by `/donna:update`, as one set that replaces the last one.
      */
     public function isMockupSet(): bool
     {

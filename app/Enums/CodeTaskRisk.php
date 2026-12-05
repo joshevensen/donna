@@ -3,7 +3,7 @@
 namespace App\Enums;
 
 /**
- * A flag apart from the tier: money or auth sends any tier to Orc's Heavy checks.
+ * A flag apart from the tier: money or auth sends any tier to the build run's Heavy checks.
  */
 enum CodeTaskRisk: string
 {

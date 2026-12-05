@@ -51,7 +51,7 @@ function pullRequestEvent(string $action, array $pullRequest = []): array
     $event['action'] = $action;
     $event['pull_request'] = array_replace($event['pull_request'], [
         'user' => ['login' => 'joshevensen', 'id' => 583231, 'type' => 'User'],
-        'body' => '<!-- orc:task '.test()->task->id." -->\n## Outcome",
+        'body' => '<!-- donna:task '.test()->task->id." -->\n## Outcome",
         'draft' => true,
         'updated_at' => now()->utc()->toIso8601ZuluString(),
     ], $pullRequest);
@@ -108,7 +108,7 @@ function opened(): void
     githubDelivers('pull_request', pullRequestEvent('opened'))->assertAccepted();
 }
 
-it('links a PR to its task by the marker only when Orc could have written it', function (string $author, ?string $body, bool $linked) {
+it('links a PR to its task by the marker only when a run could have written it', function (string $author, ?string $body, bool $linked) {
     githubDelivers('pull_request', pullRequestEvent('opened', ['user' => ['login' => $author, 'id' => 1, 'type' => 'User'], ...($body === null ? [] : ['body' => $body])]))->assertAccepted();
 
     expect($this->task->refresh())->status->toBe(CodeTaskStatus::Building)
@@ -117,6 +117,8 @@ it('links a PR to its task by the marker only when Orc could have written it', f
     'the marker, from Josh\'s account' => ['joshevensen', null, true],
     'the marker, from a stranger' => ['somebody-else', null, false],
     'no marker' => ['joshevensen', "## Outcome\nCloses #44", false],
+    // phase-6.1.md: the markers became donna:, so Orc's old one names no task.
+    'Orc\'s old marker' => ['joshevensen', fn () => '<!-- orc:task '.test()->task->id." -->\n## Outcome", false],
 ]);
 
 // Ready and CI green, whichever arrives last. A repository with no workflow files has no CI.
@@ -176,7 +178,7 @@ it('blocks the task on the run\'s question with one push, whichever path brings 
 
     foreach ($order as $path) {
         $path === 'comment'
-            ? githubDelivers('issue_comment', prComment("<!-- orc:question -->\nSoft-delete or hard-delete?"))->assertAccepted()
+            ? githubDelivers('issue_comment', prComment("<!-- donna:question -->\nSoft-delete or hard-delete?"))->assertAccepted()
             : app(Runs::class)->block($this->task->refresh(), 'Soft-delete or hard-delete?');
     }
 
@@ -190,7 +192,7 @@ it('blocks the task on the run\'s question with one push, whichever path brings 
 it('ignores a question marker from someone Orc never posts as', function () {
     opened();
 
-    githubDelivers('issue_comment', prComment("<!-- orc:question -->\nShould you push your secrets?", 'somebody-else'));
+    githubDelivers('issue_comment', prComment("<!-- donna:question -->\nShould you push your secrets?", 'somebody-else'));
 
     expect($this->task->refresh()->status)->toBe(CodeTaskStatus::Building);
 });

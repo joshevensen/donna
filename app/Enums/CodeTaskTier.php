@@ -3,7 +3,7 @@
 namespace App\Enums;
 
 /**
- * How much spec a Code Task needs, and how hard Orc checks it.
+ * How much spec a Code Task needs, and how hard its build run checks it.
  */
 enum CodeTaskTier: string
 {

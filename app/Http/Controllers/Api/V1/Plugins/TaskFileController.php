@@ -1,13 +1,13 @@
 <?php
 
-namespace App\Http\Controllers\Api\V1\Orc;
+namespace App\Http\Controllers\Api\V1\Plugins;
 
 use App\Code\Tasks\TaskFiles;
 use App\Enums\CodeTaskFileKind;
 use App\Enums\CodeTaskStatus;
 use App\Files\UnsupportedFile;
 use App\Http\Controllers\Controller;
-use App\Http\Resources\OrcTaskResource;
+use App\Http\Resources\PluginTaskResource;
 use App\Models\CodeTask;
 use App\Models\File;
 use Illuminate\Http\Request;
@@ -19,7 +19,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * A task's attachments, through Donna's own host: a mockup set sent by
- * `/orc:task-update`, and a build run's screenshots of what it built.
+ * `/donna:update`, and a build run's screenshots of what it built.
  */
 class TaskFileController extends Controller
 {
@@ -56,7 +56,7 @@ class TaskFileController extends Controller
      * build run's `result` screenshots, accepted only from the run holding
      * the task. The two never mix in one call.
      */
-    public function store(Request $request, CodeTask $codeTask, TaskFiles $files): OrcTaskResource
+    public function store(Request $request, CodeTask $codeTask, TaskFiles $files): PluginTaskResource
     {
         $validated = $request->validate([
             'run_id' => ['nullable', 'string'],
@@ -103,6 +103,6 @@ class TaskFileController extends Controller
             throw ValidationException::withMessages(['files' => $exception->getMessage()]);
         }
 
-        return OrcTaskResource::load($codeTask->refresh());
+        return PluginTaskResource::load($codeTask->refresh());
     }
 }

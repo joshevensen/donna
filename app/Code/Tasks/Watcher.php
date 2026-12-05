@@ -7,6 +7,7 @@ use App\Enums\CodeTaskNoteKind;
 use App\Enums\CodeTaskStatus;
 use App\Enums\PullRequestState;
 use App\Integrations\GitHub\Orc;
+use App\Integrations\GitHub\RunMarker;
 use App\Models\Check;
 use App\Models\CodeTask;
 use App\Models\Comment;
@@ -20,11 +21,11 @@ use Illuminate\Support\Facades\DB;
  * missed delivery is caught up too. It reads her synced rows, never a
  * payload.
  *
- * - The PR is linked to its task by the `orc:task` marker, only when
- *   `Orc::wrote()` agrees, and only in the task's own repository.
+ * - The PR is linked to its task by the `donna:task` marker, only when
+ *   `RunMarker::wrote()` agrees, and only in the task's own repository.
  * - Merged: done. Closed without merging: blocked, for Josh to decide.
  * - Ready and CI green, whichever comes last: review (`Progress`).
- * - An `orc:question` comment: blocked, with one push (`Runs::block`).
+ * - A `donna:question` comment: blocked, with one push (`Runs::block`).
  * - While it waits in review: Josh's comments and CI turning red are noted
  *   for him; nothing moves until his go.
  */
@@ -63,22 +64,22 @@ class Watcher
             return;
         }
 
-        $byOrc = Orc::wrote($comment->body, $comment->author);
+        $byRun = RunMarker::wrote($comment->body, $comment->author);
 
-        if ($byOrc && Orc::kind($comment->body) === Orc::QUESTION) {
-            $this->runs->block($task, Orc::withoutMarker($comment->body));
+        if ($byRun && RunMarker::kind($comment->body) === RunMarker::QUESTION) {
+            $this->runs->block($task, RunMarker::withoutMarker($comment->body));
 
             return;
         }
 
-        if ($byOrc && $task->status === CodeTaskStatus::Building) {
+        if ($byRun && $task->status === CodeTaskStatus::Building) {
             $this->runs->active($task);
 
             return;
         }
 
         // Josh's own words on a PR waiting for him. Anyone else's are ignored: on a public repo anyone can comment.
-        if (! $byOrc && $task->status === CodeTaskStatus::Review && $this->isJosh($comment->author)) {
+        if (! $byRun && $task->status === CodeTaskStatus::Review && $this->isJosh($comment->author)) {
             $this->tasks->note($task, CodeTaskNoteKind::Commented, "Josh commented on PR #{$comment->commentable->number} of {$task->label()} \"{$task->title}\" while it waits for his review ({$comment->url}). "
                 .'Nothing happens until he says go; then the run revises the same PR from his comments.');
         }
@@ -115,7 +116,7 @@ class Watcher
      */
     private function link(PullRequest $pullRequest): ?CodeTask
     {
-        $byMarker = Orc::wrote($pullRequest->body, $pullRequest->author) ? Orc::taskId($pullRequest->body) : null;
+        $byMarker = RunMarker::wrote($pullRequest->body, $pullRequest->author) ? RunMarker::taskId($pullRequest->body) : null;
 
         $task = CodeTask::query()
             ->unfinished()

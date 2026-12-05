@@ -10,7 +10,7 @@ use Illuminate\Console\Command;
 
 #[Signature('donna:token
     {name=api : A label for where the token will be used}
-    {--abilities= : What it may reach: code-tasks for a Claude Code run or the mockup skills (only /api/v1/orc). Leave out for everything}
+    {--abilities= : What it may reach: code-tasks for a Claude Code run or the mockup skills (only /api/v1/plugins). Leave out for everything}
     {--revoke= : Delete every token with this label instead, at once}')]
 #[Description('Create an API token for Josh, or revoke one. Run on the server; a new token is shown once.')]
 class DonnaToken extends Command
@@ -44,7 +44,7 @@ class DonnaToken extends Command
         $this->line($token);
         $this->newLine();
         $this->line('Send it as a Bearer token in the Authorization header.'
-            .(in_array('*', $abilities, true) ? '' : ' It reaches only /api/v1/orc: Code Tasks, their mockups and screenshots.'));
+            .(in_array('*', $abilities, true) ? '' : ' It reaches only /api/v1/plugins: Code Tasks, their mockups and screenshots.'));
 
         return self::SUCCESS;
     }
