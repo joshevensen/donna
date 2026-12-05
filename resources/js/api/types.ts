@@ -159,6 +159,8 @@ export interface Message {
     did?: string[];
     /** The key the sending device made for it, so that device can recognise it. */
     client_key: string | null;
+    /** Sent, or written, while discussion mode was on. */
+    discussion: boolean;
     created_at: string;
 }
 
@@ -166,6 +168,8 @@ export interface Me {
     name: string;
     /** Josh's timezone. Dates are shown in it on every device, wherever the device is. */
     timezone: string;
+    /** Whether discussion mode is on: Donna talks things through and changes nothing. Kept on the server. */
+    discussion: boolean;
     push: {
         configured: boolean;
         public_key: string | null;

@@ -1138,6 +1138,25 @@ a.button {
     color: var(--donna-shirt);
 }
 
+/* Discussion mode: outlined while off; solid, in the shirt color rather than Accent, while on. */
+.composer__discussion {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border: 1px solid var(--donna-shirt-35);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--donna-shirt-65);
+}
+
+.composer__discussion[aria-pressed="true"] {
+    border-color: var(--donna-shirt);
+    background: var(--donna-shirt);
+    color: var(--donna-tie);
+}
+
 .composer__send {
     display: flex;
     grid-column: 3;

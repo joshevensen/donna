@@ -83,14 +83,18 @@ class MessageController extends Controller
             return $this->accepted($sent, $sent->reply);
         }
 
+        // The mode is read once, so Josh's message and Donna's reply to it always agree.
+        $meta = $request->user()->discussion_mode ? ['discussion' => true] : null;
+
         try {
-            [$message, $reply] = DB::transaction(function () use ($request, $key): array {
+            [$message, $reply] = DB::transaction(function () use ($request, $key, $meta): array {
                 $message = Message::create([
                     'author' => MessageAuthor::Josh,
                     'body' => $request->validated('body') ?? '',
                     'source' => $request->validated('source'),
                     'status' => MessageStatus::Complete,
                     'client_key' => $key,
+                    'meta' => $meta,
                 ]);
 
                 $this->attach($request->validated('file_ids') ?? [], $message);
@@ -101,6 +105,7 @@ class MessageController extends Controller
                     'source' => $message->source,
                     'status' => MessageStatus::Pending,
                     'in_reply_to_id' => $message->id,
+                    'meta' => $meta,
                 ]);
 
                 return [$message, $reply];

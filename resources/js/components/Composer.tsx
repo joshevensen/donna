@@ -23,7 +23,7 @@ import { storage } from '../lib/storage';
 import { composerHeight } from '../lib/viewport';
 import { AttachSheet } from './AttachSheet';
 import { CommandPicker } from './CommandPicker';
-import { AlertIcon, CloseIcon, FileIcon, PlusIcon, SendIcon } from './icons';
+import { AlertIcon, CloseIcon, DiscussionIcon, FileIcon, PlusIcon, SendIcon } from './icons';
 
 /** What iOS will hand over as a photo. Asking for these is what makes it convert HEIC to JPEG. */
 const PHOTO_TYPES = 'image/jpeg,image/png,image/webp,image/gif';
@@ -35,7 +35,7 @@ const COLLAPSE_DELAY_MS = 80;
  * The input, pinned to the bottom. Empty and unfocused it is a slim bar;
  * tapped, it opens three lines tall and grows to six, then scrolls. Under the
  * text runs a bar: the plus that attaches a file and the `/` button that
- * lists the commands at the start, what Donna has cost in the middle, the send
+ * lists the commands and the discussion button at the start, what Donna has cost in the middle, the send
  * button at the end. Attached files sit above the text as chips, uploading
  * from the moment they are picked.
  *
@@ -46,7 +46,18 @@ const COLLAPSE_DELAY_MS = 80;
  * focus lands inside the tap itself, so the bar you tap has to be the real
  * field, restyled, not a stand-in that swaps one in.
  */
-export function Composer({ onSend, costs }: { onSend: (text: string, files: AttachedFile[]) => void; costs: Costs | null }) {
+export function Composer({
+    onSend,
+    costs,
+    discussion,
+    onToggleDiscussion,
+}: {
+    onSend: (text: string, files: AttachedFile[]) => void;
+    costs: Costs | null;
+    /** Whether discussion mode is on. */
+    discussion: boolean;
+    onToggleDiscussion: () => void;
+}) {
     const [text, setText] = useState(() => storage.draft());
     const [focused, setFocused] = useState(false);
     const [width, setWidth] = useState(0);
@@ -403,6 +414,18 @@ export function Composer({ onSend, costs }: { onSend: (text: string, files: Atta
                             onClick={() => setPicking((current) => !current)}
                         >
                             /
+                        </button>
+                        {/* Outlined while off, solid and recolored while on. Turning it off sends nothing. */}
+                        <button
+                            type="button"
+                            className="composer__discussion"
+                            aria-label="Discussion mode"
+                            aria-pressed={discussion}
+                            onPointerDown={keepFocus}
+                            onMouseDown={keepFocus}
+                            onClick={onToggleDiscussion}
+                        >
+                            <DiscussionIcon size={16} />
                         </button>
                     </div>
                     {costs && (

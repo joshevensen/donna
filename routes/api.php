@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V1\CostController;
 use App\Http\Controllers\Api\V1\Diagnostics\ExtractionRunController;
 use App\Http\Controllers\Api\V1\Diagnostics\MemoryController as DiagnosticMemoryController;
 use App\Http\Controllers\Api\V1\Diagnostics\MessageController as DiagnosticMessageController;
+use App\Http\Controllers\Api\V1\DiscussionController;
 use App\Http\Controllers\Api\V1\DocumentController;
 use App\Http\Controllers\Api\V1\FileBodyController;
 use App\Http\Controllers\Api\V1\FileContentController;
@@ -61,6 +62,9 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
 
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('me', [MeController::class, 'show'])->name('me.show');
+
+        // Discussion mode: kept on the server so every device sees the same state. Saving it sends nothing.
+        Route::put('me/discussion', [DiscussionController::class, 'update'])->name('me.discussion.update');
 
         // Sends and retries start a model call, so they are the ones that are limited.
         Route::apiResource('messages', MessageController::class)

@@ -22,6 +22,7 @@ function message(id: number, author: 'josh' | 'donna', overrides: Partial<Messag
         actions: [],
         files: [],
         client_key: null,
+        discussion: false,
         created_at: new Date().toISOString(),
         ...overrides,
     };

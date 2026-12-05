@@ -234,6 +234,9 @@ function safeJson(text: string): any {
 export const api = {
     me: () => request<{ data: Me }>('GET', '/me', { quietUnauthorized: true }).then((response) => response.data),
 
+    /** Turn discussion mode on or off. Only the setting is saved: no message is sent. */
+    setDiscussion: (on: boolean) => request<{ data: Me }>('PUT', '/me/discussion', { body: { on } }).then((response) => response.data),
+
     messages: (query: { before?: number; after?: number; limit?: number } = {}) => {
         const params = new URLSearchParams();
 

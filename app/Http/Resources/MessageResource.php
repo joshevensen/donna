@@ -45,6 +45,8 @@ class MessageResource extends JsonResource
             'did' => $this->status === MessageStatus::Failed ? Report::for($this->resource) : [],
             // The sending device's own key, so it can tell a send it wasn't sure of did arrive.
             'client_key' => $this->client_key,
+            // Whether it was sent, or written, in discussion mode.
+            'discussion' => (bool) ($this->meta['discussion'] ?? false),
             'created_at' => $this->created_at,
         ];
     }

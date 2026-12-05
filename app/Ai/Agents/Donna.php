@@ -5,6 +5,7 @@ namespace App\Ai\Agents;
 use App\Ai\Bundles\CodeTaskBundle;
 use App\Ai\Bundles\GitHubBundle;
 use App\Ai\Contracts\TracksCost;
+use App\Ai\DiscussionMode;
 use App\Ai\Middleware\AnswerOnFinalStep;
 use App\Ai\Tools\ActionLog;
 use App\Ai\Tools\AppAction;
@@ -69,7 +70,7 @@ class Donna implements Agent, Conversational, HasMiddleware, HasProviderOptions,
 
     public function instructions(): string
     {
-        return $this->context->character."\n\n".$this->context->profile;
+        return implode("\n\n", array_filter([$this->context->character, $this->context->profile, $this->discussion()]));
     }
 
     /**
@@ -97,7 +98,7 @@ class Donna implements Agent, Conversational, HasMiddleware, HasProviderOptions,
         // One search covers every bundle: the API allows a single tool search per request.
         $bundled = [...GitHubBundle::tools(), ...CodeTaskBundle::tools($this->reply)];
 
-        return [
+        $tools = [
             resolve(Remember::class, $about),
             resolve(Recall::class, $about),
             resolve(WhatIKnow::class),
@@ -130,6 +131,42 @@ class Donna implements Agent, Conversational, HasMiddleware, HasProviderOptions,
                 ->withProviderOptions(['max_content_tokens' => config('donna.web_fetch.max_content_tokens')]),
             ...($bundled === [] ? [] : [new ToolSearch($bundled)]),
         ];
+
+        return $this->discussing() ? $this->withoutChangingTools($tools) : $tools;
+    }
+
+    /**
+     * Discussion mode: the tools that change a file or reach outside her are
+     * left out, deferred bundles included, so she can't call what she isn't given.
+     *
+     * @param  list<object>  $tools
+     * @return list<object>
+     */
+    private function withoutChangingTools(array $tools): array
+    {
+        return collect($tools)
+            ->filter(DiscussionMode::allows(...))
+            ->map(fn (object $tool): ?object => $tool instanceof ToolSearch ? $this->withoutChangingBundle($tool) : $tool)
+            ->filter()
+            ->values()
+            ->all();
+    }
+
+    private function withoutChangingBundle(ToolSearch $search): ?ToolSearch
+    {
+        $allowed = array_values(array_filter($search->tools, DiscussionMode::allows(...)));
+
+        return $allowed === [] ? null : new ToolSearch($allowed);
+    }
+
+    private function discussing(): bool
+    {
+        return DiscussionMode::isOn($this->reply);
+    }
+
+    private function discussion(): ?string
+    {
+        return $this->discussing() ? DiscussionMode::INSTRUCTION : null;
     }
 
     /**
@@ -157,6 +194,8 @@ class Donna implements Agent, Conversational, HasMiddleware, HasProviderOptions,
             'system' => [
                 ['type' => 'text', 'text' => $this->context->character, 'cache_control' => $cache],
                 ['type' => 'text', 'text' => $this->context->profile, 'cache_control' => $cache],
+                // After both breakpoints: the mode changes between messages, the two blocks above don't.
+                ...($this->discussing() ? [['type' => 'text', 'text' => DiscussionMode::INSTRUCTION]] : []),
             ],
             'output_config' => ['effort' => config('donna.models.reply.effort')],
             // Lets Anthropic retry a declined request on another model before it reaches Josh.

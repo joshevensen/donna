@@ -21,6 +21,7 @@ function message(author: 'josh' | 'donna', bubbles: string[], overrides: Partial
             actions: [],
             files: [],
             client_key: null,
+            discussion: false,
             created_at: '2026-11-27T15:00:00Z',
             ...overrides,
         },

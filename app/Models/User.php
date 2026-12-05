@@ -21,6 +21,13 @@ class User extends Authenticatable
     use HasApiTokens, HasFactory, Notifiable;
 
     /**
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'discussion_mode' => false,
+    ];
+
+    /**
      * @return HasMany<LoginCode, $this>
      */
     public function loginCodes(): HasMany
@@ -58,6 +65,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'discussion_mode' => 'boolean',
         ];
     }
 }
