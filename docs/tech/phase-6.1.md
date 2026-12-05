@@ -2,7 +2,7 @@
 
 Donna's code-task skills leave Orc and become two Claude Code plugins in this repository: `donna` for the mockups Josh makes in his own sessions, and `donna-run` for the unattended build Donna fires. Orc goes back to being Josh's own workflow (`ship`, `idea`, `discuss`), with nothing of Donna's in it. Phase 6's design is unchanged except where this doc says so: [`phase-6.md`](phase-6.md).
 
-**Status:** draft, 2026-12-05. Not approved.
+**Status:** approved by Josh on 2026-12-05. The second plugin keeps the name `donna-run` (Josh, 2026-12-05: not `task`, which already means a Code Task, a scheduled task and Claude Code's task tools).
 
 **Why.** The first automated run (2026-12-05) failed at its claim: Donna answered `422`, "The session id field is required (and 1 more error)". Orc 2.2.0's `donna` script and Donna's Phase 6 API were built a day apart, in two repositories, against two different readings of the contract. The claim was only the first break. Every later call would have failed too:
 
