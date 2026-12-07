@@ -100,7 +100,8 @@ export type ApprovalType =
     | 'character.decide'
     | 'code_task.ready'
     | 'code_task.go'
-    | 'code_task.stop';
+    | 'code_task.stop'
+    | 'eval.run';
 
 export type ApprovalStatus = 'pending' | 'executing' | 'executed' | 'failed' | 'declined' | 'superseded';
 

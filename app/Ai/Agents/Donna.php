@@ -23,6 +23,7 @@ use App\Ai\Tools\EvalPairNext;
 use App\Ai\Tools\EvalRecord;
 use App\Ai\Tools\EvalReport;
 use App\Ai\Tools\EvalRetire;
+use App\Ai\Tools\EvalRun;
 use App\Ai\Tools\FlagReply;
 use App\Ai\Tools\ForgetFact;
 use App\Ai\Tools\KeepFile;
@@ -165,6 +166,7 @@ class Donna implements Agent, Conversational, HasMiddleware, HasProviderOptions,
             resolve(EvalAdd::class),
             resolve(EvalRetire::class),
             resolve(EvalReport::class),
+            resolve(EvalRun::class),
             resolve(EvalLeave::class),
         ];
     }

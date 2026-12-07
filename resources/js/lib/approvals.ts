@@ -37,6 +37,7 @@ const DONE: Record<Approval['type'], string> = {
     'code_task.ready': 'Ready. It\'s in the queue.',
     'code_task.go': 'Queued again.',
     'code_task.stop': 'Stopped. It waits for your go.',
+    'eval.run': 'Started. The table comes when it finishes.',
 };
 
 /** What didn't happen, for each kind of thing. */
@@ -51,6 +52,7 @@ const NOT_DONE: Record<Approval['type'], string> = {
     'code_task.ready': 'Not marked ready.',
     'code_task.go': 'Not queued.',
     'code_task.stop': 'Not stopped.',
+    'eval.run': 'Not started.',
 };
 
 const DECLINED: Record<Approval['type'], string> = {
@@ -64,6 +66,7 @@ const DECLINED: Record<Approval['type'], string> = {
     'code_task.ready': 'Declined. It stays a draft.',
     'code_task.go': 'Declined. It stays where it is.',
     'code_task.stop': 'Declined. The run carries on.',
+    'eval.run': 'Declined. Nothing was run or spent.',
 };
 
 function waitingNotes(approval: Approval): string[] {
@@ -95,6 +98,9 @@ function waitingNotes(approval: Approval): string[] {
         case 'code_task.go':
         case 'code_task.stop':
             notes.push('Only you decide this. I read something from outside on the way to it (GitHub, the web, the code, or what a run sent), so I\'m checking it was you.');
+            break;
+        case 'eval.run':
+            notes.push('This replays the cases on the Anthropic API and spends real money, so it always waits for your tap. The estimate is close, not exact.');
             break;
         default:
             break;

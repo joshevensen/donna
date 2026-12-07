@@ -18,4 +18,7 @@ enum ActionTier: string
 
     /** Trust itself: loosening waits for a tap, tightening runs at once. */
     case Trust = 'trust';
+
+    /** Spends real money on Donna's own account: waits for a tap every time, and is never offered for trust. */
+    case Spending = 'spending';
 }

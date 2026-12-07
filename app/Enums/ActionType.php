@@ -58,6 +58,7 @@ enum ActionType: string
             self::MemoryForget, self::CharacterDecide, self::CodeTaskReady, self::CodeTaskGo, self::CodeTaskStop => ActionTier::Permanent,
             self::GitHubComment, self::GitHubIssueCreate, self::GitHubLabel => ActionTier::External,
             self::TrustGrant, self::TrustRevoke => ActionTier::Trust,
+            self::EvalRun => ActionTier::Spending,
             default => ActionTier::Internal,
         };
     }

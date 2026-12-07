@@ -25,36 +25,6 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 
 /**
- * The Messages API's answer to a replayed request.
- *
- * @param  list<array<string, mixed>>  $content
- * @return array<string, mixed>
- */
-function anthropicAnswer(array $content, string $model = 'claude-haiku-5-5'): array
-{
-    return [
-        'id' => 'msg_replay',
-        'type' => 'message',
-        'role' => 'assistant',
-        'model' => $model,
-        'content' => $content,
-        'stop_reason' => 'end_turn',
-        'usage' => ['input_tokens' => 1000, 'output_tokens' => 50, 'cache_read_input_tokens' => 0, 'cache_creation_input_tokens' => 0],
-    ];
-}
-
-/**
- * A tagger's answer, as the replay gets it back.
- *
- * @param  list<int>  $ids
- * @param  list<string>  $new
- */
-function taggerAnswer(array $ids, array $new): array
-{
-    return anthropicAnswer([['type' => 'text', 'text' => json_encode(['existing_topic_ids' => $ids, 'new_topics' => $new])]]);
-}
-
-/**
  * A weekly run on the tagger's model, worked through to its report.
  */
 function runTaggingEvals(): EvalRun
