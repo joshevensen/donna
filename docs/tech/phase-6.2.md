@@ -52,7 +52,7 @@ A way to test any change to Donna against Josh's real life, on a schedule and on
 - **Eval is a mode of the one conversation.** Like discussion mode (`users.discussion_mode`, `messages.meta.discussion`, `DiscussionMode`), eval mode is a server-kept flag with a mark on each message and a restricted toolset. No second conversation and no threads, which keeps the vision's "one conversation, forever".
 - **Eval messages are not memory.** They are excluded everywhere Donna reads the conversation: related exchanges, recent turns for ordinary replies, embedding, tagging, daily extraction and Facts written from them. A message flagged `eval` is never embedded, so retrieval can't find it. A test protects this.
 - **Everything is stored as plain rows,** inspectable by query like `costs` and `traces`, and costs are recorded as their own purpose so "what did you cost me" can show evals separately.
-- **No new setup outside the repo.** The judge and the replays use the Anthropic key Donna already has, the weekly run uses the Laravel scheduler already on the droplet, and the thresholds are config values, not environment variables. No instruction file changes.
+- **One new worker outside the repo, nothing else.** The judge and the replays use the Anthropic key Donna already has, the weekly run uses the Laravel scheduler already on the droplet, and the thresholds are config values, not environment variables. The `evals` queue needs a second Forge queue worker (found in the build: the existing worker only runs `replies,default`); [`queue-and-scheduler.md`](../instructions/queue-and-scheduler.md) has it.
 
 ### Data model
 
@@ -75,7 +75,7 @@ A daily job (`FindEvalCandidates`, in `app/Evals`) looks at what happened since 
 |---|---|
 | `rephrase` | Josh's next message after a reply is close to his previous one: embedding similarity above a threshold, within ten minutes |
 | `correction` | Josh's next message led her to call `CorrectFact` or `ForgetFact` on something the reply said, found in the action log |
-| `retry` | A reply Josh re-sent after, or asked to be written again |
+| ~~`retry`~~ | Dropped in the build: a retry only re-runs a failed reply in place and records nothing, so there is no data for it |
 | `odd_split` | A reply split into more bubbles than a limit, or with a bubble under a few words |
 | `contradicted_fact` | An extracted Fact (`provenance` extraction) that was superseded or forgotten, so extraction may have been wrong |
 | `sampled` | A small random sample of tagging and extraction outputs, with new topics weighted up, because a candidate you never see can't show a miss |
@@ -164,7 +164,7 @@ A reply's *quality* is the eval's job, so no test asserts on the judge's or Donn
 - **`design.md`**: the border token for eval messages.
 - **`phases.md`**: Phase 6.2 gets its link and a status line.
 - **`CLAUDE.md`**: `app/Evals` in the layout, and the eval-mode rule beside the discussion-mode one.
-- **`docs/instructions/`**: none. Nothing outside the repo changes (see [What's decided](#whats-decided-and-why)).
+- **`docs/instructions/`**: `queue-and-scheduler.md`, for the `evals` worker and the two new scheduled jobs.
 
 ## Model calls
 
