@@ -441,6 +441,76 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Evals
+    |--------------------------------------------------------------------------
+    |
+    | The eval set: cases found from what happened each day, replayed every
+    | week against the models above, and scored by code where code can check
+    | it and by the judge where judgment is needed. The judge is a different,
+    | stronger model than any it scores. Every value here is tuned after the
+    | first runs; none is a secret, so none is in the environment.
+    |
+    */
+
+    'evals' => [
+        // The weekly run, in Josh's timezone: 0 is Sunday.
+        'weekly_day' => 0,
+        'weekly_at' => '05:00',
+
+        // Candidates are found daily, after the night's extraction.
+        'find_at' => '06:00',
+        'look_back_hours' => 48,
+
+        // At most this many new candidates a week, the strongest signals first; the rest are dropped.
+        'candidates_per_week' => 15,
+        // A candidate Josh hasn't reviewed in this long is dropped.
+        'candidate_days' => 21,
+
+        // Josh's next message counts as saying the same thing again when it is this close in
+        // meaning (cosine similarity) and comes within this many minutes of her reply.
+        'rephrase_similarity' => 0.85,
+        'rephrase_minutes' => 10,
+
+        // A reply split into more bubbles than this, or with a bubble under this many words, is odd.
+        'odd_split_bubbles' => 5,
+        'odd_split_words' => 3,
+
+        // How many tagging and extraction outputs are sampled each day, and how much more likely
+        // an exchange that started a new topic is to be picked.
+        'sampled_per_day' => 1,
+        'new_topic_weight' => 3,
+
+        'judge' => [
+            'model' => 'claude-opus-5-5',
+            'effort' => 'medium',
+            'max_tokens' => 4000,
+            'timeout' => 120,
+        ],
+
+        // A replay is one request with no tool run; extraction's are large.
+        'replay_timeout' => 600,
+
+        // A weekly score this much lower than the last run's (as a share of it) is pushed to Josh.
+        'drop_threshold' => 0.10,
+
+        // Blind pairs queued after a run (the most moved, then some at random), and how
+        // long one waits for a pick before it is dropped.
+        'pairs_per_run' => 8,
+        'pairs_random' => 2,
+        'pair_days' => 14,
+
+        // The judge is shown as untrusted when it agrees with fewer than this share of
+        // Josh's last `judge_picks` picks, once there are at least `judge_min_picks`.
+        'judge_floor' => 0.7,
+        'judge_picks' => 30,
+        'judge_min_picks' => 5,
+
+        // How many cases the report lists as having moved most.
+        'moved_shown' => 5,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Pricing
     |--------------------------------------------------------------------------
     |
@@ -458,6 +528,15 @@ return [
         'web_search_per_request' => 0.01,
 
         'models' => [
+            // The eval judge: the strongest model, where quality matters more than price.
+            'claude-opus-5-5' => [
+                'input' => 4.00,
+                'cache_write' => 5.00,
+                'cache_write_1h' => 8.00,
+                'cache_read' => 0.20,
+                'output' => 20.00,
+            ],
+
             'claude-sonnet-5-5' => [
                 'input' => 2.00,
                 'cache_write' => 2.50,

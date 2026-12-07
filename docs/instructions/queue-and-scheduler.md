@@ -65,7 +65,7 @@ On the server, list the jobs Laravel will run:
 php8.4 /home/forge/donna.joshevensen.com/current/artisan schedule:list
 ```
 
-It should list six: `StartExtraction`, `PollExtractions`, `EmbedMissing`, `CatchUp`, `SweepDeletions` and `model:prune`. To see the line Forge installed:
+It should list nine: `StartExtraction`, `PollExtractions`, `EmbedMissing`, `CatchUp`, `SweepDeletions`, `FireCodeRuns`, `ReportStalledRuns`, `FindEvalCandidates` and `model:prune`. To see the line Forge installed:
 
 ```bash
 crontab -l
