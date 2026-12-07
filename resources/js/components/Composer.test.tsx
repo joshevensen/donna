@@ -305,6 +305,7 @@ describe('the command picker', () => {
             '/decline',
             '/doc repo doc',
             '/drafts',
+            '/eval',
             '/files',
             '/people',
             '/projects',
