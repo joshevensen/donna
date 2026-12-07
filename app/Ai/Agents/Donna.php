@@ -16,7 +16,13 @@ use App\Ai\Tools\CreateFile;
 use App\Ai\Tools\DecideCharacterChange;
 use App\Ai\Tools\DeleteFile;
 use App\Ai\Tools\EditFile;
+use App\Ai\Tools\EvalAdd;
 use App\Ai\Tools\EvalLeave;
+use App\Ai\Tools\EvalNext;
+use App\Ai\Tools\EvalPairNext;
+use App\Ai\Tools\EvalRecord;
+use App\Ai\Tools\EvalReport;
+use App\Ai\Tools\EvalRetire;
 use App\Ai\Tools\FlagReply;
 use App\Ai\Tools\ForgetFact;
 use App\Ai\Tools\KeepFile;
@@ -153,6 +159,12 @@ class Donna implements Agent, Conversational, HasMiddleware, HasProviderOptions,
     {
         return [
             ...array_values(array_filter($tools, EvalMode::allows(...))),
+            resolve(EvalNext::class),
+            resolve(EvalPairNext::class),
+            resolve(EvalRecord::class),
+            resolve(EvalAdd::class),
+            resolve(EvalRetire::class),
+            resolve(EvalReport::class),
             resolve(EvalLeave::class),
         ];
     }

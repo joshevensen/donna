@@ -2,14 +2,19 @@
 
 namespace App\Evals;
 
+use App\Enums\CostPurpose;
 use App\Enums\EvalCaseStatus;
+use App\Enums\EvalChoice;
 use App\Enums\EvalKind;
+use App\Enums\EvalSignal;
+use App\Enums\EvalVerdict;
 use App\Enums\MessageAuthor;
 use App\Enums\MessageSource;
 use App\Enums\MessageStatus;
 use App\Models\EvalCase;
 use App\Models\EvalPair;
 use App\Models\Message;
+use App\Models\Trace;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
@@ -88,6 +93,90 @@ class Review
             : self::sentence(array_values($waiting)).' '.($total + $pairs === 1 ? 'is' : 'are').' waiting.';
 
         return "Eval mode. {$queue} Nothing said here becomes memory. Type /eval or tell me you're done to leave.";
+    }
+
+    /**
+     * The next candidate to show: the strongest signal first, then the
+     * oldest, so nothing is skipped forever by newer finds.
+     */
+    public function nextCase(): ?EvalCase
+    {
+        return EvalCase::query()
+            ->where('status', EvalCaseStatus::Candidate)
+            ->with(['message.inReplyTo', 'message.reply', 'fact.sourceMessage', 'fact.supersededBy'])
+            ->get()
+            ->sortBy([fn (EvalCase $a, EvalCase $b): int => $b->signal->rank() <=> $a->signal->rank(), ['id', 'asc']])
+            ->first();
+    }
+
+    /**
+     * The oldest blind pair waiting for a pick.
+     */
+    public function nextPair(): ?EvalPair
+    {
+        return EvalPair::query()->waiting()->with(['a', 'b', 'case.message.inReplyTo'])->oldest('id')->first();
+    }
+
+    /**
+     * Josh's verdict on a case. Skipping one retires it: it was not worth a place.
+     *
+     * @param  list<string>|null  $topics  For a bad tagging: the topics it should have had.
+     */
+    public function judge(EvalCase $case, EvalVerdict $verdict, ?string $note, ?array $topics): void
+    {
+        $case->update([
+            'status' => $verdict === EvalVerdict::Skipped ? EvalCaseStatus::Retired : EvalCaseStatus::Active,
+            'verdict' => $verdict,
+            'note' => $note,
+            'expected' => $case->kind === EvalKind::Tagging && $verdict === EvalVerdict::Bad ? ['topics' => array_values($topics ?? [])] : $case->expected,
+            'reviewed_at' => now(),
+        ]);
+    }
+
+    public function pick(EvalPair $pair, EvalChoice $choice): void
+    {
+        $pair->update(['choice' => $choice, 'chosen_at' => now()]);
+    }
+
+    /**
+     * A case Josh writes: what he would say and what a good reply does. It
+     * is replayed on her latest ordinary reply's first request, with the
+     * conversation replaced by his one message, so it carries her character,
+     * his profile and her tools as they are now. Null when she has no reply
+     * recent enough to build on.
+     */
+    public function add(string $said, string $rule): ?EvalCase
+    {
+        $latest = Trace::query()
+            ->with('trigger')
+            ->where('purpose', CostPurpose::Reply)
+            ->where('trigger_type', 'message')
+            ->whereNull('error')
+            ->whereNotNull('request')
+            ->latest('id')
+            ->get()
+            ->first(fn (Trace $trace): bool => $trace->trigger instanceof Message && ! $trace->trigger->isEval());
+
+        if ($latest === null) {
+            return null;
+        }
+
+        $first = Trace::query()->with('cost')->where('invocation_id', $latest->invocation_id)->whereNotNull('request')->oldest('id')->first() ?? $latest;
+
+        return EvalCase::create([
+            'kind' => EvalKind::Reply,
+            'status' => EvalCaseStatus::Active,
+            'signal' => EvalSignal::Manual,
+            'note' => $rule,
+            'expected' => ['said' => $said, 'rule' => $rule],
+            'requests' => ['first' => [...$first->request, 'messages' => [['role' => 'user', 'content' => $said]]]],
+            'original_model' => $first->model,
+            // The system prompt and tools are most of a reply's input; the turns it no longer has are not.
+            'input_tokens' => $first->cost->input_tokens ?? 0,
+            'output_tokens' => $first->cost->output_tokens ?? 0,
+            'replayable' => true,
+            'reviewed_at' => now(),
+        ]);
     }
 
     private static function noun(EvalKind $kind, int $count): string
