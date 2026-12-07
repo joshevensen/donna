@@ -17,6 +17,7 @@
     --donna-error: #e05a55;
     --donna-shirt: #f4ebe1;
     --donna-tie: #10002b;
+    --donna-eval: #c77dff;
 
     --donna-shirt-65: rgb(244 235 225 / 65%);
     --donna-shirt-35: rgb(244 235 225 / 35%);
@@ -215,6 +216,11 @@ button:disabled {
 .row[data-who="josh"] .bubble {
     background: var(--donna-charcoal);
     white-space: pre-wrap;
+}
+
+/* Eval mode, and an eval run's report: a line inside the edge of every bubble, both people's. Inset, so nothing moves. */
+.bubble[data-eval="true"] {
+    box-shadow: inset 0 0 0 1.5px var(--donna-eval);
 }
 
 .row[data-who="donna"] .bubble {

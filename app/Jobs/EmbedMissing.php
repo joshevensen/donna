@@ -29,7 +29,7 @@ class EmbedMissing implements ShouldQueue
 
     public function handle(Embedder $embedder): void
     {
-        $this->embed($embedder, Message::query()->complete()->where('body', '!=', ''), fn (Message $message): string => $message->body);
+        $this->embed($embedder, Message::query()->complete()->outsideEval()->where('body', '!=', ''), fn (Message $message): string => $message->body);
         $this->embed($embedder, Fact::query(), fn (Fact $fact): string => $fact->statement);
         $this->embed($embedder, Topic::query(), fn (Topic $topic): string => $topic->summary === null
             ? $topic->name

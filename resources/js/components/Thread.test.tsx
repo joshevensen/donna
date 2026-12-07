@@ -50,6 +50,7 @@ function message(author: 'josh' | 'donna', bubbles: string[], files: MessageFile
             files,
             client_key: null,
             discussion: false,
+            eval: false,
             created_at: '2026-11-27T20:05:00Z',
         },
     };
@@ -272,5 +273,26 @@ describe('a message the server refused', () => {
 
         expect(onDiscardSend).toHaveBeenCalledExactlyOnceWith('k1');
         expect(onRetrySend).not.toHaveBeenCalled();
+    });
+});
+
+describe('eval mode', () => {
+    // Story 1: every message said in eval mode, his and hers, has a border; nothing else does.
+    it('draws a border on the bubbles said in eval mode, both people’s, and on no others', () => {
+        const said = message('josh', ['That reply ran long.'], []);
+        const answered = message('donna', ['Noted.', 'Next one?'], []);
+        const ordinary = message('donna', ['Back to normal.'], []);
+
+        if (said.kind === 'message' && answered.kind === 'message') {
+            said.message.eval = true;
+            answered.message.eval = true;
+        }
+
+        show([said, answered, ordinary]);
+
+        const bordered = (text: string) => screen.getByText(text).closest('.bubble')?.getAttribute('data-eval');
+
+        expect([bordered('That reply ran long.'), bordered('Noted.'), bordered('Next one?')]).toEqual(['true', 'true', 'true']);
+        expect(bordered('Back to normal.')).toBe('false');
     });
 });

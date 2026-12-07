@@ -35,6 +35,11 @@ class TagTopics implements ShouldQueue
 
     public function handle(Embedder $embedder, ProjectLinker $links): void
     {
+        // An exchange in eval mode is about her work, never one of Josh's topics.
+        if ($this->message->isEval()) {
+            return;
+        }
+
         $candidates = $this->candidates();
 
         $response = TopicTagger::make(message: $this->message)->prompt($this->prompt($candidates));

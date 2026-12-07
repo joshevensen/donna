@@ -220,9 +220,10 @@ function pendingReplyTo(string $body): Message
  * job, and return what each tool told her.
  *
  * @param  list<array{0: string, 1: array<string, mixed>}>  $calls  Tool name and arguments, in order.
+ * @param  bool  $eval  Whether Josh's message was sent in eval mode.
  * @return list<string>
  */
-function donnaCalls(array $calls, string $said = 'Go ahead.'): array
+function donnaCalls(array $calls, string $said = 'Go ahead.', bool $eval = false): array
 {
     Queue::fake([EmbedMessage::class, TagTopics::class]);
 
@@ -241,7 +242,15 @@ function donnaCalls(array $calls, string $said = 'Go ahead.'): array
         'Done.',
     ]);
 
-    GenerateReply::dispatchSync(pendingReplyTo($said));
+    $reply = pendingReplyTo($said);
+
+    // Sent in eval mode: both halves carry the flag, as POST /messages leaves them.
+    if ($eval) {
+        $reply->inReplyTo->update(['meta' => ['eval' => true]]);
+        $reply->update(['meta' => ['eval' => true]]);
+    }
+
+    GenerateReply::dispatchSync($reply);
 
     return $results;
 }

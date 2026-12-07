@@ -24,14 +24,14 @@ class HybridSearch
     private const string ANY_WORD_QUERY = "replace(plainto_tsquery('english', ?)::text, '&', '|')::tsquery";
 
     /**
-     * Score complete messages against the text.
+     * Score complete messages against the text. What was said in eval mode is never found.
      *
      * @param  list<float>|null  $embedding
      * @param  list<int>  $exceptIds
      */
     public function messages(string $text, ?array $embedding, array $exceptIds = []): Matches
     {
-        return $this->search(Message::query()->complete()->whereKeyNot($exceptIds), $text, $embedding);
+        return $this->search(Message::query()->complete()->outsideEval()->whereKeyNot($exceptIds), $text, $embedding);
     }
 
     /**

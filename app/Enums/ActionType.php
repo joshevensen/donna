@@ -41,6 +41,14 @@ enum ActionType: string
     case CodeTaskStatus = 'code_task.status';
     case TrustGrant = 'trust.grant';
     case TrustRevoke = 'trust.revoke';
+    /** Josh's verdict on a candidate, or his pick on a blind pair. */
+    case EvalReview = 'eval.review';
+    /** A case he wrote, or one he retired. */
+    case EvalCase = 'eval.case';
+    /** A comparison run he asked for: it spends his money. */
+    case EvalRun = 'eval.run';
+    /** Leaving eval mode. */
+    case EvalMode = 'eval.mode';
 
     public function tier(): ActionTier
     {

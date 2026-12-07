@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\V1\Diagnostics\MemoryController as DiagnosticMemory
 use App\Http\Controllers\Api\V1\Diagnostics\MessageController as DiagnosticMessageController;
 use App\Http\Controllers\Api\V1\DiscussionController;
 use App\Http\Controllers\Api\V1\DocumentController;
+use App\Http\Controllers\Api\V1\EvalModeController;
 use App\Http\Controllers\Api\V1\FileBodyController;
 use App\Http\Controllers\Api\V1\FileContentController;
 use App\Http\Controllers\Api\V1\FileController;
@@ -65,6 +66,9 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
 
         // Discussion mode: kept on the server so every device sees the same state. Saving it sends nothing.
         Route::put('me/discussion', [DiscussionController::class, 'update'])->name('me.discussion.update');
+
+        // Eval mode, the `/eval` command: also kept on the server. Turning it on posts what is waiting for review.
+        Route::put('me/eval', [EvalModeController::class, 'update'])->name('me.eval.update');
 
         // Sends and retries start a model call, so they are the ones that are limited.
         Route::apiResource('messages', MessageController::class)
