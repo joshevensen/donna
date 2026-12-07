@@ -1,6 +1,6 @@
 # Queue worker and scheduler
 
-Two things run in the background on the server. Without the first Donna never answers; without the second she never extracts what she learned. Both are set up under the site's **Processes** tab in Forge.
+Three things run in the background on the server. Without the first Donna never answers; without the second her weekly evals never run; without the third she never extracts what she learned. All three are set up under the site's **Processes** tab in Forge.
 
 ## Before you start
 
@@ -41,7 +41,23 @@ sudo grep -rH "directory\|command" /etc/supervisor/conf.d/
 
 Find the worker for this site. Its `directory` should go through `current`, not `releases` *(unverified)*. If it names a release folder, this step is wrong for your setup; note what it does say and fix it here.
 
-## 2. Scheduler
+## 2. Eval worker
+
+The weekly eval run, and any comparison you approve, replays her work on the Anthropic API one case at a time. It runs on its own `evals` queue so a run never holds up a reply, which needs a second worker. Without it the run waits in the queue and no eval report is posted; everything else works.
+
+Create another background process on the **Queue worker** tab, named `Donna evals` if the form asks. Set everything as in step 1, except:
+
+| Field | Value |
+|---|---|
+| `--queue` | `evals` |
+
+So the preview should contain `--queue=evals`, `--sleep=1`, `--timeout=630` and `--tries=1`.
+
+- **Its own timeout nests the same way.** One replay gives up after 540 seconds (`evals.replay_timeout` in `config/donna.php`), its job is cut off after 600, the worker after 630, and the queue hands an unfinished job on after 660.
+- **One process is enough.** A run is a chain of short jobs, each queueing the next; a second process would gain nothing.
+- **Deploys restart it** with the other worker, through the same `$RESTART_QUEUES()` *(unverified)*.
+
+## 3. Scheduler
 
 Open the site's **Processes** tab, then **Scheduler**, and create a new scheduled job. Set:
 
@@ -55,7 +71,7 @@ Open the site's **Processes** tab, then **Scheduler**, and create a new schedule
 
 Forge fills in the command with the path to `artisan` for this site. If what it shows differs from the path above, keep Forge's path and make sure the command ends in `artisan schedule:run`.
 
-That drives the daily memory extraction (03:00 in `DONNA_TIMEZONE`), the check for its results every ten minutes, the hourly job that gives any memory saved while embeddings were down its vector, the hourly GitHub catch-up and the weekly check for things deleted on GitHub (both do nothing until [github-app.md](github-app.md) has been followed), and the daily clear-out of old traces and webhook deliveries.
+That drives the daily memory extraction (03:00 in `DONNA_TIMEZONE`), the check for its results every ten minutes, the hourly job that gives any memory saved while embeddings were down its vector, the hourly GitHub catch-up and the weekly check for things deleted on GitHub (both do nothing until [github-app.md](github-app.md) has been followed), the daily look for eval candidates (06:00) and the weekly eval run (Sunday 05:00), both in `DONNA_TIMEZONE`, and the daily clear-out of old traces and webhook deliveries.
 
 ### Check it
 
@@ -65,7 +81,7 @@ On the server, list the jobs Laravel will run:
 php8.4 /home/forge/donna.joshevensen.com/current/artisan schedule:list
 ```
 
-It should list nine: `StartExtraction`, `PollExtractions`, `EmbedMissing`, `CatchUp`, `SweepDeletions`, `FireCodeRuns`, `ReportStalledRuns`, `FindEvalCandidates` and `model:prune`. To see the line Forge installed:
+It should list ten: `StartExtraction`, `PollExtractions`, `EmbedMissing`, `CatchUp`, `SweepDeletions`, `FireCodeRuns`, `ReportStalledRuns`, `FindEvalCandidates`, `StartWeeklyEvals` and `model:prune`. To see the line Forge installed:
 
 ```bash
 crontab -l

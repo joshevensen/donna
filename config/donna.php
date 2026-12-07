@@ -487,8 +487,8 @@ return [
             'timeout' => 120,
         ],
 
-        // A replay is one request with no tool run; extraction's are large.
-        'replay_timeout' => 600,
+        // A replay is one request with no tool run; extraction's are large. Under the job's 600 seconds, so a slow one fails its result, not the run.
+        'replay_timeout' => 540,
 
         // A weekly score this much lower than the last run's (as a share of it) is pushed to Josh.
         'drop_threshold' => 0.10,

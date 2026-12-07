@@ -1,6 +1,7 @@
 <?php
 
 use App\Evals\Jobs\FindEvalCandidates;
+use App\Evals\Jobs\StartWeeklyEvals;
 use App\Integrations\GitHub\Jobs\CatchUp;
 use App\Integrations\GitHub\Jobs\SweepDeletions;
 use App\Jobs\EmbedMissing;
@@ -81,12 +82,18 @@ Schedule::job(new ReportStalledRuns)->everyFifteenMinutes();
 |--------------------------------------------------------------------------
 |
 | Each morning, what happened yesterday is looked over for outputs worth
-| Josh's review; he sees them when he next types /eval.
+| Josh's review; he sees them when he next types /eval. Once a week the
+| set is replayed on the models Donna uses, on the `evals` queue, and the
+| table is posted into the chat.
 |
 */
 
 Schedule::job(new FindEvalCandidates)
     ->dailyAt(config('donna.evals.find_at'))
+    ->timezone(config('donna.timezone'));
+
+Schedule::job(new StartWeeklyEvals)
+    ->weeklyOn(config('donna.evals.weekly_day'), config('donna.evals.weekly_at'))
     ->timezone(config('donna.timezone'));
 
 /*

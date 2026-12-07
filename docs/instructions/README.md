@@ -14,7 +14,7 @@ Each file is one task. Do them in this order the first time. Afterwards they are
 | 2 | [`forge-site.md`](forge-site.md) | The site: DNS, environment, the deploy script (which also builds the web app), first deploy, the certificate once DNS has spread, and the upload limits. The keys below go into its environment |
 | 3 | [`anthropic-api-key.md`](anthropic-api-key.md) | The key Donna thinks with, and the spend limit on it |
 | 4 | [`voyage-api-key.md`](voyage-api-key.md) | The key her memory searches with |
-| 5 | [`queue-and-scheduler.md`](queue-and-scheduler.md) | The worker that writes her replies and the clock that runs the daily jobs |
+| 5 | [`queue-and-scheduler.md`](queue-and-scheduler.md) | The worker that writes her replies, the one that runs her evals, and the clock that runs the daily jobs |
 | 6 | [`storage.md`](storage.md) | The Space where attached PDFs and images live, the key the app uses for it, and the setting that sends files there |
 | 7 | [`backups.md`](backups.md) | Droplet backups and database dumps to Spaces |
 | 8 | [`mail.md`](mail.md) | The email provider that delivers sign-in codes, its DNS records, and signing in without email |
