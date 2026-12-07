@@ -40,6 +40,8 @@ Still open from earlier phases, moved forward rather than lost:
 
 ## Phase 6.2 — Evals
 
+Design in [`tech/phase-6.2.md`](tech/phase-6.2.md) (draft; user stories approved 2026-12-07).
+
 A way to test any change to Donna against Josh's real life in an afternoon instead of by vibes. It is the base for choosing models (6.3), and it also covers prompt and character changes. The vision names the eval set a durable asset and says to rerun it when a new model arrives.
 
 - Keep what a reply was made from: each reply's memory block (retrieval, Facts, People, tools offered), so a replay sees what Donna saw. Flagged examples don't keep it today
