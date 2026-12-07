@@ -2,7 +2,7 @@
 
 A way to test any change to Donna against Josh's real life, on a schedule and on demand, and to review what she did in a mode of the same chat. It is the base for choosing models in [Phase 6.3](../phases.md): without scores per task kind there is nothing to choose from. Scope is in [`phases.md`](../phases.md); concepts in [`domain.md`](../domain.md); the pipeline it replays is [`phase-1.md`](phase-1.md), and the chat it lives in is [`phase-2.md`](phase-2.md).
 
-**Status:** draft. The user stories were approved by Josh on 2026-12-07; the design below is waiting for his review. The choices still open are listed under [Open questions](#open-questions), each with the default this doc assumes.
+**Status:** approved 2026-12-07 (user stories and design); being built. The open questions below are built with their defaults.
 
 **Why now.** The vision calls the personal eval set a durable asset and says to rerun it when a model arrives. Phase 1 started it with `eval_examples` (a reply Josh flagged) and put the runner off until a model or prompt changed. Josh now wants Donna on the best model for the money (6.3), which needs a measured answer to "is Haiku good enough for tagging?" instead of a guess. Josh doesn't flag replies unprompted, so the set has to come from Donna noticing candidates and Josh reviewing them.
 
