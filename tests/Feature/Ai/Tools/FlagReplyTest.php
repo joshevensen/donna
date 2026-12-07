@@ -1,10 +1,11 @@
 <?php
 
-use App\Enums\EvalRating;
-use App\Models\EvalExample;
+use App\Enums\EvalCaseStatus;
+use App\Enums\EvalVerdict;
+use App\Models\EvalCase;
 use App\Models\Message;
 
-it('flags the reply before the message, as the verdict and reason Josh gave', function () {
+it('makes the reply before the message an active case, with the verdict and reason Josh gave', function () {
     donnaExists();
     fakeEmbeddings();
     $question = Message::factory()->create();
@@ -12,9 +13,10 @@ it('flags the reply before the message, as the verdict and reason Josh gave', fu
 
     [$first] = donnaCalls([['flag_reply', ['rating' => 'bad', 'note' => 'Took his side on Anita.']]]);
 
-    expect(EvalExample::sole())
+    expect(EvalCase::sole())
         ->message_id->toBe($earlier->id)
-        ->rating->toBe(EvalRating::Bad)
+        ->status->toBe(EvalCaseStatus::Active)
+        ->verdict->toBe(EvalVerdict::Bad)
         ->note->toBe('Took his side on Anita.')
         ->and($first)->toContain("reply #{$earlier->id}");
 
@@ -27,5 +29,5 @@ it('says so when there is no earlier reply to flag', function () {
     [$result] = donnaCalls([['flag_reply', ['rating' => 'good']]]);
 
     expect($result)->toContain('no earlier reply')
-        ->and(EvalExample::count())->toBe(0);
+        ->and(EvalCase::count())->toBe(0);
 });

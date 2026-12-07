@@ -104,14 +104,6 @@ class Message extends Model
     }
 
     /**
-     * @return HasOne<EvalExample, $this>
-     */
-    public function evalExample(): HasOne
-    {
-        return $this->hasOne(EvalExample::class);
-    }
-
-    /**
      * @return MorphMany<Cost, $this>
      */
     public function costs(): MorphMany
@@ -139,6 +131,26 @@ class Message extends Model
     protected function complete(Builder $query): void
     {
         $query->where('status', MessageStatus::Complete);
+    }
+
+    /**
+     * Messages that are part of Donna's memory: everything but what was said
+     * in eval mode, which is about her and never becomes memory.
+     *
+     * @param  Builder<Message>  $query
+     */
+    #[Scope]
+    protected function outsideEval(Builder $query): void
+    {
+        $query->whereRaw("coalesce((meta->>'eval')::boolean, false) = false");
+    }
+
+    /**
+     * Whether it was sent, or written, in eval mode.
+     */
+    public function isEval(): bool
+    {
+        return (bool) ($this->meta['eval'] ?? false);
     }
 
     /**

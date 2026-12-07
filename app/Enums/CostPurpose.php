@@ -11,4 +11,7 @@ enum CostPurpose: string
 
     /** A Claude Code run building a Code Task: no tokens or dollars, only its time. */
     case CodeRun = 'code_run';
+
+    /** A replay of an eval case, or the judge scoring one. Triggered by the Eval Run. */
+    case Eval = 'eval';
 }
