@@ -41,6 +41,14 @@ it('reads a file, or some of its lines, as outside text that can\'t close its ow
         ->and(substr_count($read, '</github>'))->toBe(1);
 });
 
+// Bug: without the u flag, \R took the 0x85 byte inside ✅ for a line break, and the broken UTF-8 failed the next model request.
+it('reads a file without cutting a character in half', function () {
+    [$read] = donnaCalls([['code_read', ['repository' => 'shop', 'path' => 'README.md']]]);
+
+    expect($read)->toStartWith('Lines 1–6 of 6:')->toContain('5| - Checkout ✅')
+        ->and(mb_check_encoding($read, 'UTF-8'))->toBeTrue();
+});
+
 // Only the copy is ever read: never a path that leads out of it, into .git, or into a dependency folder.
 it('refuses a path outside the working copy', function (string $tool, Closure $path) {
     [$told] = donnaCalls([[$tool, ['repository' => 'shop', 'path' => $path(), ...($tool === 'code_search' ? ['query' => 'root'] : [])]]]);

@@ -117,7 +117,7 @@ class Orc
      */
     private static function tableLines(?string $body, string $under): array
     {
-        $lines = preg_split('/\R/', (string) $body) ?: [];
+        $lines = preg_split('/\R/u', (string) $body) ?: [];
         $rows = [];
         $inside = false;
 

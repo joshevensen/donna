@@ -89,7 +89,7 @@ class CodeSearch implements Classified, ReadsOutsideText, Tool
             return 'The search failed: '.trim(strtok($result->errorOutput(), "\n") ?: 'ripgrep gave no reason').($input['regex'] ?? false ? ' Check the regular expression.' : '');
         }
 
-        $matches = collect(preg_split('/\R/', trim($result->output())) ?: [])->map(fn (string $line): string => (string) preg_replace('#^\./#', '', $line));
+        $matches = collect(preg_split('/\R/u', mb_scrub(trim($result->output()), 'UTF-8')) ?: [])->map(fn (string $line): string => (string) preg_replace('#^\./#', '', $line));
 
         return "{$matches->count()} matching lines".($matches->count() > $cap ? ", the first {$cap} shown: narrow it with path or a more specific query" : '').":\n"
             .SyncedText::wrap('code search in '.$this->where($repository, $path), $matches->take($cap)->map(SyncedText::contain(...))->implode("\n"), $repository->url);

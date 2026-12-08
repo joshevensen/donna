@@ -23,7 +23,7 @@ class Spec
      */
     public static function openQuestions(?string $markdown): array
     {
-        $lines = preg_split('/\R/', (string) $markdown) ?: [];
+        $lines = preg_split('/\R/u', (string) $markdown) ?: [];
         $inside = false;
         $level = 0;
         $fence = false;

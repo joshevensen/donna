@@ -67,7 +67,7 @@ class CodeRead implements Classified, ReadsOutsideText, Tool
             return "{$path} isn't text (an image, a font or another binary file).";
         }
 
-        $lines = preg_split('/\R/', $text) ?: [];
+        $lines = preg_split('/\R/u', $text) ?: [];
         $total = count($lines);
         $from = min($input['from_line'] ?? 1, max($total, 1));
         $to = min($input['to_line'] ?? $total, $total, $from + config('donna.code.read_lines') - 1);
