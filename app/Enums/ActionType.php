@@ -49,13 +49,22 @@ enum ActionType: string
     case EvalRun = 'eval.run';
     /** Leaving eval mode. */
     case EvalMode = 'eval.mode';
+    /** A model's price, on Josh's word. */
+    case ModelPrice = 'model.price';
+    /** Whether a model may be tried for a capability, on Josh's word. */
+    case ModelFit = 'model.fit';
+    /** Which model a capability runs on: on Josh's word, or a switch Donna suggests, which always waits for his tap. */
+    case ModelSet = 'model.set';
+    /** A capability's margin or floor, on Josh's word. */
+    case CapabilitySet = 'capability.set';
 
     public function tier(): ActionTier
     {
         return match ($this) {
             // On Josh's word, unless the reply read text from outside: then his tap.
             // Josh's word on the queue: never offered for trust.
-            self::MemoryForget, self::CharacterDecide, self::CodeTaskReady, self::CodeTaskGo, self::CodeTaskStop => ActionTier::Permanent,
+            // Which model she runs on is a change to how she works: his word, never trust.
+            self::MemoryForget, self::CharacterDecide, self::CodeTaskReady, self::CodeTaskGo, self::CodeTaskStop, self::ModelSet => ActionTier::Permanent,
             self::GitHubComment, self::GitHubIssueCreate, self::GitHubLabel => ActionTier::External,
             self::TrustGrant, self::TrustRevoke => ActionTier::Trust,
             self::EvalRun => ActionTier::Spending,

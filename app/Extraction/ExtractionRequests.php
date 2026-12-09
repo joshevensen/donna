@@ -2,6 +2,7 @@
 
 namespace App\Extraction;
 
+use App\Enums\Capability;
 use App\Enums\InterviewAreaStatus;
 use App\Enums\PersonKind;
 use App\Enums\ProjectStatus;
@@ -46,7 +47,8 @@ class ExtractionRequests
      */
     public function for(Collection $messages): array
     {
-        $config = config('donna.models.extraction');
+        $config = Capability::Extraction->settings();
+        $model = Capability::Extraction->model()->model_id;
         $system = File::get(resource_path('prompts/extraction.md'));
         $schema = $this->schema();
 
@@ -54,7 +56,7 @@ class ExtractionRequests
             ->groupBy(fn (Message $message): string => $this->localDate($message))
             ->map(fn (Collection $day, string $date): BatchRequest => new BatchRequest(
                 customId: self::customId($date),
-                model: $config['model'],
+                model: $model,
                 system: $system,
                 prompt: $this->prompt($date, $day),
                 schema: $schema,

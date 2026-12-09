@@ -88,15 +88,16 @@ return [
     | Models
     |--------------------------------------------------------------------------
     |
-    | One entry per job. The embedding dimensions are also baked into the
-    | vector columns, so changing them needs a migration and a re-embed.
+    | One entry per job. Which chat model each job runs on is in the model
+    | catalog (`capability_settings`), set by Josh through Donna; the rest of
+    | a job's settings stay here, whatever model it runs on. The embedding
+    | model stays here: its dimensions are baked into the vector columns, so
+    | changing them needs a migration and a re-embed.
     |
     */
 
     'models' => [
         'reply' => [
-            'provider' => 'anthropic',
-            'model' => env('DONNA_REPLY_MODEL', 'claude-sonnet-5-5'),
             'effort' => env('DONNA_REPLY_EFFORT', 'medium'),
             'max_tokens' => 16000,
             'max_steps' => 8,
@@ -118,16 +119,12 @@ return [
         ],
 
         'tagging' => [
-            'provider' => 'anthropic',
-            'model' => env('DONNA_TAGGING_MODEL', 'claude-haiku-5-5'),
             'effort' => 'low',
             'max_tokens' => 2000,
             'timeout' => 60,
         ],
 
         'extraction' => [
-            'provider' => 'anthropic',
-            'model' => env('DONNA_EXTRACTION_MODEL', 'claude-sonnet-5-5'),
             'effort' => 'medium',
             'max_tokens' => 32000,
         ],
@@ -511,15 +508,40 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Model catalog
+    |--------------------------------------------------------------------------
+    |
+    | The chat models Donna can use, kept in `ai_models` by a daily sync with
+    | Anthropic's Models API, in Josh's timezone. A new model gets one call
+    | proposing where it could be tried, on `proposal.model` with a few web
+    | searches for its announcement. A switch is only proposed from scores
+    | no older than `score_days`.
+    |
+    */
+
+    'catalog' => [
+        'sync_at' => '04:15',
+        'score_days' => 28,
+
+        'proposal' => [
+            'model' => 'claude-opus-5-5',
+            'effort' => 'medium',
+            'max_tokens' => 4000,
+            'timeout' => 180,
+            'web_search_max_uses' => 3,
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Pricing
     |--------------------------------------------------------------------------
     |
-    | USD per million tokens, from Anthropic's and Voyage's pricing pages as of
-    | November 2026. Cache writes use the 5-minute rate (1.25x input). A model
+    | A chat model's prices are in the model catalog (`ai_models`), entered
+    | by Josh through Donna; a model there without a price costs $0 and is
+    | reported. Only what the catalog doesn't hold is priced here, in USD per
+    | million tokens, from Voyage's pricing page as of November 2026. A model
     | ID reported with a date suffix matches its undated entry.
-    |
-    | `long_context` applies the higher card to a whole request whose prompt
-    | (input including cache reads and writes) exceeds the threshold.
     |
     */
 
@@ -528,48 +550,6 @@ return [
         'web_search_per_request' => 0.01,
 
         'models' => [
-            // The eval judge: the strongest model, where quality matters more than price.
-            'claude-opus-5-5' => [
-                'input' => 4.00,
-                'cache_write' => 5.00,
-                'cache_write_1h' => 8.00,
-                'cache_read' => 0.20,
-                'output' => 20.00,
-            ],
-
-            'claude-sonnet-5-5' => [
-                'input' => 2.00,
-                'cache_write' => 2.50,
-                'cache_write_1h' => 4.00,
-                'cache_read' => 0.10,
-                'output' => 10.00,
-            ],
-
-            // Where Sonnet 5.5's server-side refusal fallback can land.
-            'claude-sonnet-5' => [
-                'input' => 2.00,
-                'cache_write' => 2.50,
-                'cache_write_1h' => 4.00,
-                'cache_read' => 0.20,
-                'output' => 10.00,
-            ],
-
-            'claude-haiku-5-5' => [
-                'input' => 0.10,
-                'cache_write' => 0.125,
-                'cache_write_1h' => 0.20,
-                'cache_read' => 0.01,
-                'output' => 0.50,
-                'long_context' => [
-                    'threshold' => 100_000,
-                    'input' => 0.50,
-                    'cache_write' => 0.625,
-                    'cache_write_1h' => 1.00,
-                    'cache_read' => 0.05,
-                    'output' => 2.50,
-                ],
-            ],
-
             // The first 200M tokens are free; priced at list so the number
             // stays honest once the free tier runs out.
             'voyage-4' => [

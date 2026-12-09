@@ -78,7 +78,10 @@ How Josh's code work is specced, queued and built. Lives in Donna; GitHub only h
 - **Integration** — a connection to an outside service (GitHub first; Gmail, Calendar, Stripe… later). Owns encrypted **Credentials**, keeps a synced copy of what matters in Donna's own tables, and gives her a bundle of tools. Has a status: connected, or failing while any one thing it syncs has given up; each failure is cleared by that same thing syncing cleanly.
 - **Credential** — one secret an Integration needs (an app ID, a private key, a webhook secret, later an OAuth token). Encrypted at rest; written only by the Integration's setup command.
 - **Webhook Delivery** — one event an outside service sent, kept so it is applied exactly once. A log, not memory: pruned after 30 days.
-- **Cost** — one LLM call: model, tokens in/out, USD, and what triggered it (a Message, Job, extraction batch, Eval Run, etc.).
+- **Cost** — one LLM call: model, tokens in/out, USD, and what triggered it (a Message, Job, extraction batch, Eval Run, etc.). Priced from the Model catalog (the embedding model from config); a model the catalog doesn't price is recorded at $0 and reported.
+- **Model** — one chat model Donna could use, as Anthropic's Models API lists it: its status (proposed, active, deprecated, retired), retirement date when given, the API's capability flags, and the price Josh entered (none until he does). Found by a daily sync, with no model call.
+- **Model Capability** — where a Model stands for one of Donna's jobs (reply, tagging, extraction): proposed, approved or rejected by Josh, and its latest eval score and cost per case, from run N on a date.
+- **Capability Setting** — which Model one job uses now, and the margin and floor a switch is weighed by.
 - **Trace** — one model call as it went over the wire: the request body sent, the response, each tool it called (with the provider's error code if one failed), and the Cost it was billed as. For tuning Donna by query; pruned after 90 days.
 
 ---
@@ -202,6 +205,11 @@ Rules that hold everywhere, regardless of phase or which code path is running.
 - A replay never runs a tool. It records what the model asked for and changes nothing anywhere.
 - An Eval Case keeps the request as it was first sent; Josh's verdict is on what he saw, and a replay never changes either.
 - Scores are code wherever code can check them. The judge is a different, stronger model than any it scores, and its agreement with Josh's blind picks is in every report.
+
+**Models**
+- The Model a job uses changes only on Josh's word or his tap. A switch Donna suggests always waits for the tap and is never offered as a Trust Grant; a deprecated or retired Model is reported, never replaced on its own.
+- A Model without a price, not approved for a job, or retired is never set for it or evaluated on it.
+- The choice is code: scores no older than four weeks, the floor, the margin, and the cost per case measured in the runs. A model never picks a model.
 
 **Character**
 - Donna's Character Profile never changes without Josh's approval.

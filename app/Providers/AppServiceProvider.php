@@ -5,6 +5,9 @@ namespace App\Providers;
 use Anthropic\Client;
 use App\Actions\ReplyAttempt;
 use App\Auth\TokenScope;
+use App\Catalog\AnthropicModelList;
+use App\Catalog\Contracts\ModelList;
+use App\Catalog\Models;
 use App\Code\Tasks\Watcher;
 use App\Extraction\AnthropicBatchClient;
 use App\Extraction\Contracts\BatchClient;
@@ -12,6 +15,7 @@ use App\Files\Pdf\ParserExtractor;
 use App\Files\Pdf\PdfTextExtractor;
 use App\Files\Pdf\PopplerExtractor;
 use App\Integrations\GitHub\WorkingCopies;
+use App\Models\AiModel;
 use App\Models\Check;
 use App\Models\CodeTask;
 use App\Models\Comment;
@@ -54,7 +58,14 @@ class AppServiceProvider extends ServiceProvider
         // What a reply has already done to files, kept for the one job writing it.
         $this->app->scoped(ReplyAttempt::class);
 
+        // Which model each capability uses, read once per request or job.
+        $this->app->scoped(Models::class);
+
         $this->app->bind(BatchClient::class, fn (): BatchClient => new AnthropicBatchClient(
+            new Client(apiKey: config('ai.providers.anthropic.key')),
+        ));
+
+        $this->app->bind(ModelList::class, fn (): ModelList => new AnthropicModelList(
             new Client(apiKey: config('ai.providers.anthropic.key')),
         ));
     }
@@ -84,6 +95,7 @@ class AppServiceProvider extends ServiceProvider
             'document' => Document::class,
             'code_task' => CodeTask::class,
             'eval_run' => EvalRun::class,
+            'ai_model' => AiModel::class,
         ]);
 
         // A Code Task follows its pull request: whatever changed Donna's copy of it, a webhook or the catch-up.

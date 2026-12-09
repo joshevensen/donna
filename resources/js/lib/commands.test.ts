@@ -17,6 +17,7 @@ describe('parseCommand', () => {
         ['/drafts', 'drafts'],
         ['/eval', 'eval'],
         ['/files', 'files'],
+        ['/models', 'models'],
         ['/people', 'people'],
         ['/projects', 'projects'],
         ['/repos', 'repos'],

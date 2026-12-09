@@ -240,6 +240,41 @@ export interface CostSummary {
     this_month: CostPeriodReport;
 }
 
+export type CapabilityName = 'reply' | 'tagging' | 'extraction';
+
+/** A capability's model now, with the margin and floor its switches are weighed by (eval scores, 0 to 1). */
+export interface CapabilitySettingSummary {
+    capability: CapabilityName;
+    model_id: string;
+    display_name: string;
+    margin: number;
+    floor: number;
+}
+
+/** Where a model stands for one capability. Money is dollars as text; days are Josh's ("2026-12-03"). */
+export interface ModelCapabilitySummary {
+    fit: 'proposed' | 'approved' | 'rejected' | null;
+    score: number | null;
+    cost_per_case_usd: string | null;
+    scored_on: string | null;
+    in_use: boolean;
+}
+
+/** One model in the catalog. Prices are dollars per million tokens, as text; null until Josh gives them. */
+export interface ModelSummary {
+    model_id: string;
+    display_name: string;
+    status: 'proposed' | 'active' | 'deprecated' | 'retired';
+    retires_on: string | null;
+    price: { input: string; output: string; cache_write: string; cache_write_1h: string; cache_read: string } | null;
+    capabilities: Record<CapabilityName, ModelCapabilitySummary>;
+}
+
+export interface ModelCatalog {
+    settings: CapabilitySettingSummary[];
+    models: ModelSummary[];
+}
+
 /*
  | Josh's code projects, as synced from GitHub. Everything here is read from
  | Donna's own tables: nothing in the app talks to GitHub.

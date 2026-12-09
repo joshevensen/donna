@@ -16,7 +16,7 @@ import { useSession } from '../hooks/useSession';
 import { useKeyboardViewport } from '../hooks/useKeyboardViewport';
 import { useMessages } from '../hooks/useMessages';
 import type { AttachedFile } from '../lib/attachments';
-import { ANSWER_FAILED, formatCosts, formatPeople } from '../lib/answers';
+import { ANSWER_FAILED, formatCosts, formatModels, formatPeople } from '../lib/answers';
 import { COMMANDS, type ParsedCommand, parseCommand } from '../lib/commands';
 import { buildRows } from '../lib/timeline';
 import { groupTasks } from '../lib/tasks';
@@ -28,6 +28,7 @@ const WIDE = '(min-width: 768px)';
 /** The commands that answer in words, each from one read-only endpoint, formatted here. */
 const ANSWERS = {
     cost: () => api.costs().then(formatCosts),
+    models: () => api.models().then(formatModels),
     people: () => api.people().then(formatPeople),
 } satisfies Partial<Record<ParsedCommand['name'], () => Promise<string>>>;
 
@@ -131,6 +132,7 @@ export function ChatPage({ me }: { me: Me }) {
                     return;
 
                 case 'cost':
+                case 'models':
                 case 'people':
                     ANSWERS[command.name]()
                         .then((text) => addNote(text))

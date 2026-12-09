@@ -1,9 +1,10 @@
 <?php
 
+use App\Costs\CostRecorder;
 use App\Costs\Pricing;
-use Tests\TestCase;
-
-uses(TestCase::class);
+use App\Enums\CostPurpose;
+use App\Models\AiModel;
+use Illuminate\Support\Facades\Exceptions;
 
 it('prices uncached input, cache writes, cache reads and output at their own rates', function () {
     // 10,000 prompt tokens: 6,000 read from cache, 1,000 written, 3,000 uncached.
@@ -62,6 +63,21 @@ it('prices a dated model ID as its undated entry', function () {
         ->and($pricing->price('claude-sonnet-5-20260601', 1_000_000, 0, cacheReadTokens: 1_000_000))->toBe('0.200000');
 });
 
-it('returns null for a model with no pricing entry', function () {
-    expect((new Pricing)->price('some-other-model', 1_000, 1_000))->toBeNull();
+// Story 3: the price is Josh's, from the catalog; only what isn't in it (Voyage) is priced from config.
+it('prices a chat model from the catalog, and a model outside it from config', function () {
+    AiModel::query()->where('model_id', 'claude-sonnet-5-5')->update(['input' => 3.00]);
+
+    expect((new Pricing)->price('claude-sonnet-5-5', 1_000_000, 0))->toBe('3.000000')
+        ->and((new Pricing)->price('voyage-4', 1_000_000, 0))->toBe('0.060000');
 });
+
+// Story 3: a call on a model with no price (not in the catalog, or not priced yet) still happened.
+it('records a call on a model without a price at $0 and reports it', function (string $model) {
+    Exceptions::fake();
+    AiModel::factory()->proposed()->create(['model_id' => 'claude-new-6']);
+
+    $cost = app(CostRecorder::class)->record(CostPurpose::Reply, 'anthropic', $model, 1_000, 1_000);
+
+    expect($cost->usd)->toBe('0.000000');
+    Exceptions::assertReported(fn (RuntimeException $exception): bool => str_contains($exception->getMessage(), $model));
+})->with(['not in the catalog' => 'some-other-model', 'not priced yet' => 'claude-new-6']);

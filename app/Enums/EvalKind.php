@@ -13,10 +13,10 @@ enum EvalKind: string
     case Extraction = 'extraction';
 
     /**
-     * The `config/donna.php` models entry Donna uses for it now.
+     * The model Donna uses for it now, from the catalog.
      */
     public function currentModel(): string
     {
-        return config("donna.models.{$this->value}.model");
+        return Capability::from($this->value)->model()->model_id;
     }
 }

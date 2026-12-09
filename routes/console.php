@@ -98,6 +98,21 @@ Schedule::job(new StartWeeklyEvals)
 
 /*
 |--------------------------------------------------------------------------
+| Model catalog
+|--------------------------------------------------------------------------
+|
+| Once a day the catalog is brought in line with Anthropic's list: a new
+| model is proposed to Josh, and one Donna uses that is being retired is
+| news for him. It never changes what she runs on.
+|
+*/
+
+Schedule::command('donna:models:sync')
+    ->dailyAt(config('donna.catalog.sync_at'))
+    ->timezone(config('donna.timezone'));
+
+/*
+|--------------------------------------------------------------------------
 | Housekeeping
 |--------------------------------------------------------------------------
 |

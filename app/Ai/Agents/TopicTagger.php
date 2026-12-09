@@ -3,6 +3,7 @@
 namespace App\Ai\Agents;
 
 use App\Ai\Contracts\TracksCost;
+use App\Enums\Capability;
 use App\Enums\CostPurpose;
 use App\Models\Message;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
@@ -57,12 +58,12 @@ class TopicTagger implements Agent, HasProviderOptions, HasStructuredOutput, Tra
 
     public function provider(): string
     {
-        return config('donna.models.tagging.provider');
+        return Capability::Tagging->model()->provider;
     }
 
     public function model(): string
     {
-        return config('donna.models.tagging.model');
+        return Capability::Tagging->model()->model_id;
     }
 
     public function maxTokens(): int

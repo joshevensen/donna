@@ -119,7 +119,8 @@ class PollExtractions implements ShouldQueue
 
             $cost = $costs->record(
                 purpose: CostPurpose::Extraction,
-                provider: config('donna.models.extraction.provider'),
+                // The batch API is Anthropic's.
+                provider: 'anthropic',
                 model: $result->model,
                 inputTokens: $result->inputTokens,
                 outputTokens: $result->outputTokens,

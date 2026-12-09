@@ -25,7 +25,7 @@ it('waits for the tap before a comparison runs, with an estimate from the frozen
     donnaCalls([['eval_run', ['models' => ['claude-haiku-5-5'], 'kinds' => ['tagging']]]], 'Compare Haiku on tagging.', eval: true);
 
     $action = Action::query()->where('type', ActionType::EvalRun)->sole();
-    $perCase = (50_000 * config('donna.pricing.models.claude-haiku-5-5.input') + 10_000 * config('donna.pricing.models.claude-haiku-5-5.output')) / 1_000_000;
+    $perCase = (50_000 * 0.10 + 10_000 * 0.50) / 1_000_000;
 
     expect($action)
         ->status->toBe(ActionStatus::Pending)
