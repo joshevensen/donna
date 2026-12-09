@@ -514,12 +514,11 @@ return [
     | Pricing
     |--------------------------------------------------------------------------
     |
-    | USD per million tokens, from Anthropic's and Voyage's pricing pages as of
-    | November 2026. Cache writes use the 5-minute rate (1.25x input). A model
+    | A chat model's prices are in the model catalog (`ai_models`), entered
+    | by Josh through Donna; a model there without a price costs $0 and is
+    | reported. Only what the catalog doesn't hold is priced here, in USD per
+    | million tokens, from Voyage's pricing page as of November 2026. A model
     | ID reported with a date suffix matches its undated entry.
-    |
-    | `long_context` applies the higher card to a whole request whose prompt
-    | (input including cache reads and writes) exceeds the threshold.
     |
     */
 
@@ -528,48 +527,6 @@ return [
         'web_search_per_request' => 0.01,
 
         'models' => [
-            // The eval judge: the strongest model, where quality matters more than price.
-            'claude-opus-5-5' => [
-                'input' => 4.00,
-                'cache_write' => 5.00,
-                'cache_write_1h' => 8.00,
-                'cache_read' => 0.20,
-                'output' => 20.00,
-            ],
-
-            'claude-sonnet-5-5' => [
-                'input' => 2.00,
-                'cache_write' => 2.50,
-                'cache_write_1h' => 4.00,
-                'cache_read' => 0.10,
-                'output' => 10.00,
-            ],
-
-            // Where Sonnet 5.5's server-side refusal fallback can land.
-            'claude-sonnet-5' => [
-                'input' => 2.00,
-                'cache_write' => 2.50,
-                'cache_write_1h' => 4.00,
-                'cache_read' => 0.20,
-                'output' => 10.00,
-            ],
-
-            'claude-haiku-5-5' => [
-                'input' => 0.10,
-                'cache_write' => 0.125,
-                'cache_write_1h' => 0.20,
-                'cache_read' => 0.01,
-                'output' => 0.50,
-                'long_context' => [
-                    'threshold' => 100_000,
-                    'input' => 0.50,
-                    'cache_write' => 0.625,
-                    'cache_write_1h' => 1.00,
-                    'cache_read' => 0.05,
-                    'output' => 2.50,
-                ],
-            ],
-
             // The first 200M tokens are free; priced at list so the number
             // stays honest once the free tier runs out.
             'voyage-4' => [
