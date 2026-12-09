@@ -76,36 +76,39 @@ describe('Composer', () => {
         expect(onSend).not.toHaveBeenCalled();
     });
 
-    it('makes Enter a new line everywhere, and Ctrl+Enter, Cmd+Enter or Shift+Enter send', async () => {
+    it('sends with Enter (or Ctrl+Enter or Cmd+Enter), and makes Shift+Enter a new line', async () => {
         const user = userEvent.setup();
         const onSend = vi.fn();
         render(<Composer onSend={onSend} costs={null} discussion={false} onToggleDiscussion={() => {}} />);
         const field = screen.getByLabelText('Message Donna');
 
-        await user.type(field, 'First line{Enter}second line');
+        await user.type(field, 'First line{Shift>}{Enter}{/Shift}second line');
 
         expect(onSend).not.toHaveBeenCalled();
 
-        await user.keyboard('{Control>}{Enter}{/Control}');
+        await user.keyboard('{Enter}');
 
         expect(onSend).toHaveBeenLastCalledWith('First line\nsecond line', []);
         expect(field).toHaveProperty('value', '');
 
-        await user.type(field, 'Again{Meta>}{Enter}{/Meta}');
+        await user.type(field, 'Again{Control>}{Enter}{/Control}');
 
         expect(onSend).toHaveBeenLastCalledWith('Again', []);
 
-        await user.type(field, 'Once more{Shift>}{Enter}{/Shift}');
+        await user.type(field, 'Once more{Meta>}{Enter}{/Meta}');
 
         expect(onSend).toHaveBeenLastCalledWith('Once more', []);
     });
 
-    it('carries a list on with Enter and ends it on an empty item', async () => {
+    it('carries a list on with Shift+Enter and ends it on an empty item', async () => {
         const user = userEvent.setup();
-        render(<Composer onSend={() => {}} costs={null} discussion={false} onToggleDiscussion={() => {}} />);
+        const onSend = vi.fn();
+        render(<Composer onSend={onSend} costs={null} discussion={false} onToggleDiscussion={() => {}} />);
         const field = screen.getByLabelText('Message Donna');
 
-        await user.type(field, '1. one{Enter}two{Enter}{Enter}after');
+        await user.type(field, '1. one{Shift>}{Enter}{/Shift}two{Shift>}{Enter}{Enter}{/Shift}after');
+
+        expect(onSend).not.toHaveBeenCalled();
 
         expect(field).toHaveProperty('value', '1. one\n2. two\nafter');
     });
@@ -115,7 +118,7 @@ describe('Composer', () => {
         render(<Composer onSend={() => {}} costs={null} discussion={false} onToggleDiscussion={() => {}} />);
         const field = screen.getByLabelText('Message Donna');
 
-        await user.type(field, '- one{Enter}two{Tab}');
+        await user.type(field, '- one{Shift>}{Enter}{/Shift}two{Tab}');
 
         expect(field).toHaveProperty('value', '- one\n  - two');
 
@@ -130,13 +133,13 @@ describe('Composer', () => {
         const onSend = vi.fn();
         render(<Composer onSend={onSend} costs={null} discussion={false} onToggleDiscussion={() => {}} />);
 
-        await user.type(screen.getByLabelText('Message Donna'), 'One{Enter}two');
+        await user.type(screen.getByLabelText('Message Donna'), '- One{Enter}two');
 
         expect(onSend).not.toHaveBeenCalled();
 
         await user.click(screen.getByRole('button', { name: 'Send' }));
 
-        expect(onSend).toHaveBeenCalledExactlyOnceWith('One\ntwo', []);
+        expect(onSend).toHaveBeenCalledExactlyOnceWith('- One\n- two', []);
     });
 
     it('keeps the draft across the app being closed, and clears it once sent', async () => {
@@ -150,7 +153,7 @@ describe('Composer', () => {
 
         expect(screen.getByLabelText('Message Donna')).toHaveProperty('value', 'Half a thought');
 
-        await user.type(screen.getByLabelText('Message Donna'), '{Control>}{Enter}{/Control}');
+        await user.type(screen.getByLabelText('Message Donna'), '{Enter}');
 
         expect(storage.draft()).toBe('');
     });

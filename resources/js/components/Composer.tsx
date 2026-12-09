@@ -299,10 +299,11 @@ export function Composer({
 
         const { selectionStart, selectionEnd, value } = event.currentTarget;
 
-        // Enter is always a new line, and on a list line it carries the list on. Cmd+Enter
-        // (Ctrl+Enter off a Mac) or Shift+Enter sends, as does the send button.
+        // With a keyboard and mouse, Enter sends (so do Cmd+Enter and Ctrl+Enter) and Shift+Enter
+        // is a new line. On a phone Enter is always a new line: the send button sends. A new
+        // line on a list line carries the list on.
         if (event.key === 'Enter') {
-            if (event.metaKey || event.ctrlKey || event.shiftKey) {
+            if (event.metaKey || event.ctrlKey || (!event.shiftKey && !isTouchFirst())) {
                 event.preventDefault();
                 submit();
 
