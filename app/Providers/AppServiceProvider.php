@@ -5,6 +5,7 @@ namespace App\Providers;
 use Anthropic\Client;
 use App\Actions\ReplyAttempt;
 use App\Auth\TokenScope;
+use App\Catalog\Models;
 use App\Code\Tasks\Watcher;
 use App\Extraction\AnthropicBatchClient;
 use App\Extraction\Contracts\BatchClient;
@@ -53,6 +54,9 @@ class AppServiceProvider extends ServiceProvider
 
         // What a reply has already done to files, kept for the one job writing it.
         $this->app->scoped(ReplyAttempt::class);
+
+        // Which model each capability uses, read once per request or job.
+        $this->app->scoped(Models::class);
 
         $this->app->bind(BatchClient::class, fn (): BatchClient => new AnthropicBatchClient(
             new Client(apiKey: config('ai.providers.anthropic.key')),
