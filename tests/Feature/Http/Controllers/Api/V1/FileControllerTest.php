@@ -2,9 +2,11 @@
 
 use App\Enums\FileExtraction;
 use App\Enums\FileKind;
+use App\Files\FileLibrary;
 use App\Files\Pdf\PdfTextExtractor;
 use App\Jobs\IndexFile;
 use App\Models\File;
+use App\Models\FileChunk;
 use App\Models\Message;
 use App\Models\Project;
 use App\Models\User;
@@ -14,6 +16,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 
 use function Pest\Laravel\actingAs;
+use function Pest\Laravel\deleteJson;
 use function Pest\Laravel\getJson;
 use function Pest\Laravel\patchJson;
 use function Pest\Laravel\post;
@@ -227,12 +230,65 @@ describe('show', function () {
             ]);
     });
 
+    // Task 45, AC-20: the viewer shows no Delete for a file that belongs to a Code Task.
+    it('says whether the file belongs to a Code Task', function () {
+        $ordinary = File::factory()->markdown()->on(Message::factory()->create())->create();
+        $spec = fileOfATask('spec');
+        $mockup = fileOfATask('mockup');
+
+        getJson("/api/v1/files/{$ordinary->id}")->assertOk()->assertJsonPath('data.task', false);
+        getJson("/api/v1/files/{$spec->id}")->assertOk()->assertJsonPath('data.task', true);
+        getJson("/api/v1/files/{$mockup->id}")->assertOk()->assertJsonPath('data.task', true);
+    });
+
     it('answers 404 for a deleted file', function () {
         $file = File::factory()->markdown()->create();
         $file->delete();
 
         getJson("/api/v1/files/{$file->id}")->assertNotFound();
     });
+});
+
+describe('destroy', function () {
+    // Task 45, AC-18: the same soft delete as Donna's delete_file: deleted_at set, chunks gone, nothing erased.
+    it('soft-deletes a file, taking its chunks, and answers with the file marked deleted', function () {
+        $file = File::factory()->markdown("# Vendor notes\n\nLoad-in is at 7.\n")->kept()->on(Message::factory()->create())->create(['name' => 'vendor-notes.md']);
+        FileChunk::factory()->create(['file_id' => $file->id]);
+
+        deleteJson("/api/v1/files/{$file->id}")
+            ->assertOk()
+            ->assertJsonPath('data.id', $file->id)
+            ->assertJsonPath('data.deleted', true);
+
+        expect(File::withTrashed()->find($file->id))->not->toBeNull()
+            ->and(File::withTrashed()->find($file->id)->trashed())->toBeTrue()
+            ->and(FileChunk::where('file_id', $file->id)->count())->toBe(0);
+
+        getJson('/api/v1/files')->assertOk()->assertJsonPath('data', []);
+        deleteJson("/api/v1/files/{$file->id}")->assertNotFound();
+    });
+
+    // Task 45, AC-19: what Josh deletes in the app, Donna's restore_file brings back.
+    it('leaves a deleted file restorable the way restore_file restores it', function () {
+        Queue::fake([IndexFile::class]);
+        $file = File::factory()->markdown()->kept()->on(Message::factory()->create())->create(['name' => 'vendor-notes.md']);
+
+        deleteJson("/api/v1/files/{$file->id}")->assertOk();
+
+        app(FileLibrary::class)->restore(File::withTrashed()->findOrFail($file->id));
+
+        getJson("/api/v1/files/{$file->id}")->assertOk()->assertJsonPath('data.deleted', false);
+        getJson('/api/v1/files')->assertOk()->assertJsonPath('data.*.id', [$file->id]);
+    });
+
+    // Task 45, AC-20: a task's spec and attachments belong to the task.
+    it('refuses to delete a file that belongs to a Code Task, and leaves it', function (string $as) {
+        $file = fileOfATask($as);
+
+        deleteJson("/api/v1/files/{$file->id}")->assertUnprocessable();
+
+        expect($file->refresh()->trashed())->toBeFalse();
+    })->with(['spec', 'mockup', 'screenshot', 'note', 'result']);
 });
 
 describe('update', function () {
