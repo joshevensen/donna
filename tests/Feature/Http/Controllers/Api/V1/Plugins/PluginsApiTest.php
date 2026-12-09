@@ -6,9 +6,12 @@ use App\Enums\ActionType;
 use App\Enums\CodeTaskFileKind;
 use App\Enums\CodeTaskStatus;
 use App\Enums\CostPurpose;
+use App\Memory\Context\FileInPlay;
+use App\Memory\FileContext;
 use App\Models\Action;
 use App\Models\CodeTask;
 use App\Models\Cost;
+use App\Models\Message;
 use App\Models\PushSubscription;
 use App\Models\Repository;
 use App\Models\User;
@@ -225,6 +228,46 @@ it('replaces the mockup set, keeping each page as one File with versions', funct
 
     plugin('GET', "code-tasks/{$task->id}/files/{$home->id}")->assertOk()->assertHeader('Content-Type', 'text/html; charset=UTF-8')
         ->assertStreamedContent('<!doctype html><p>Home, again</p>');
+});
+
+// Task 44, AC-5: what a mockup run or a build run sends stays with its task, even once Donna has read the task.
+it('keeps a new mockup and new result screenshots out of Files, after Donna reads the task too', function () {
+    $task = CodeTask::factory()->draft()->create();
+    sendFiles($task, [page('home.html'), screenshot('home-empty.png')])->assertOk();
+    $task->update(['status' => CodeTaskStatus::Ready]);
+    $runId = claim($task)->json('run_id');
+    sendFiles($task, [screenshot('built.png', 'result')], $runId)->assertOk();
+
+    [, $listed] = donnaCalls([['code_task_read', ['task' => $task->id]], ['list_files', []]], said: 'What came back for it?');
+
+    actingAs(User::first());
+
+    expect($task->files()->count())->toBe(3)
+        ->and($listed)->toBe('There are no files yet.')
+        ->and(getJson('/api/v1/files')->assertOk()->json('data'))->toBe([])
+        ->and(getJson('/api/v1/files?q=home')->assertOk()->json('data'))->toBe([])
+        ->and(getJson('/api/v1/files?q=built')->assertOk()->json('data'))->toBe([]);
+});
+
+// Task 44, AC-2: a screenshot replaced by a new mockup set is still the task's, even once Donna had read it and it was brought back.
+it('keeps a replaced screenshot out of the files in play and out of Files, even restored', function () {
+    $task = CodeTask::factory()->draft()->create();
+    sendFiles($task, [page('home.html'), screenshot('home-empty.png')])->assertOk();
+    $old = $task->files()->where('kind', 'screenshot')->sole()->file;
+
+    donnaCalls([['code_task_read', ['task' => $task->id]]], said: 'Show me the mockup.');
+    sendFiles($task, [page('home.html'), screenshot('home-full.png')])->assertOk();
+    $inPlay = fn (): array => app(FileContext::class)->inPlay(Message::query()->latest('id')->first())->map(fn (FileInPlay $file): int => $file->file->id)->all();
+
+    expect($old->refresh()->trashed())->toBeTrue()
+        ->and($inPlay())->not->toContain($old->id);
+
+    donnaCalls([['restore_file', ['file' => "#{$old->id}"]]], said: 'Bring the old screenshot back.');
+    actingAs(User::first());
+
+    expect($old->refresh()->trashed())->toBeFalse()
+        ->and($inPlay())->not->toContain($old->id)
+        ->and(getJson('/api/v1/files')->assertOk()->json('data'))->toBe([]);
 });
 
 it('refuses a mockup once the spec is locked', function (CodeTaskStatus $status) {

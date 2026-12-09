@@ -15,6 +15,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Support\Facades\DB;
 
 /**
  * A document that belongs to Donna, not to a message. Every file starts
@@ -171,6 +173,32 @@ class File extends Model
         $query->where(fn (Builder $query) => $query
             ->whereNotNull($query->qualifyColumn('kept_at'))
             ->orWhereHas('messages'));
+    }
+
+    /**
+     * Files that aren't part of a Code Task: neither a task's spec nor
+     * attached to one (a mockup page, a screenshot, a note). Files is for what
+     * Josh and Donna make outside tasks, so the lists, counts and files in play
+     * leave these out; a task's files are still reached through the task, and
+     * by number, so editing a spec and its versions work as before. A file
+     * a task let go of (a screenshot replaced by a new set) is marked with
+     * `meta.code_task_id` when it goes, so it stays the task's.
+     *
+     * @param  Builder<File>  $query
+     */
+    #[Scope]
+    protected function outsideTasks(Builder $query): void
+    {
+        $query
+            ->whereNotExists(fn (QueryBuilder $tasks) => $tasks
+                ->select(DB::raw(1))
+                ->from('code_tasks')
+                ->whereColumn('code_tasks.spec_file_id', $query->qualifyColumn('id')))
+            ->whereNotExists(fn (QueryBuilder $attached) => $attached
+                ->select(DB::raw(1))
+                ->from('code_task_files')
+                ->whereColumn('code_task_files.file_id', $query->qualifyColumn('id')))
+            ->whereNull($query->qualifyColumn('meta').'->code_task_id');
     }
 
     /**

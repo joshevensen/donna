@@ -1926,6 +1926,63 @@ a.button {
     text-underline-offset: 3px;
 }
 
+/* What was sent to a task, under its spec: images as thumbnails, anything else by name. */
+.task-attachments {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: 560px;
+    margin: 24px auto 0;
+}
+
+.task-attachments__title {
+    margin: 0;
+    padding: 0 6px 2px;
+    color: var(--donna-shirt-65);
+    font-size: 0.8125rem;
+    font-weight: 400;
+}
+
+.task-attachments__images {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.task-attachments__thumbnail {
+    display: block;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: 12px;
+    background: var(--donna-raised);
+}
+
+.task-attachments__thumbnail img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.task-attachments__files {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.task-attachments__file {
+    width: 100%;
+    font-size: 0.875rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
 /* Edit mode */
 
 .viewer__editor {

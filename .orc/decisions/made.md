@@ -16,3 +16,7 @@
 
 ## A field only the single-item endpoint should carry
 - `whenLoaded()` on the relation the `show` action alone loads — task 38 — the index stays light with no flag passed from the controller
+- `whenLoaded()` on the relation the `show` action alone loads — task 44 — the task view's attachments ride on `show` like its spec; the list stays as it was
+
+## Leaving some rows out of a list when a migration isn't allowed
+- a query scope (`whereNotExists` on the linking tables) applied where the list is built, not a global scope — task 44 — lookups by id must still reach the rows; a jsonb `meta` mark covers rows whose link is deleted

@@ -176,6 +176,18 @@ describe('index', function () {
 
         getJson('/api/v1/files?q=houston')->assertOk()->assertJsonPath('data.*.id', [$old->id]);
     });
+
+    // Task 44, AC-1, AC-2, AC-6: Files holds what Josh and Donna make outside tasks.
+    it('leaves out a task\'s spec and the files sent to it, listed or searched for, and still lists every other file', function (string $as) {
+        $message = Message::factory()->create();
+        $hidden = fileOfATask($as, $message);
+        fileOfATask($as, kept: true);
+        $ordinary = File::factory()->markdown()->on($message)->create(['name' => 'task-44-chat-notes.md']);
+
+        getJson('/api/v1/files')->assertOk()->assertJsonPath('data.*.id', [$ordinary->id]);
+        getJson('/api/v1/files?q=task-44')->assertOk()->assertJsonPath('data.*.id', [$ordinary->id]);
+        getJson('/api/v1/files?q='.urlencode($hidden->name))->assertOk()->assertJsonPath('data', []);
+    })->with(['spec', 'mockup', 'screenshot', 'note', 'result']);
 });
 
 describe('show', function () {

@@ -501,5 +501,16 @@ export interface CodeTaskSummary {
     pull_request: { number: number; url: string } | null;
 }
 
-/** One Code Task as the task view shows it: the row, and its spec as markdown (null when it has none). */
-export type CodeTaskDetail = CodeTaskSummary & { spec: string | null };
+/** A file sent to a Code Task: a mockup page, a screenshot, a note, or a screenshot of what was built. */
+export interface TaskAttachment {
+    id: number;
+    name: string;
+    kind: FileKind;
+    attached_as: 'mockup' | 'screenshot' | 'note' | 'result';
+}
+
+/**
+ * One Code Task as the task view shows it: the row, its spec as markdown (null when it has none),
+ * and what was sent to it, in the order it was sent (deleted files left out).
+ */
+export type CodeTaskDetail = CodeTaskSummary & { spec: string | null; attachments: TaskAttachment[] };

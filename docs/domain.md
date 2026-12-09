@@ -69,7 +69,7 @@ What is synced, read-only, from where Josh's code lives (GitHub). The names are 
 
 How Josh's code work is specced, queued and built. Lives in Donna; GitHub only holds the code and the Pull Requests.
 
-- **Code Task** — one unit of code work in one Repository: a title, a **tier** (trivial, normal, ui, exploratory), a **risk** (normal, money, auth), a position in the queue, and a **spec**, which is a File (so every edit is a version). Status: idea → draft → ready → building → review → done, with blocked, revise and dropped. Not a Task: a Task is something Josh has to do; a Code Task is something Claude Code builds.
+- **Code Task** — one unit of code work in one Repository: a title, a **tier** (trivial, normal, ui, exploratory), a **risk** (normal, money, auth), a position in the queue, and a **spec**, which is a File (so every edit is a version). Its spec and attachments (mockup pages, screenshots, the note) are the task's own: they stay out of the Files list, the file counts and the files in play, and aren't found by name. They're reached through the task, or by number. Status: idea → draft → ready → building → review → done, with blocked, revise and dropped. Not a Task: a Task is something Josh has to do; a Code Task is something Claude Code builds.
 - **Dependency** — a Code Task that must be done before another can start.
 - **Run** — one Claude Code session working on a Code Task, started by Donna or the schedule. Donna knows its session link and when it started; nothing reports its tokens.
 

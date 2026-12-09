@@ -10,6 +10,9 @@ use App\Models\PullRequest;
 use App\Models\Repository;
 use App\Models\User;
 
+use function Pest\Laravel\actingAs;
+use function Pest\Laravel\getJson;
+
 /*
  | Writing specs with Donna and Josh's word on the queue:
  | create and update are internal actions; ready, go and stop run on his
@@ -37,6 +40,28 @@ it('adds a task in a repo that belongs to a project: a draft with a versioned sp
 })->with([
     'with a spec' => ["## Goal\n\nImport products.\n", CodeTaskStatus::Draft],
     'without' => [null, CodeTaskStatus::Idea],
+]);
+
+// Task 44, AC-5: a new spec is reached through its task, never as a file card or in Files.
+it('writes a new spec without a card on her reply and without it showing in Files', function (Closure $write) {
+    $project = Project::factory()->create(['name' => 'Fibermade']);
+    Repository::factory()->named('fibermade-app')->create(['project_id' => $project->id]);
+
+    $write();
+
+    $spec = CodeTask::query()->sole()->specFile;
+    actingAs(User::query()->firstOrFail());
+
+    expect($spec->body())->toBe("## Goal\n\nImport products.\n")
+        ->and(getJson('/api/v1/messages/'.donnasReply()->id)->assertOk()->json('data.files'))->toBe([])
+        ->and(getJson('/api/v1/files')->assertOk()->json('data'))->toBe([])
+        ->and(getJson('/api/v1/files?q='.urlencode($spec->name))->assertOk()->json('data'))->toBe([]);
+})->with([
+    'creating the task with it' => [fn () => donnaCalls([['code_task_create', ['repository' => 'fibermade-app', 'title' => 'Shopify import', 'tier' => 'normal', 'spec' => "## Goal\n\nImport products.\n"]]])],
+    'starting an idea\'s spec' => [fn () => donnaCalls([['code_task_update', [
+        'task' => CodeTask::factory()->in(Repository::query()->sole())->create(['title' => 'Shopify import'])->id,
+        'start_spec' => "## Goal\n\nImport products.\n",
+    ]]])],
 ]);
 
 it('refuses a task in a repo that is in no project', function () {

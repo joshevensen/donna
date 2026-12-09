@@ -72,7 +72,8 @@ class FileContext
 
     /**
      * Files attached or touched in the last stretch of conversation, plus
-     * any Josh has edited by hand since Donna last replied.
+     * any Josh has edited by hand since Donna last replied. A Code Task's
+     * spec and attachments are left out: they are reached through the task.
      *
      * @return Collection<int, FileInPlay>
      */
@@ -95,6 +96,7 @@ class FileContext
             ->unique();
 
         $files = File::withTrashed()
+            ->outsideTasks()
             ->with(['currentVersion:id,file_id,number,author,summary,created_at', 'people', 'projects', 'topics'])
             ->findMany($fileIds)
             ->sortBy('id');

@@ -22,7 +22,8 @@ class FileLibrary
     /**
      * What "my files" means: kept files first, then the working files used
      * lately. With a search, any file whose name contains it, however old.
-     * Files that were uploaded but never sent with a message aren't listed.
+     * Files that were uploaded but never sent with a message aren't listed,
+     * and neither are a Code Task's spec and attachments.
      *
      * @return Collection<int, File>
      */
@@ -32,6 +33,7 @@ class FileLibrary
 
         return File::query()
             ->inUse()
+            ->outsideTasks()
             ->with('currentVersion:id,file_id,number,author')
             ->when($search !== '', fn (Builder $query) => $query->whereLike('name', '%'.addcslashes($search, '%_\\').'%'))
             ->when($search === '', fn (Builder $query) => $query->where(fn (Builder $query) => $query
@@ -52,8 +54,8 @@ class FileLibrary
     public function counts(): array
     {
         return [
-            'kept' => File::query()->kept()->count(),
-            'working' => File::query()->working()->inUse()->count(),
+            'kept' => File::query()->kept()->outsideTasks()->count(),
+            'working' => File::query()->working()->inUse()->outsideTasks()->count(),
         ];
     }
 

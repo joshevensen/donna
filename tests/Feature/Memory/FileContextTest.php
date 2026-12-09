@@ -258,6 +258,20 @@ it('carries how many files are kept and how many are working, which changes when
     expect(promptFor(Message::factory()->create(['body' => 'And now?']))->prompt)->toContain('Files: 2 kept, 1 working.');
 });
 
+// Task 44, AC-1, AC-2, AC-6: a task's files are not hers and Josh's to bring up, so her memory leaves them out.
+it('leaves a task\'s spec and the files sent to it out of the files in play and the counts, and keeps every other file', function (string $as) {
+    $sent = Message::factory()->create(['body' => 'Here are my notes.']);
+    $hidden = fileOfATask($as, $sent);
+    $keptHidden = fileOfATask($as, kept: true);
+    $ordinary = File::factory()->markdown()->on($sent)->create(['name' => 'chat-notes.md']);
+
+    expect(promptFor(Message::factory()->create(['body' => 'What files do I have?']))->prompt)
+        ->toContain('Files: 0 kept, 1 working.')
+        ->toContain("- file #{$ordinary->id} \"chat-notes.md\"")
+        ->not->toContain("- file #{$hidden->id} ")
+        ->not->toContain("- file #{$keptHidden->id} ");
+})->with(['spec', 'mockup', 'screenshot', 'note', 'result']);
+
 it('remembers that keeping was turned off, so she doesn\'t keep the file again on her own', function () {
     $file = File::factory()->markdown()->kept()->on(Message::factory()->create())->create();
     app(FileLibrary::class)->keep($file, false);

@@ -69,10 +69,7 @@ class TaskFiles
         }
 
         // The rest of the earlier set is replaced.
-        $existing->reject(fn (CodeTaskFile $attached): bool => in_array($attached->id, $kept, true))->each(function (CodeTaskFile $attached): void {
-            $attached->delete();
-            $attached->file->delete();
-        });
+        $existing->reject(fn (CodeTaskFile $attached): bool => in_array($attached->id, $kept, true))->each($this->letGo(...));
 
         $counts = collect($uploads)->countBy(fn (array $upload): string => $upload['kind']->value);
 
@@ -96,14 +93,23 @@ class TaskFiles
         $this->checkAll($uploads);
 
         $task->files()->with('file')->where('kind', CodeTaskFileKind::Result)->where('created_at', '<', $task->claimed_at)->get()
-            ->each(function (CodeTaskFile $attached): void {
-                $attached->delete();
-                $attached->file->delete();
-            });
+            ->each($this->letGo(...));
 
         foreach ($uploads as $upload) {
             $this->attach($task, $upload);
         }
+    }
+
+    /**
+     * Take a file off the task and delete it. It is marked as the task's
+     * first, so it stays out of Files and the files in play even if it is
+     * brought back.
+     */
+    private function letGo(CodeTaskFile $attached): void
+    {
+        $attached->file->update(['meta' => [...($attached->file->meta ?? []), 'code_task_id' => $attached->code_task_id]]);
+        $attached->delete();
+        $attached->file->delete();
     }
 
     /**

@@ -93,10 +93,12 @@ interface PanelProps extends Pick<ViewProps, 'active' | 'back' | 'onBack' | 'onC
     loaded: boolean;
     /** The header once loaded: the bar, and whatever sits under it. */
     header: ReactNode;
+    /** What to say when it is gone (a 404). Most of these views show GitHub's things. */
+    missingText?: string;
     children: ReactNode;
 }
 
-export function ViewerPanel({ label, active, back, onBack, onClose, remote, loaded, header, children }: PanelProps) {
+export function ViewerPanel({ label, active, back, onBack, onClose, remote, loaded, header, missingText = 'This is no longer on GitHub.', children }: PanelProps) {
     const panel = useRef<HTMLElement>(null);
 
     // Opening it, or coming back to it, moves focus here so the keyboard and a screen reader follow.
@@ -141,7 +143,7 @@ export function ViewerPanel({ label, active, back, onBack, onClose, remote, load
 
             {missing ? (
                 <div className="viewer__notice">
-                    <p>This is no longer on GitHub.</p>
+                    <p>{missingText}</p>
                     <button type="button" className="button" onClick={back !== null ? onBack : onClose}>
                         {back !== null ? 'Back' : 'Close'}
                     </button>

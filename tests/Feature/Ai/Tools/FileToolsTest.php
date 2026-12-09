@@ -247,6 +247,27 @@ describe('list_files', function () {
             ->and($none)->toBe('No file\'s name contains "houston".')
             ->and(collect(cardsOnReply())->pluck('id')->all())->toBe([$plan->id]);
     });
+
+    // Task 44, AC-1, AC-2, AC-3, AC-6: a task's files are reached through the task, never through Files.
+    it('leaves a task\'s spec and the files sent to it out of what she lists and finds by name, and still finds every other file', function (string $as) {
+        $message = Message::factory()->create();
+        $hidden = fileOfATask($as, $message);
+        $keptHidden = fileOfATask($as, kept: true);
+        $ordinary = File::factory()->markdown()->on($message)->create(['name' => 'task-44-chat-notes.md']);
+
+        [$listed, $found, $byItsName] = donnaCalls([
+            ['list_files', []],
+            ['list_files', ['q' => 'task-44']],
+            ['list_files', ['q' => $hidden->name]],
+        ], said: 'Show me my files.');
+
+        expect($listed)->toContain("- file #{$ordinary->id} \"task-44-chat-notes.md\"")
+            ->not->toContain("file #{$hidden->id} ")->not->toContain("file #{$keptHidden->id} ")
+            ->and($found)->toContain("- file #{$ordinary->id} \"task-44-chat-notes.md\"")
+            ->not->toContain($hidden->name)->not->toContain($keptHidden->name)
+            ->and($byItsName)->toBe("No file's name contains \"{$hidden->name}\".")
+            ->and(collect(cardsOnReply())->pluck('id')->all())->toBe([$ordinary->id]);
+    })->with(['spec', 'mockup', 'screenshot', 'note', 'result']);
 });
 
 it('tells her plainly when a file she names isn\'t there, is deleted, or could be more than one', function () {

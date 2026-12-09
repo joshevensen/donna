@@ -25,10 +25,11 @@ class FileFinder
             return $query()->find((int) $match[1]) ?? $this->missing((int) $match[1], $deleted);
         }
 
-        $named = $query()->whereRaw('lower(name) = ?', [mb_strtolower($reference)])->latest('id')->get();
+        // A task's files are reached through the task, or by number: never by name.
+        $named = $query()->outsideTasks()->whereRaw('lower(name) = ?', [mb_strtolower($reference)])->latest('id')->get();
 
         if ($named->isEmpty()) {
-            $named = $query()->whereLike('name', '%'.addcslashes($reference, '%_\\').'%')->latest('id')->limit(6)->get();
+            $named = $query()->outsideTasks()->whereLike('name', '%'.addcslashes($reference, '%_\\').'%')->latest('id')->limit(6)->get();
         }
 
         return match (true) {

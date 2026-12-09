@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { api } from '../api/client';
+import { api, fileContentUrl } from '../api/client';
 import type { CodeTaskDetail } from '../api/types';
 import { TaskViewer } from './TaskViewer';
 
@@ -22,6 +22,7 @@ function task(overrides: Partial<CodeTaskDetail> = {}): CodeTaskDetail {
             url: 'https://github.com/joshevensen/fibermade-app/pull/51',
         },
         spec: '## Goal\n\nShops pick colorways and quantities on one page.',
+        attachments: [],
         ...overrides,
     };
 }
@@ -30,10 +31,11 @@ function open(shown: CodeTaskDetail, back: string | null = null) {
     vi.mocked(api.codeTask).mockResolvedValue(shown);
     const onBack = vi.fn();
     const onClose = vi.fn();
+    const onOpen = vi.fn();
 
-    render(<TaskViewer id={shown.id} active back={back} timeZone="America/Chicago" onBack={onBack} onClose={onClose} />);
+    render(<TaskViewer id={shown.id} active back={back} timeZone="America/Chicago" onBack={onBack} onClose={onClose} onOpen={onOpen} />);
 
-    return { onBack, onClose };
+    return { onBack, onClose, onOpen };
 }
 
 /*
@@ -93,5 +95,97 @@ describe('a task', () => {
         await user.click(screen.getByRole('button', { name: 'Back to Drafts' }));
 
         expect(onBack).toHaveBeenCalledOnce();
+    });
+});
+
+/*
+ | Task 44, AC-7, AC-8: below the spec, what was sent to the task. Images are
+ | thumbnails that open the original; anything else is its name, which opens
+ | it read-only in the viewer. No attachments, no section.
+ */
+describe("a task's attachments", () => {
+    it('shows images as thumbnails that open the original, and other files as names that open in the viewer', async () => {
+        const user = userEvent.setup();
+        const { onOpen } = open(
+            task({
+                attachments: [
+                    {
+                        id: 81,
+                        name: 'home.html',
+                        kind: 'html',
+                        attached_as: 'mockup',
+                    },
+                    {
+                        id: 82,
+                        name: 'home-empty.png',
+                        kind: 'image',
+                        attached_as: 'screenshot',
+                    },
+                    {
+                        id: 83,
+                        name: 'note.md',
+                        kind: 'markdown',
+                        attached_as: 'note',
+                    },
+                    {
+                        id: 84,
+                        name: 'built.png',
+                        kind: 'image',
+                        attached_as: 'result',
+                    },
+                ],
+            }),
+        );
+
+        expect(await screen.findByRole('heading', { name: 'Attachments' })).toBeTruthy();
+        // The spec is still shown as before.
+        expect(screen.getByRole('heading', { name: 'Goal' })).toBeTruthy();
+
+        for (const [id, name] of [
+            [82, 'home-empty.png'],
+            [84, 'built.png'],
+        ] as const) {
+            const thumbnail = screen.getByRole('img', { name });
+
+            expect(thumbnail.getAttribute('src')).toBe(fileContentUrl(id, 'preview'));
+            expect(thumbnail.closest('a')?.getAttribute('href')).toBe(fileContentUrl(id));
+        }
+
+        expect(screen.queryByRole('button', { name: 'home-empty.png' })).toBeNull();
+
+        await user.click(screen.getByRole('button', { name: 'home.html' }));
+        await user.click(screen.getByRole('button', { name: 'note.md' }));
+
+        expect(onOpen.mock.calls).toEqual([
+            [{ kind: 'attachment', id: 81 }, 'Task 37'],
+            [{ kind: 'attachment', id: 83 }, 'Task 37'],
+        ]);
+    });
+
+    it('has no Attachments section when nothing was sent to the task', async () => {
+        open(task({ attachments: [] }));
+
+        expect(await screen.findByRole('heading', { name: 'Goal' })).toBeTruthy();
+        expect(screen.queryByText('Attachments')).toBeNull();
+    });
+
+    it('still shows the attachments when the task has no spec, as when its spec was deleted', async () => {
+        open(
+            task({
+                spec: null,
+                attachments: [
+                    {
+                        id: 82,
+                        name: 'home-empty.png',
+                        kind: 'image',
+                        attached_as: 'screenshot',
+                    },
+                ],
+            }),
+        );
+
+        expect(await screen.findByText('This task has no spec yet.')).toBeTruthy();
+        expect(screen.getByRole('heading', { name: 'Attachments' })).toBeTruthy();
+        expect(screen.getByRole('img', { name: 'home-empty.png' }).getAttribute('src')).toBe(fileContentUrl(82, 'preview'));
     });
 });

@@ -430,7 +430,8 @@ function Action({ file, onEdit }: { file: FileDetail; onEdit: () => void }) {
     return <span className="viewer__readonly">Read-only</span>;
 }
 
-function Body({ file }: { file: FileDetail }) {
+/** A file's contents as its kind is shown. The attachment view reuses it, read-only. */
+export function Body({ file }: { file: FileDetail }) {
     if (file.extraction === 'failed') {
         return (
             <div className="viewer__body">
