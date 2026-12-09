@@ -1115,7 +1115,7 @@ export class FakeDonna {
             );
 
             return found
-                ? json(200, { data: { ...found, spec: found.spec ?? null } })
+                ? json(200, { data: { ...found, spec: found.spec ?? null, attachments: [] } })
                 : json(404, { message: "Not found." });
         }
 
