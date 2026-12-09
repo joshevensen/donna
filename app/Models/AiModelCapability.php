@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * the proposal's reason), and its latest score and cost per case, copied
  * from the eval run that measured them.
  */
-#[Fillable(['ai_model_id', 'capability', 'fit', 'reason', 'score', 'cost_per_case_usd', 'eval_run_id', 'scored_at'])]
+#[Fillable(['ai_model_id', 'capability', 'fit', 'recommended', 'reason', 'score', 'cost_per_case_usd', 'eval_run_id', 'scored_at'])]
 class AiModelCapability extends Model
 {
     /** @use HasFactory<AiModelCapabilityFactory> */
@@ -54,6 +54,7 @@ class AiModelCapability extends Model
         return [
             'capability' => Capability::class,
             'fit' => CapabilityFit::class,
+            'recommended' => 'boolean',
             'score' => 'float',
             'cost_per_case_usd' => 'decimal:6',
             'scored_at' => 'datetime',

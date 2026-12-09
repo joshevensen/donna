@@ -508,6 +508,32 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Model catalog
+    |--------------------------------------------------------------------------
+    |
+    | The chat models Donna can use, kept in `ai_models` by a daily sync with
+    | Anthropic's Models API, in Josh's timezone. A new model gets one call
+    | proposing where it could be tried, on `proposal.model` with a few web
+    | searches for its announcement. A switch is only proposed from scores
+    | no older than `score_days`.
+    |
+    */
+
+    'catalog' => [
+        'sync_at' => '04:15',
+        'score_days' => 28,
+
+        'proposal' => [
+            'model' => 'claude-opus-5-5',
+            'effort' => 'medium',
+            'max_tokens' => 4000,
+            'timeout' => 180,
+            'web_search_max_uses' => 3,
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Pricing
     |--------------------------------------------------------------------------
     |

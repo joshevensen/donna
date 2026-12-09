@@ -1,6 +1,7 @@
 <?php
 
 use App\Ai\Agents\Donna;
+use App\Catalog\Contracts\ModelList;
 use App\Enums\MessageAuthor;
 use App\Extraction\Contracts\BatchClient;
 use App\Files\Pdf\ParserExtractor;
@@ -47,6 +48,7 @@ use NotificationChannels\WebPush\WebPushChannel;
 use Symfony\Component\Mime\Email;
 use Tests\Fakes\FakeBatchClient;
 use Tests\Fakes\FakeGitHub;
+use Tests\Fakes\FakeModelList;
 use Tests\TestCase;
 
 /*
@@ -73,6 +75,9 @@ pest()->extend(TestCase::class)
         // Fetching a repository's code is git over the network: it only ever pretends here.
         // Other processes (ripgrep over a fixture repository) run for real.
         Process::fake(["'git' *" => Process::result()]);
+
+        // Anthropic's model list answers from what a test gives it, and is empty otherwise.
+        app()->instance(ModelList::class, new FakeModelList);
         config(['donna.code.working_copies' => storage_path('framework/testing/code-'.getmypid())]);
     })
     ->afterEach(fn () => File::deleteDirectory(config('donna.code.working_copies')))
@@ -293,6 +298,16 @@ function fakePushServices(array $statuses = []): Collection
     config(['donna.push.vapid' => ['subject' => null, 'public_key' => 'public', 'private_key' => 'private']]);
 
     return $sent;
+}
+
+/**
+ * Answer Anthropic's model list with these, each from `FakeModelList::model()`.
+ *
+ * @param  list<array<string, mixed>>  $models
+ */
+function fakeModels(array $models): FakeModelList
+{
+    return tap(new FakeModelList($models), fn (FakeModelList $fake) => app()->instance(ModelList::class, $fake));
 }
 
 /**

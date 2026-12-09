@@ -14,4 +14,7 @@ enum CostPurpose: string
 
     /** A replay of an eval case, or the judge scoring one. Triggered by the Eval Run. */
     case Eval = 'eval';
+
+    /** Proposing where a new model could be tried. Triggered by the model. */
+    case Catalog = 'catalog';
 }

@@ -78,6 +78,8 @@ return new class extends Migration
             $table->foreignId('ai_model_id')->constrained()->cascadeOnDelete();
             $table->string('capability');
             $table->string('fit');
+            // What the proposal call said when the model appeared: worth trying here or not, and why.
+            $table->boolean('recommended')->nullable();
             $table->text('reason')->nullable();
             // The latest score, copied from a finished eval run.
             $table->decimal('score', 5, 4)->nullable();

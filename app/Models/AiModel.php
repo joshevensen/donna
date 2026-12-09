@@ -127,9 +127,9 @@ class AiModel extends Model
     }
 
     /**
-     * Find a model by its ID as a call reports it. A dated ID such as
-     * "claude-sonnet-5-5-20261001" matches its undated row, the longest
-     * that fits.
+     * Find a model by its ID as a call or the Models API reports it. A dated
+     * ID such as "claude-sonnet-5-5-20261001" matches its undated row; a new
+     * model whose ID only starts like an old one ("claude-sonnet-5-7") doesn't.
      *
      * @param  Builder<AiModel>  $query
      */
@@ -138,7 +138,7 @@ class AiModel extends Model
     {
         $query->where(fn (Builder $query) => $query
             ->where('model_id', $modelId)
-            ->orWhereRaw("? like model_id || '-%'", [$modelId]))
+            ->orWhereRaw("? ~ ('^' || model_id || '-[0-9]{8}$')", [$modelId]))
             ->orderByRaw('length(model_id) desc');
     }
 
