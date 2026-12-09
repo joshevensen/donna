@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { api, ApiError } from '../api/client';
 import type { Me, Source } from '../api/types';
 import { AppHeader } from '../components/AppHeader';
+import { AttachmentViewer } from '../components/AttachmentViewer';
 import { Composer } from '../components/Composer';
 import { DocViewer } from '../components/DocViewer';
 import { FileViewer } from '../components/FileViewer';
@@ -338,7 +339,9 @@ export function ChatPage({ me }: { me: Me }) {
                         case 'document':
                             return <DocViewer key={key} {...view} />;
                         case 'task':
-                            return <TaskViewer key={key} {...view} />;
+                            return <TaskViewer key={key} {...view} onOpen={openOver} />;
+                        case 'attachment':
+                            return <AttachmentViewer key={key} {...view} />;
                     }
                 })}
             </aside>
