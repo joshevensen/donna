@@ -33,7 +33,8 @@ class ProjectResource extends JsonResource
             // Josh's own projects need no owner; only someone else's is named.
             'owner' => $project->owner?->kind === PersonKind::Self ? null : $project->owner?->name,
             'summary' => $project->summary,
-            'repositories' => $this->repositories->map(fn (Repository $repository): array => Refs::repository($repository))->all(),
+            // Each with its page on GitHub: a repo on a project card is a link there.
+            'repositories' => $this->repositories->map(fn (Repository $repository): array => [...Refs::repository($repository), 'url' => $repository->url])->all(),
             'open_issues' => $this->openIssues(),
             'open_issues_with_pr' => $this->openIssuesWithPullRequest(),
             'pull_requests' => $this->pullRequests->map(fn (PullRequest $pullRequest): array => Refs::pullRequest($pullRequest))->all(),

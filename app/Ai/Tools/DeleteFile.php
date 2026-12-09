@@ -15,8 +15,8 @@ use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
 
 /**
- * There is no delete button in the app: Josh asks Donna. The delete is
- * soft, so she can bring the file back if he changes his mind.
+ * Josh can delete a file in the viewer, or ask Donna. Either way the
+ * delete is soft, so she can bring the file back if he changes his mind.
  */
 class DeleteFile implements Classified, Tool
 {

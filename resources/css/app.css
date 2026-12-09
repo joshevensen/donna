@@ -11,6 +11,7 @@
     --donna-raised: #1a0b38;
     --donna-hover: #26144a;
     --donna-accent: #7b2cbf;
+    --donna-accent-hover: #8b3fd0;
     --donna-plum: #3c096c;
     --donna-plum-deep: #10002b;
     --donna-charcoal: #211c30;
@@ -18,6 +19,13 @@
     --donna-shirt: #f4ebe1;
     --donna-tie: #10002b;
     --donna-eval: #c77dff;
+
+    /* A task's status in the Tasks list, each at least 5.3:1 on Raised and on Hover. */
+    --donna-status-review: #f5b544;
+    --donna-status-blocked: #f0686e;
+    --donna-status-building: #5aa9f0;
+    --donna-status-ready: #5fc98a;
+    --donna-status-revise: #e58ad0;
 
     --donna-shirt-65: rgb(244 235 225 / 65%);
     --donna-shirt-35: rgb(244 235 225 / 35%);
@@ -123,10 +131,16 @@ button:disabled {
 .side__body {
     flex: 1 1 0;
     min-height: 0;
-    padding: 12px;
+    padding: 16px;
     overflow-y: auto;
     overscroll-behavior: contain;
     background: var(--donna-panel);
+}
+
+@media (min-width: 768px) {
+    .side__body {
+        padding: 20px;
+    }
 }
 
 /* The chat's column: the chat, or on a phone the chat while its tab is chosen. */
@@ -1926,6 +1940,57 @@ a.button {
     text-underline-offset: 3px;
 }
 
+/* Delete, last in Details: Error text and border, never a fill, and asked about once more by name. */
+.viewer__delete-row,
+.viewer__delete-confirm {
+    padding: 8px 20px 12px;
+}
+
+.viewer__delete-confirm {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 0.875rem;
+}
+
+.viewer__delete-question,
+.viewer__delete-note {
+    margin: 0;
+}
+
+.viewer__delete-question {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.viewer__delete-note {
+    color: var(--donna-shirt-65);
+}
+
+.viewer__delete-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.viewer__delete {
+    min-height: 44px;
+    padding: 0 18px;
+    border: 1px solid var(--donna-error);
+    border-radius: 14px;
+    background: transparent;
+    color: var(--donna-error);
+    font-size: 0.9375rem;
+    font-weight: 600;
+}
+
+.viewer__delete:hover:not(:disabled) {
+    background: var(--donna-hover);
+}
+
+.viewer__delete:disabled {
+    opacity: 0.6;
+}
+
 /* What was sent to a task, under its spec: images as thumbnails, anything else by name. */
 .task-attachments {
     display: flex;
@@ -2820,7 +2885,11 @@ button.doc-row:hover {
 }
 
 .side__body .file-listing {
-    gap: 16px;
+    gap: 28px;
+}
+
+.side__body .file-listing__group {
+    gap: 12px;
 }
 
 .side__empty {
@@ -2838,10 +2907,24 @@ button.doc-row:hover {
     margin: 0;
 }
 
-/* A project: its name, a sentence or two, its repos as plain labels, its counts. Not a button: it opens nothing. */
+/* Project cards: one column on a phone, two equal ones in the wide layout. A row's cards stretch to the tallest. */
+.project-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+}
+
+@media (min-width: 768px) {
+    .project-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* A project: its name, its repos as tags that open GitHub, its counts. The card is not a button: only the tags are links. */
 .project-card {
     display: flex;
     flex-direction: column;
+    justify-content: flex-start;
     gap: 4px;
     min-width: 0;
     padding: 12px 14px;
@@ -2851,34 +2934,38 @@ button.doc-row:hover {
 }
 
 .project-card__name {
-    font-size: 0.9375rem;
+    margin-bottom: 6px;
+    font-size: 1.0625rem;
     font-weight: 600;
     overflow-wrap: anywhere;
-}
-
-/* A summary can run long; the card shows the first two lines of it. */
-.project-card__summary {
-    display: -webkit-box;
-    overflow: hidden;
-    color: var(--donna-shirt-65);
-    font-size: 0.875rem;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
 }
 
 .project-card__repos {
     display: flex;
     flex-wrap: wrap;
-    gap: 4px 12px;
-    margin-top: 2px;
+    gap: 6px;
+    margin-bottom: 4px;
 }
 
+/* A repo tag: Shirt on Accent (6.0:1), and Shirt on the hover violet (4.8:1). The one Accent fill besides send. */
 .project-card__repo {
-    color: rgb(244 235 225 / 80%);
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: var(--donna-accent);
+    color: var(--donna-shirt);
     font-family: var(--font-mono);
     font-size: 0.75rem;
+    text-decoration: none;
     overflow-wrap: anywhere;
+}
+
+.project-card__repo:hover {
+    background: var(--donna-accent-hover);
+}
+
+.project-card__repo:focus-visible {
+    outline: 2px solid var(--donna-shirt);
+    outline-offset: 2px;
 }
 
 .project-card__counts {
@@ -2886,27 +2973,54 @@ button.doc-row:hover {
     font-size: 0.8125rem;
 }
 
-/* Tasks and Drafts: a repo heading, a status heading under it in Tasks, then a row per task that wraps on a phone. */
+/* Tasks and Drafts: a repo heading, then a row per task that wraps on a phone. Tasks has a refresh button above. */
 
-.task-group {
+.task-panel {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 12px;
     min-width: 0;
 }
 
-.task-group__title {
-    margin: 0;
-    padding: 0 4px;
-    color: var(--donna-shirt);
+.list-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+}
+
+.list-toolbar__error {
+    color: var(--donna-error);
     font-size: 0.8125rem;
-    font-weight: 600;
+}
+
+/* Quiet: Shirt 65% text, no fill, Hover behind it on a pointer. */
+.list-refresh {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--donna-shirt-65);
+    font-size: 0.8125rem;
+}
+
+.list-refresh:hover:not(:disabled) {
+    background: var(--donna-hover);
+    color: var(--donna-shirt);
+}
+
+.list-refresh:disabled {
+    opacity: 0.6;
 }
 
 .task-list {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 12px;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -2946,6 +3060,47 @@ button.doc-row:hover {
     color: rgb(244 235 225 / 80%);
     font-size: 0.75rem;
     font-variant-numeric: tabular-nums;
+}
+
+/* In Tasks: the number in its status's color, and the status named small under it. */
+.task-row__id {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-start;
+    flex-shrink: 0;
+    line-height: 1.2;
+}
+
+.task-row__id .task-row__number {
+    color: inherit;
+    font-weight: 600;
+}
+
+.task-row__status {
+    font-size: 0.625rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.task-row__id[data-status="review"] {
+    color: var(--donna-status-review);
+}
+
+.task-row__id[data-status="blocked"] {
+    color: var(--donna-status-blocked);
+}
+
+.task-row__id[data-status="building"] {
+    color: var(--donna-status-building);
+}
+
+.task-row__id[data-status="revise"] {
+    color: var(--donna-status-revise);
+}
+
+.task-row__id[data-status="ready"] {
+    color: var(--donna-status-ready);
 }
 
 .task-row__title {

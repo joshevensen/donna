@@ -20,3 +20,12 @@
 
 ## Leaving some rows out of a list when a migration isn't allowed
 - a query scope (`whereNotExists` on the linking tables) applied where the list is built, not a global scope — task 44 — lookups by id must still reach the rows; a jsonb `meta` mark covers rows whose link is deleted
+
+## A change Josh makes himself from the web app (not Donna)
+- call the same service method Donna's tool calls, without logging an Action — task 45 — rename, keep and edit from the app already aren't Actions; Actions is the log of what Donna changes
+
+## A destructive button in the web app
+- outlined in Error red, not an Accent fill, with a confirmation that names the thing — task 45 — design.md reserves Accent fills for send
+
+## A field on a shared ref only one screen needs
+- add it in that screen's resource on top of `Refs::…`, not in the shared ref — task 45 — the project card alone links a repo; every other ref stays `{id, name}`

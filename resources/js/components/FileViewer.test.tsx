@@ -8,7 +8,7 @@ import { FileViewer } from './FileViewer';
 
 vi.mock('../api/client', async (original) => ({
     ...(await original<typeof import('../api/client')>()),
-    api: { file: vi.fn(), saveFile: vi.fn(), updateFile: vi.fn() },
+    api: { file: vi.fn(), saveFile: vi.fn(), updateFile: vi.fn(), deleteFile: vi.fn() },
 }));
 
 function file(overrides: Partial<FileDetail> = {}): FileDetail {
@@ -31,6 +31,7 @@ function file(overrides: Partial<FileDetail> = {}): FileDetail {
         body: '## Fibermade launch plan\n\nSix dyers live by the end of the festival.',
         truncated: false,
         table: null,
+        task: false,
         ...overrides,
     };
 }
@@ -288,6 +289,105 @@ describe('editing a markdown file', () => {
 
         expect(screen.queryByLabelText('File text')).toBeNull();
         expect(storage.editDraft(7)).toBeNull();
+    });
+});
+
+describe('deleting a file', () => {
+    /** Opens Details and returns the section it shows. */
+    async function openDetails(user: ReturnType<typeof userEvent.setup>): Promise<HTMLElement> {
+        const toggle = await screen.findByRole('button', { name: 'Details' });
+
+        await user.click(toggle);
+
+        return document.getElementById(toggle.getAttribute('aria-controls')!)!;
+    }
+
+    // Task 45 AC-16: Delete is tucked inside the opened Details, never in the header.
+    it('offers Delete only inside the opened details, never in the header', async () => {
+        const user = userEvent.setup();
+        const { container } = open(file());
+
+        await screen.findByRole('button', { name: 'Edit' });
+
+        expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull();
+
+        const details = await openDetails(user);
+
+        expect(within(details).getByRole('button', { name: 'Delete' })).toBeTruthy();
+        expect(within(container.querySelector('.viewer__header') as HTMLElement).queryByRole('button', { name: /Delete/ })).toBeNull();
+    });
+
+    // Task 45 AC-17, AC-21: the confirmation names the file, and Cancel changes nothing.
+    it('asks to confirm, naming the file, and Cancel deletes nothing', async () => {
+        const user = userEvent.setup();
+        const { onClose } = open(file());
+
+        const details = await openDetails(user);
+
+        await user.click(within(details).getByRole('button', { name: 'Delete' }));
+
+        expect(screen.getByText('Delete "launch-plan.md"?')).toBeTruthy();
+        expect(screen.getByRole('button', { name: 'Delete launch-plan.md' })).toBeTruthy();
+
+        await user.click(screen.getByRole('button', { name: 'Cancel' }));
+
+        expect(screen.queryByText('Delete "launch-plan.md"?')).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Delete launch-plan.md' })).toBeNull();
+        expect(api.deleteFile).not.toHaveBeenCalled();
+        expect(onClose).not.toHaveBeenCalled();
+        expect(screen.getByRole('heading', { name: 'launch-plan.md' })).toBeTruthy();
+    });
+
+    // Task 45 AC-18, AC-21: confirming deletes it, tells the thread (so Files drops it) and closes the viewer. A 404 means it is already gone: the same outcome.
+    it.each([
+        ['the file comes back deleted', () => vi.mocked(api.deleteFile).mockResolvedValue(file({ deleted: true }))],
+        ['the file was already deleted (404)', () => vi.mocked(api.deleteFile).mockRejectedValue(new ApiError(404, 'Not found'))],
+    ])('deletes the file once confirmed, tells the thread it is deleted, and closes, when %s', async (_case, answer) => {
+        const user = userEvent.setup();
+        const { onFile, onClose } = open(file());
+
+        answer();
+
+        const details = await openDetails(user);
+
+        await user.click(within(details).getByRole('button', { name: 'Delete' }));
+        await user.click(screen.getByRole('button', { name: 'Delete launch-plan.md' }));
+
+        expect(api.deleteFile).toHaveBeenCalledExactlyOnceWith(7);
+        await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+        expect(onFile).toHaveBeenLastCalledWith(expect.objectContaining({ id: 7, deleted: true }));
+    });
+
+    // Task 45 AC-21: a delete that fails says why and leaves the viewer open; a refusal shows the server's own reason.
+    it.each([
+        ['the server fails', new ApiError(500, 'Oops'), "That didn't delete. Try again."],
+        ['the server refuses it (422)', new ApiError(422, 'This file belongs to Task 44.'), 'This file belongs to Task 44.'],
+    ])('says so and stays open when %s', async (_case, error, said) => {
+        const user = userEvent.setup();
+        const { onFile, onClose } = open(file());
+
+        vi.mocked(api.deleteFile).mockRejectedValue(error);
+
+        const details = await openDetails(user);
+
+        await user.click(within(details).getByRole('button', { name: 'Delete' }));
+        await user.click(screen.getByRole('button', { name: 'Delete launch-plan.md' }));
+
+        expect((await screen.findByRole('alert')).textContent).toContain(said);
+        expect(onClose).not.toHaveBeenCalled();
+        expect(onFile).not.toHaveBeenCalledWith(expect.objectContaining({ deleted: true }));
+        expect(screen.getByRole('heading', { name: 'launch-plan.md' })).toBeTruthy();
+    });
+
+    // Task 45 AC-20: a task's spec or attachment belongs to the task.
+    it('offers no Delete for a file that belongs to a Code Task', async () => {
+        const user = userEvent.setup();
+        open(file({ task: true }));
+
+        const details = await openDetails(user);
+
+        expect(within(details).getByRole('link', { name: 'Download' })).toBeTruthy();
+        expect(screen.queryByRole('button', { name: /^Delete/ })).toBeNull();
     });
 });
 

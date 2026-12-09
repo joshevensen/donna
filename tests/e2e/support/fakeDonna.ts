@@ -76,6 +76,7 @@ export interface FakeFile {
     body: string | null;
     truncated: boolean;
     table: { columns: string[]; rows: string[][]; total_rows: number } | null;
+    task: boolean;
 }
 
 export interface FakeMessageFile {
@@ -145,7 +146,7 @@ export interface FakeProject {
     tier: "main" | "secondary" | "fun" | null;
     status: "active" | "parked" | "proposed";
     owner: string | null;
-    repositories: { id: number; name: string }[];
+    repositories: { id: number; name: string; url: string }[];
     open_issues: number;
     open_issues_with_pr: number;
     pull_requests: {
@@ -431,6 +432,7 @@ export class FakeDonna {
             size_bytes: text?.length ?? 2048,
             kept: false,
             deleted: false,
+            task: false,
             extraction: "ready",
             extraction_error: null,
             meta:
@@ -476,6 +478,7 @@ export class FakeDonna {
         const app = { id: 1, name: "fibermade-app" };
         const website = { id: 2, name: "fibermade-website" };
         const donna = { id: 3, name: "donna" };
+        const onGitHub = (repo: { id: number; name: string }) => ({ ...repo, url: `https://github.com/joshevensen/${repo.name}` });
         const fibermade = {
             id: 10,
             name: "Fibermade",
@@ -788,7 +791,7 @@ export class FakeDonna {
                 tier: "main",
                 status: "active",
                 owner: null,
-                repositories: [app, website],
+                repositories: [onGitHub(app), onGitHub(website)],
                 open_issues: 4,
                 open_issues_with_pr: 2,
                 pull_requests: [ref(shopify), ref(wholesale)],
@@ -803,7 +806,7 @@ export class FakeDonna {
                 tier: "main",
                 status: "active",
                 owner: null,
-                repositories: [donna],
+                repositories: [onGitHub(donna)],
                 open_issues: 0,
                 open_issues_with_pr: 0,
                 pull_requests: [],

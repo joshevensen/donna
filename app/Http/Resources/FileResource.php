@@ -72,14 +72,14 @@ class FileResource extends JsonResource
     }
 
     /**
-     * @return array{body: string|null, truncated: bool, table: array{columns: list<string>, rows: list<list<string>>, total_rows: int}|null, subjects: list<array{type: string, name: string}>}
+     * @return array{body: string|null, truncated: bool, table: array{columns: list<string>, rows: list<list<string>>, total_rows: int}|null, subjects: list<array{type: string, name: string}>, task: bool}
      */
     private function content(): array
     {
         $body = $this->body();
 
-        // Who and what the file is linked to, for the viewer's details.
-        $about = ['subjects' => $this->resource->subjects()];
+        // Who and what the file is linked to, for the viewer's details, and whether it is a Code Task's (no Delete for those).
+        $about = ['subjects' => $this->resource->subjects(), 'task' => $this->resource->belongsToTask()];
 
         if ($body === null) {
             return ['body' => null, 'truncated' => false, 'table' => null, ...$about];

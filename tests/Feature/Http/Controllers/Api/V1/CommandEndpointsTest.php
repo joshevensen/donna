@@ -66,7 +66,7 @@ it('lists the projects that are not dropped, by name, with the owner only when i
                 [
                     'id' => $fibermade->id, 'name' => 'fibermade', 'tier' => 'main', 'status' => 'active', 'owner' => null,
                     'summary' => 'The marketplace for indie dyers. Six dyers live by launch.',
-                    'repositories' => [['id' => $app->id, 'name' => 'fibermade-app']], 'open_issues' => 0, 'open_issues_with_pr' => 0, 'pull_requests' => [],
+                    'repositories' => [['id' => $app->id, 'name' => 'fibermade-app', 'url' => $app->url]], 'open_issues' => 0, 'open_issues_with_pr' => 0, 'pull_requests' => [],
                     'task_count' => 5, 'draft_count' => 2,
                 ],
                 ['id' => $garage->id, 'name' => 'Garage gym', 'tier' => null, 'status' => 'proposed', 'owner' => 'Kristen', 'summary' => null, ...$noCode, ...$nothingQueued],

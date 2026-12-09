@@ -11,6 +11,7 @@ function file(overrides: Partial<FileDetail> = {}): FileDetail {
         size_bytes: 3072,
         kept: true,
         deleted: false,
+        task: false,
         extraction: 'ready',
         extraction_error: null,
         meta: {},

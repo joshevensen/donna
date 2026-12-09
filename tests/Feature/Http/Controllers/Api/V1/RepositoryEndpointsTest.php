@@ -77,7 +77,11 @@ it('gives each project its line across all of its repos, and counts the repos in
         ->assertJsonPath('data.0', [
             'id' => $project->id, 'name' => 'Fibermade', 'tier' => 'main', 'status' => 'active', 'owner' => null,
             'summary' => null,
-            'repositories' => [['id' => $app->id, 'name' => 'fibermade-app'], ['id' => $site->id, 'name' => 'fibermade-website']],
+            // Task 45, AC-7: each repo carries its page on GitHub, which the card's tag links to.
+            'repositories' => [
+                ['id' => $app->id, 'name' => 'fibermade-app', 'url' => 'https://github.com/joshevensen/fibermade-app'],
+                ['id' => $site->id, 'name' => 'fibermade-website', 'url' => 'https://github.com/joshevensen/fibermade-website'],
+            ],
             'open_issues' => 2,
             'open_issues_with_pr' => 1,
             'pull_requests' => [
