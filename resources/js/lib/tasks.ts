@@ -1,13 +1,13 @@
 import type { CodeTaskStatus, CodeTaskSummary } from '../api/types';
 
 /*
- | What `/tasks` and `/drafts` list, and in what order. The server sends every
+ | What the Tasks and Drafts lists show, and in what order. The server sends every
  | task; which ones show, and how they group, is decided here.
  */
 
 export type TaskList = 'active' | 'drafts';
 
-/** The statuses `/tasks` shows, what needs Josh first. A task sent back for changes is being built again, so it sits with building. */
+/** The statuses Tasks shows, what needs Josh first. A task sent back for changes is being built again, so it sits with building. */
 const ACTIVE_ORDER: { title: string; statuses: CodeTaskStatus[] }[] = [
     { title: 'Review', statuses: ['review'] },
     { title: 'Blocked', statuses: ['blocked'] },
@@ -18,7 +18,7 @@ const ACTIVE_ORDER: { title: string; statuses: CodeTaskStatus[] }[] = [
 const DRAFT_STATUSES: CodeTaskStatus[] = ['draft', 'idea'];
 
 export interface TaskGroup {
-    /** The status heading; null for `/drafts`, which is grouped by repo only. */
+    /** The status heading; null for Drafts, which is grouped by repo only. */
     title: string | null;
     tasks: CodeTaskSummary[];
 }

@@ -142,16 +142,6 @@ export function ExternalIcon(props: IconProps) {
     );
 }
 
-/** A repo: a closed book. */
-export function RepoIcon(props: IconProps) {
-    return (
-        <Icon strokeWidth={1.7} {...props}>
-            <path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z" />
-            <path d="M5 17a3 3 0 0 1 3-3h11" />
-        </Icon>
-    );
-}
-
 export function IssueIcon(props: IconProps) {
     return (
         <Icon strokeWidth={2.2} {...props}>
@@ -217,6 +207,38 @@ export function SkipIcon(props: IconProps) {
     return (
         <Icon strokeWidth={2.6} {...props}>
             <path d="M7 12h10" />
+        </Icon>
+    );
+}
+
+/* The tab bar's: a folder for Projects, a checklist for Tasks, a pencil for Drafts. */
+
+export function FolderIcon(props: IconProps) {
+    return (
+        <Icon strokeWidth={1.8} {...props}>
+            <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+        </Icon>
+    );
+}
+
+export function ChecklistIcon(props: IconProps) {
+    return (
+        <Icon strokeWidth={1.8} {...props}>
+            <path d="M10 6h10" />
+            <path d="M10 12h10" />
+            <path d="M10 18h10" />
+            <path d="M4 6l1.5 1.5L8 5" />
+            <path d="M4 12l1.5 1.5L8 11" />
+            <path d="M4 18l1.5 1.5L8 17" />
+        </Icon>
+    );
+}
+
+export function PencilIcon(props: IconProps) {
+    return (
+        <Icon strokeWidth={1.8} {...props}>
+            <path d="M4 20h4L19 9l-4-4L4 16z" />
+            <path d="M13.5 6.5l4 4" />
         </Icon>
     );
 }

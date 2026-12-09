@@ -8,24 +8,24 @@ describe('COMMANDS', () => {
         expect(texts).toEqual([...texts].sort());
         expect(COMMANDS.every((command) => command.text === `/${command.name}` && command.description !== '')).toBe(true);
     });
+
+    // Task 38, AC-14: the lists moved out of the chat, so their commands and picker entries are gone.
+    it('holds only the commands that stay once the lists have their own place', () => {
+        expect(COMMANDS.map((command) => command.text)).toEqual(['/cost', '/decline', '/doc', '/eval', '/models', '/people', '/settings']);
+    });
 });
 
 describe('parseCommand', () => {
     it.each([
         ['/cost', 'cost'],
         ['/decline', 'decline'],
-        ['/drafts', 'drafts'],
         ['/eval', 'eval'],
-        ['/files', 'files'],
         ['/models', 'models'],
         ['/people', 'people'],
-        ['/projects', 'projects'],
-        ['/repos', 'repos'],
         ['/settings', 'settings'],
-        ['/tasks', 'tasks'],
-        ['/DRAFTS', 'drafts'],
+        ['/PEOPLE', 'people'],
         ['  /COST  ', 'cost'],
-        ['/Projects\n', 'projects'],
+        ['/Decline\n', 'decline'],
         ['\t/SeTTings ', 'settings'],
     ])('handles %j on the device', (text, name) => {
         expect(parseCommand(text)).toEqual({ name, args: [] });
@@ -65,6 +65,14 @@ describe('parseCommand', () => {
         '/docs/vision.md',
         'what is /cost',
         'cost',
+        // Task 38, AC-14: the five commands the lists replaced are ordinary messages for Donna now.
+        '/projects',
+        '/repos',
+        '/tasks',
+        '/drafts',
+        '/files',
+        '/Projects\n',
+        '/DRAFTS',
     ])('sends %j as an ordinary message', (text) => {
         expect(parseCommand(text)).toBeNull();
     });

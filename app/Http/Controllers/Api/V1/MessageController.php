@@ -30,7 +30,8 @@ class MessageController extends Controller
      * what is newer than that message, oldest first: how a client that is
      * already showing the conversation picks up what it hasn't seen. Either way
      * `meta.failed_jobs` says how many background jobs have failed, and
-     * `meta.costs` what Donna has cost today and this month.
+     * `meta.costs` what Donna has cost today and this month, and where the
+     * month is heading.
      */
     public function index(IndexMessagesRequest $request, Presence $presence, CostReport $costs): AnonymousResourceCollection
     {
@@ -53,16 +54,18 @@ class MessageController extends Controller
 
         $page = $messages->take($limit);
         $next = $messages->count() > $limit ? $page->last()->id : null;
+        $month = $costs->totalCents(CostPeriod::ThisMonth);
 
         return MessageResource::collection($page)->additional([
             'meta' => [
                 ...($newer ? ['next_after' => $next] : ['next_before' => $next]),
                 // Jobs that gave up after their retries: the app shows a strip until they are cleared.
                 'failed_jobs' => DB::table('failed_jobs')->count(),
-                // Spend so far today and this month (the cycle), by Josh's clock, for the line under the input.
+                // Spend so far today and this month (the cycle), by Josh's clock, and the month's projection, for the header.
                 'costs' => [
                     'today' => $costs->totalUsd(CostPeriod::Today),
-                    'cycle' => $costs->totalUsd(CostPeriod::ThisMonth),
+                    'cycle' => $costs->dollars($month),
+                    'projected' => $costs->projectedUsd($month),
                 ],
             ],
         ]);

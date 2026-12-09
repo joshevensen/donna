@@ -64,6 +64,16 @@ class Project extends Model
     }
 
     /**
+     * The Code Tasks in its queue, of every status.
+     *
+     * @return HasMany<CodeTask, $this>
+     */
+    public function codeTasks(): HasMany
+    {
+        return $this->hasMany(CodeTask::class);
+    }
+
+    /**
      * Whether Josh has agreed to track it and has not dropped it.
      */
     public function isTracked(): bool

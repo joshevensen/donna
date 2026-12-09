@@ -1,31 +1,22 @@
-import { expect, test } from './support/test';
+import { daysAgo, expect, test } from './support/test';
 
 /*
- | Josh's code projects, read in the app: /repos, /tasks and /projects answer
- | from what was synced, in the viewer or as cards. None of it reaches Donna.
+ | Josh's code, read in the app from what was synced: an issue or pull
+ | request opened from what Donna cites, and a doc found with /doc. None of
+ | it reaches Donna. (Projects, tasks and drafts are the lists: lists.spec.ts.)
  */
 
-test('/repos lists the repos by project, and a repo opens to its issues, an issue to its body, comments and linked pull request', async ({ page, donna }) => {
+// Task 38: /repos is gone, and a repo opens no view of its own. What was synced from one still opens from where Donna cites it.
+test('a source opens an issue to its body, comments and linked pull request, and the pull request goes Back to it', async ({ page, donna }) => {
     donna.seedRepos();
+    donna.said('donna', 'The Shopify import has a pull request waiting.', daysAgo(0, '08:00'), {
+        sources: [{ type: 'repo', label: "fibermade-app #42 Migrate a Shopify store's products and stock", open: { type: 'issue', id: 42 } }],
+    });
 
     await page.goto('/');
-    await page.getByLabel('Message Donna').fill('/repos');
-    await page.getByRole('button', { name: 'Send' }).click();
-
-    await expect(page.getByRole('region', { name: 'Fibermade' }).getByRole('button', { name: 'Open repo fibermade-website' })).toBeVisible();
-    await expect(page.getByRole('region', { name: 'Not in a project' }).getByRole('button', { name: 'Open repo ptrnformat/pattern-parser' })).toBeVisible();
-
-    await page.getByRole('button', { name: 'Open repo fibermade-app' }).click();
-
-    const repo = page.getByRole('region', { name: 'fibermade-app', exact: true });
-
-    // Issues is the tab it opens on, grouped by milestone, each issue with its pull request.
-    await expect(repo.getByRole('tab', { name: 'Issues 4' })).toHaveAttribute('aria-selected', 'true');
-    await expect(repo.getByRole('region', { name: 'Launch' }).getByText(/Launch · due Jan 25, \d{4} · 3 open/)).toBeVisible();
-    await expect(repo.getByRole('region', { name: 'No milestone' }).getByText('Yarn weight filter is case-sensitive')).toBeVisible();
-    await expect(repo.getByRole('button', { name: /Open issue 44/ }).getByText('PR #51')).toBeVisible();
-
-    await repo.getByRole('button', { name: /Open issue 42/ }).click();
+    await page.getByText('The Shopify import has a pull request waiting.').click();
+    await page.getByRole('button', { name: '1 source' }).click();
+    await page.getByRole('dialog', { name: 'What Donna looked at' }).getByRole('button', { name: /fibermade-app #42/ }).click();
 
     const issue = page.getByRole('region', { name: /fibermade-app #42/ });
 
@@ -47,67 +38,8 @@ test('/repos lists the repos by project, and a repo opens to its issues, an issu
     await page.getByRole('button', { name: 'Back to fibermade-app #42' }).click();
     await expect(issue.getByRole('heading', { level: 1 })).toBeVisible();
 
-    await page.getByRole('button', { name: 'Back to fibermade-app', exact: true }).click();
-    await expect(repo.getByRole('tab', { name: 'Issues 4' })).toBeVisible();
-
-    expect(donna.sends).toHaveLength(0);
-});
-
-test('/tasks lists what is in flight by repo and status with a PR link, /drafts lists the rest, and neither reaches Donna', async ({ page, donna }) => {
-    const task = (id: number, title: string, status: string, pull_request: { number: number; url: string } | null) => ({ id, label: `Task ${id}`, title, status, repository: { id: 1, name: 'donna' }, pull_request });
-
-    donna.codeTasks = [
-        task(6, 'Tasks command', 'review', { number: 25, url: 'https://github.com/joshevensen/donna/pull/25' }),
-        task(7, 'Queue view', 'ready', null),
-        task(8, 'An idea', 'idea', null),
-        task(9, 'Shipped', 'done', null),
-    ];
-
-    await page.goto('/');
-    await page.getByLabel('Message Donna').fill('/tasks');
-    await page.getByRole('button', { name: 'Send' }).click();
-
-    await expect(page.getByRole('link', { name: 'PR #25' })).toHaveAttribute('href', 'https://github.com/joshevensen/donna/pull/25');
-    await expect(page.getByText('Queue view')).toBeVisible();
-    await expect(page.getByText('An idea')).toHaveCount(0);
-
-    await page.getByLabel('Message Donna').fill('/drafts');
-    await page.getByRole('button', { name: 'Send' }).click();
-
-    await expect(page.getByText('An idea')).toBeVisible();
-
-    expect(donna.sends).toHaveLength(0);
-});
-
-test('/tasks and /drafts say so when there is nothing to list', async ({ page, donna }) => {
-    donna.codeTasks = [];
-
-    await page.goto('/');
-    await page.getByLabel('Message Donna').fill('/tasks');
-    await page.getByRole('button', { name: 'Send' }).click();
-    await expect(page.getByText('Nothing in flight.')).toBeVisible();
-
-    await page.getByLabel('Message Donna').fill('/drafts');
-    await page.getByRole('button', { name: 'Send' }).click();
-    await expect(page.getByText('No drafts or ideas.')).toBeVisible();
-});
-
-test('/projects shows a line per project: its open issues, and each open pull request with its CI in words', async ({ page, donna }) => {
-    donna.seedRepos();
-
-    await page.goto('/');
-    await page.getByLabel('Message Donna').fill('/projects');
-    await page.getByRole('button', { name: 'Send' }).click();
-
-    const fibermade = page.getByRole('button', { name: 'Open project Fibermade' });
-
-    await expect(fibermade).toContainText('Main · fibermade-app, fibermade-website');
-    await expect(fibermade).toContainText('4 open issues, 2 with a PR');
-    await expect(fibermade.getByText('#48 Passing')).toBeVisible();
-    await expect(fibermade.getByText('#51 Failing')).toBeVisible();
-
-    await expect(page.getByRole('button', { name: 'Open project Donna' })).toContainText('No open issues · no open PRs');
-    await expect(page.getByText("1 repo isn't in a project.")).toBeVisible();
+    await issue.getByRole('button', { name: 'Close' }).click();
+    await expect(issue).toBeHidden();
 
     expect(donna.sends).toHaveLength(0);
 });

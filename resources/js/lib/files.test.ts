@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { arrivalLabel, type CardFile, cardLine, describeFile, formatSize, isNumeric, numericColumns, sizeDetail, splitPages, withState } from './files';
+import { type CardFile, cardLine, describeFile, formatSize, isNumeric, numericColumns, sizeDetail, splitPages, withState } from './files';
 
 function card(overrides: Partial<CardFile> = {}): CardFile {
     return { id: 1, name: 'stripe-payouts-nov.csv', kind: 'csv', size_bytes: 49_152, meta: { rows: 1284 }, kept: false, deleted: false, ...overrides };
@@ -63,16 +63,6 @@ describe('withState', () => {
 
         expect(withState(card(), states)).toMatchObject({ name: 'payouts.csv', kept: true, deleted: false });
         expect(withState(card({ id: 2 }), states)).toMatchObject({ name: 'stripe-payouts-nov.csv', kept: false });
-    });
-});
-
-describe('arrivalLabel', () => {
-    const now = new Date('2026-11-27T21:00:00Z');
-
-    it('gives the time for today and only the day before that, in Josh’s timezone', () => {
-        expect(arrivalLabel('2026-11-27T20:14:00Z', 'America/Chicago', now)).toBe('Today, 2:14 PM');
-        expect(arrivalLabel('2026-11-24T20:14:00Z', 'America/Chicago', now)).toBe('Tuesday, Nov 24');
-        expect(arrivalLabel('2026-11-03T20:14:00Z', 'America/Chicago', now)).toBe('Nov 3');
     });
 });
 

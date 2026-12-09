@@ -77,13 +77,44 @@ class CostReport
      */
     public function totalUsd(CostPeriod $period): string
     {
+        return $this->dollars($this->totalCents($period));
+    }
+
+    /**
+     * The total for a period in whole cents, rounded half up by the database.
+     */
+    public function totalCents(CostPeriod $period): int
+    {
         [$from, $until] = $period->bounds(CarbonImmutable::now(config('donna.timezone')));
 
-        $total = Cost::query()
+        return (int) Cost::query()
+            ->toBase()
             ->when($from, fn ($query) => $query->where('created_at', '>=', $from->utc()))
             ->where('created_at', '<', $until->utc())
-            ->sum('usd');
+            ->selectRaw('round(coalesce(sum(usd), 0) * 100) as cents')
+            ->value('cents');
+    }
 
-        return number_format((float) $total, 2, '.', '');
+    /**
+     * Where this month is heading: month to date, divided by the days elapsed
+     * (today counts, so the first of the month is one), times the days in the
+     * month, all by Josh's calendar. Pass the month to date in cents when it
+     * is already known, to save the query.
+     */
+    public function projectedUsd(?int $monthToDateCents = null): string
+    {
+        $now = CarbonImmutable::now(config('donna.timezone'));
+        $cents = $monthToDateCents ?? $this->totalCents(CostPeriod::ThisMonth);
+
+        // Integer division with half the divisor added first: rounds half up, no floats.
+        return $this->dollars(intdiv($cents * $now->daysInMonth * 2 + $now->day, $now->day * 2));
+    }
+
+    /**
+     * Whole cents as a dollar figure with two decimals.
+     */
+    public function dollars(int $cents): string
+    {
+        return sprintf('%d.%02d', intdiv($cents, 100), $cents % 100);
     }
 }

@@ -32,6 +32,7 @@ describe('formatCosts', () => {
         const costs: CostSummary = {
             today: nothing,
             this_month: { total_usd: '0.42', calls: 18, by_purpose: { embedding: { usd: '0.01', calls: 3 }, reply: { usd: '0.41', calls: 15 } }, code_runs: 0, code_run_minutes: 0 },
+            projected_usd: '1.30',
         };
 
         expect(formatCosts(costs)).toBe('**Today** — Nothing yet.\n\n**This month** — $0.42 · 18 calls\n\n- Embedding $0.01 · 3\n- Reply $0.41 · 15');
@@ -40,7 +41,7 @@ describe('formatCosts', () => {
     it('says "1 call", not "1 calls"', () => {
         const once = { total_usd: '0.01', calls: 1, by_purpose: { tagging: { usd: '0.01', calls: 1 } }, code_runs: 0, code_run_minutes: 0 };
 
-        expect(formatCosts({ today: once, this_month: once })).toBe(
+        expect(formatCosts({ today: once, this_month: once, projected_usd: '0.31' })).toBe(
             '**Today** — $0.01 · 1 call\n\n- Tagging $0.01 · 1\n\n**This month** — $0.01 · 1 call\n\n- Tagging $0.01 · 1',
         );
     });
@@ -49,7 +50,7 @@ describe('formatCosts', () => {
     it('counts code runs in runs and minutes, not dollars', () => {
         const runs = { total_usd: '0.00', calls: 0, by_purpose: {}, code_runs: 2, code_run_minutes: 47 };
 
-        expect(formatCosts({ today: nothing, this_month: runs })).toBe('**Today** — Nothing yet.\n\n**This month** — $0.00 · 0 calls\n\n- Code runs · 2 runs · 47 min');
+        expect(formatCosts({ today: nothing, this_month: runs, projected_usd: '0.00' })).toBe('**Today** — Nothing yet.\n\n**This month** — $0.00 · 0 calls\n\n- Code runs · 2 runs · 47 min');
     });
 });
 

@@ -1,15 +1,14 @@
-import { type MouseEvent, type Ref, useCallback, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
-import type { AppAction, Approval, ProjectSummary, Source } from '../api/types';
+import { type MouseEvent, type Ref, type RefObject, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
+import type { AppAction, Approval, Source } from '../api/types';
 import { timeLabel } from '../lib/dates';
-import { arrivalLabel } from '../lib/files';
 import type { PushResult } from '../lib/push';
-import { type BubbleRow, bubbleRadius, isCodeOnly, type ListedFile, type NoteCards, type Row } from '../lib/timeline';
+import { type BubbleRow, bubbleRadius, isCodeOnly, type Row } from '../lib/timeline';
 import type { ViewTarget } from '../lib/viewing';
 import { ActionButton } from './ActionButton';
 import { ApprovalCard } from './ApprovalCard';
 import { FileCard } from './FileCard';
 import { AlertIcon, RetryIcon } from './icons';
-import { MatchListing, ProjectListing, RepoListing, TaskListing } from './Listings';
+import { MatchListing } from './Listings';
 import { Markdown } from './Markdown';
 
 /** Closer to the newest message than this, and a new one scrolls into view. */
@@ -27,6 +26,11 @@ interface Props {
     ref?: Ref<ThreadHandle>;
     rows: Row[];
     timeZone: string;
+    /**
+     * The page scrolls the messages, not the thread: two columns from 768px,
+     * where the lists stay put beside it. On a phone the thread scrolls itself.
+     */
+    pageScroll?: boolean;
     hasOlder: boolean;
     loadingOlder: boolean;
     onLoadOlder: () => void;
@@ -35,65 +39,141 @@ interface Props {
     onRetryReply: (id: number) => void;
     onShowSources: (sources: Source[]) => void;
     onOpenFile: (id: number) => void;
-    /** Open a repo, or something a lookup found, in the viewer. */
+    /** Open something a lookup found, or one of her sources, in the viewer. */
     onOpen: (target: ViewTarget) => void;
-    /** A project in the answer to /projects was tapped. */
-    onProject: (project: ProjectSummary) => void;
-    /** Run a command named in an answer, as if it had been typed. */
-    onCommand: (text: string) => void;
     runAction: (type: AppAction['type']) => Promise<PushResult>;
     /** A tap on an approval card's Approve or Decline. */
     onDecide: (id: number, decision: 'approve' | 'decline') => Promise<Approval>;
 }
 
-export function Thread({
-    ref,
-    rows,
-    timeZone,
-    hasOlder,
-    loadingOlder,
-    onLoadOlder,
-    onRetrySend,
-    onDiscardSend,
-    onRetryReply,
-    onShowSources,
-    onOpenFile,
-    onOpen,
-    onProject,
-    onCommand,
-    runAction,
-    onDecide,
-}: Props) {
-    const scroller = useRef<HTMLDivElement>(null);
-    const [openKey, setOpenKey] = useState<string | null>(null);
+/** What the page scrolls: the document. */
+function page(): Element {
+    return document.scrollingElement ?? document.documentElement;
+}
 
-    // Where the view was before this render. The column is reversed, so scrollTop is 0 at the
-    // newest message and goes negative toward older ones.
-    const before = useRef({ height: 0, top: 0, lastKey: '' });
+/** How far the page is scrolled up from the newest message. */
+function pageFromBottom(): number {
+    return page().scrollHeight - window.innerHeight - window.scrollY;
+}
+
+/** What the thread showed, for the next render to tell what changed. */
+interface Shown {
+    /** The newest row. */
+    lastKey: string;
+    /** The oldest message. */
+    firstKey: string;
+    loadingOlder: boolean;
+}
+
+/**
+ * From 768px the page scrolls the messages. A new message pulls the page down only when it was at the
+ * bottom (or Josh just sent one), earlier messages coming in above leave what's on screen where it was,
+ * and the thread growing for any other reason (an image loading, a bubble opening) keeps the page at
+ * the bottom when it was there. Returns what jumps to the newest message.
+ */
+function usePageScroll(active: boolean, shown: Shown, thread: RefObject<HTMLDivElement | null>, maybeLoadOlder: () => void): () => void {
+    // The page before this render: how tall, its scrollY, and how far that is from the newest message.
+    // `shown` is null while the thread scrolls itself, so coming back starts at the bottom.
+    const before = useRef<{ height: number; top: number; fromBottom: number; shown: Shown | null }>({ height: 0, top: 0, fromBottom: 0, shown: null });
     const jump = useRef(false);
 
-    useImperativeHandle(ref, () => ({
-        scrollToBottom: () => {
-            jump.current = true;
+    useLayoutEffect(() => {
+        const previous = before.current;
 
-            if (scroller.current) {
-                scroller.current.scrollTop = 0;
+        if (!active) {
+            previous.shown = null;
+
+            return;
+        }
+
+        const height = page().scrollHeight;
+
+        if (previous.shown === null || (shown.lastKey !== previous.shown.lastKey && (jump.current || previous.fromBottom < NEAR_BOTTOM_PX))) {
+            window.scrollTo(0, height);
+        } else if (height !== previous.height && (shown.firstKey !== previous.shown.firstKey || shown.loadingOlder !== previous.shown.loadingOlder)) {
+            // Earlier messages came in above: hold what's on screen still while the page grows over it.
+            window.scrollTo(0, previous.top + (height - previous.height));
+        }
+
+        jump.current = false;
+        before.current = { height: page().scrollHeight, top: window.scrollY, fromBottom: pageFromBottom(), shown };
+    });
+
+    // It is the page that says where he is reading.
+    useEffect(() => {
+        if (!active) {
+            return;
+        }
+
+        const onPageScroll = () => {
+            before.current.top = window.scrollY;
+            before.current.fromBottom = pageFromBottom();
+            maybeLoadOlder();
+        };
+
+        window.addEventListener('scroll', onPageScroll, { passive: true });
+
+        return () => window.removeEventListener('scroll', onPageScroll);
+    }, [active, maybeLoadOlder]);
+
+    // The page's own anchoring is off (it fights the above), so a thread that grows without a render
+    // here would slide the newest message under the pinned input.
+    useEffect(() => {
+        const element = thread.current;
+
+        if (!active || !element) {
+            return;
+        }
+
+        const observer = new ResizeObserver(() => {
+            if (before.current.fromBottom < NEAR_BOTTOM_PX) {
+                window.scrollTo(0, page().scrollHeight);
             }
-        },
-    }));
 
-    const lastKey = rows[rows.length - 1]?.key ?? '';
+            before.current.height = page().scrollHeight;
+            before.current.top = window.scrollY;
+            before.current.fromBottom = pageFromBottom();
+        });
+
+        observer.observe(element);
+
+        return () => observer.disconnect();
+    }, [active, thread]);
+
+    return useCallback(() => {
+        jump.current = true;
+        window.scrollTo(0, page().scrollHeight);
+    }, []);
+}
+
+/**
+ * On a phone the thread scrolls itself, its column reversed: scrollTop is 0 at the newest message and
+ * goes negative toward older ones, so earlier messages coming in above need nothing. A new message
+ * pulls the view down only when it was near the bottom (or Josh just sent one).
+ */
+function useColumnScroll(active: boolean, lastKey: string, scroller: RefObject<HTMLDivElement | null>): { scrollToBottom: () => void; onScroll: () => void } {
+    // The column before this render: how tall, and its scrollTop. `lastKey` is null while the page
+    // scrolls the messages, so coming back starts at the bottom.
+    const before = useRef<{ height: number; top: number; lastKey: string | null }>({ height: 0, top: 0, lastKey: null });
+    const jump = useRef(false);
 
     useLayoutEffect(() => {
         const element = scroller.current;
+        const previous = before.current;
+
+        if (!active) {
+            previous.lastKey = null;
+
+            return;
+        }
 
         if (!element) {
             return;
         }
 
-        const previous = before.current;
-
-        if (lastKey !== previous.lastKey) {
+        if (previous.lastKey === null) {
+            element.scrollTop = 0;
+        } else if (lastKey !== previous.lastKey) {
             if (jump.current || Math.abs(previous.top) < NEAR_BOTTOM_PX) {
                 element.scrollTop = 0;
             } else {
@@ -106,6 +186,49 @@ export function Thread({
         before.current = { height: element.scrollHeight, top: element.scrollTop, lastKey };
     });
 
+    const scrollToBottom = useCallback(() => {
+        jump.current = true;
+
+        if (scroller.current) {
+            scroller.current.scrollTop = 0;
+        }
+    }, [scroller]);
+
+    const onScroll = useCallback(() => {
+        if (active && scroller.current) {
+            before.current.top = scroller.current.scrollTop;
+        }
+    }, [active, scroller]);
+
+    return { scrollToBottom, onScroll };
+}
+
+export function Thread({
+    ref,
+    rows,
+    timeZone,
+    pageScroll = false,
+    hasOlder,
+    loadingOlder,
+    onLoadOlder,
+    onRetrySend,
+    onDiscardSend,
+    onRetryReply,
+    onShowSources,
+    onOpenFile,
+    onOpen,
+    runAction,
+    onDecide,
+}: Props) {
+    const scroller = useRef<HTMLDivElement>(null);
+    const thread = useRef<HTMLDivElement>(null);
+    const [openKey, setOpenKey] = useState<string | null>(null);
+
+    const lastKey = rows[rows.length - 1]?.key ?? '';
+
+    // The oldest message shown. Date dividers don't count: an older message on the same day goes in under its divider.
+    const firstKey = rows.find((row) => row.kind !== 'date')?.key ?? '';
+
     const maybeLoadOlder = useCallback(() => {
         const element = scroller.current;
 
@@ -113,25 +236,29 @@ export function Thread({
             return;
         }
 
-        if (element.scrollHeight - element.clientHeight - Math.abs(element.scrollTop) < NEAR_TOP_PX) {
+        const fromTop = pageScroll ? window.scrollY : element.scrollHeight - element.clientHeight - Math.abs(element.scrollTop);
+
+        if (fromTop < NEAR_TOP_PX) {
             onLoadOlder();
         }
-    }, [hasOlder, loadingOlder, onLoadOlder]);
+    }, [pageScroll, hasOlder, loadingOlder, onLoadOlder]);
+
+    const pageToBottom = usePageScroll(pageScroll, { lastKey, firstKey, loadingOlder }, thread, maybeLoadOlder);
+    const column = useColumnScroll(!pageScroll, lastKey, scroller);
+
+    useImperativeHandle(ref, () => ({ scrollToBottom: pageScroll ? pageToBottom : column.scrollToBottom }));
 
     // A first page that doesn't fill the screen can't be scrolled, so fetch the next one unasked.
     useLayoutEffect(maybeLoadOlder);
 
     const onScroll = () => {
-        if (scroller.current) {
-            before.current.top = scroller.current.scrollTop;
-        }
-
+        column.onScroll();
         maybeLoadOlder();
     };
 
     return (
         <div className="messages" ref={scroller} onScroll={onScroll}>
-            <div className="thread">
+            <div className="thread" ref={thread}>
                 {loadingOlder && <div className="thread__older">Loading earlier messages…</div>}
                 {rows.map((row) => {
                     switch (row.kind) {
@@ -185,8 +312,6 @@ export function Thread({
                                     onShowSources={onShowSources}
                                     onOpenFile={onOpenFile}
                                     onOpen={onOpen}
-                                    onProject={onProject}
-                                    onCommand={onCommand}
                                     runAction={runAction}
                                     onDecide={onDecide}
                                 />
@@ -209,13 +334,11 @@ interface BubbleProps {
     onShowSources: (sources: Source[]) => void;
     onOpenFile: (id: number) => void;
     onOpen: (target: ViewTarget) => void;
-    onProject: (project: ProjectSummary) => void;
-    onCommand: (text: string) => void;
     runAction: (type: AppAction['type']) => Promise<PushResult>;
     onDecide: (id: number, decision: 'approve' | 'decline') => Promise<Approval>;
 }
 
-function Bubble({ row, open, time, timeZone, onToggle, onRetrySend, onDiscardSend, onShowSources, onOpenFile, onOpen, onProject, onCommand, runAction, onDecide }: BubbleProps) {
+function Bubble({ row, open, time, timeZone, onToggle, onRetrySend, onDiscardSend, onShowSources, onOpenFile, onOpen, runAction, onDecide }: BubbleProps) {
     const failed = row.outbox?.state === 'failed';
     const count = row.sources.length;
 
@@ -241,7 +364,7 @@ function Bubble({ row, open, time, timeZone, onToggle, onRetrySend, onDiscardSen
                 data-code-only={isCodeOnly(row.text)}
                 data-sending={row.outbox?.state === 'sending'}
                 data-eval={row.eval}
-                data-cards={attached.length > 0 || row.listing !== null || row.cards !== null}
+                data-cards={attached.length > 0 || row.cards !== null}
                 onClick={onClick}
             >
                 {attached.length > 0 && (
@@ -251,12 +374,8 @@ function Bubble({ row, open, time, timeZone, onToggle, onRetrySend, onDiscardSen
                         ))}
                     </div>
                 )}
-                {row.listing !== null ? (
-                    <FileListing files={row.listing} timeZone={timeZone} onOpenFile={onOpenFile} />
-                ) : (
-                    row.text !== '' && <Markdown text={row.text} />
-                )}
-                {row.cards !== null && <Cards cards={row.cards} timeZone={timeZone} onOpen={onOpen} onProject={onProject} onCommand={onCommand} />}
+                {row.text !== '' && <Markdown text={row.text} />}
+                {row.cards !== null && <MatchListing matches={row.cards.matches} onOpen={onOpen} />}
             </div>
 
             {!failed && (
@@ -310,56 +429,6 @@ function Bubble({ row, open, time, timeZone, onToggle, onRetrySend, onDiscardSen
 
             {row.actions.map((action) => (
                 <ActionButton key={action.type} id={`${row.messageId}:${action.type}`} action={action} run={runAction} />
-            ))}
-        </div>
-    );
-}
-
-/** A command's answer drawn as cards: the projects, the repos, the tasks, or the things a lookup found. */
-function Cards({
-    cards,
-    timeZone,
-    onOpen,
-    onProject,
-    onCommand,
-}: {
-    cards: NoteCards;
-    timeZone: string;
-    onOpen: (target: ViewTarget) => void;
-    onProject: (project: ProjectSummary) => void;
-    onCommand: (text: string) => void;
-}) {
-    switch (cards.kind) {
-        case 'projects':
-            return <ProjectListing projects={cards.projects} unlinked={cards.unlinked} onProject={onProject} onCommand={onCommand} />;
-        case 'repos':
-            return <RepoListing repos={cards.repos} timeZone={timeZone} onOpen={onOpen} />;
-        case 'tasks':
-            return <TaskListing tasks={cards.tasks} list={cards.list} />;
-        case 'matches':
-            return <MatchListing matches={cards.matches} onOpen={onOpen} />;
-    }
-}
-
-/**
- * The answer to /files: the kept files, then the ones only used lately, each
- * with when it arrived. Which group a file is in follows the keep switch.
- */
-function FileListing({ files, timeZone, onOpenFile }: { files: ListedFile[]; timeZone: string; onOpenFile: (id: number) => void }) {
-    const groups = [
-        { title: 'Kept', files: files.filter((file) => file.kept) },
-        { title: 'Recent, not kept', files: files.filter((file) => !file.kept) },
-    ].filter((group) => group.files.length > 0);
-
-    return (
-        <div className="file-listing">
-            {groups.map((group) => (
-                <section key={group.title} className="file-listing__group" aria-label={group.title}>
-                    <h3 className="file-listing__title">{group.title}</h3>
-                    {group.files.map((file) => (
-                        <FileCard key={file.id} file={file} surface="inset" line={arrivalLabel(file.created_at, timeZone)} onOpen={onOpenFile} />
-                    ))}
-                </section>
             ))}
         </div>
     );

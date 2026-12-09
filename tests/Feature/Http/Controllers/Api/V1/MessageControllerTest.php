@@ -363,5 +363,7 @@ it('reports today\'s and this month\'s spend by midnight in Josh\'s timezone, no
 
     getJson('/api/v1/messages')
         ->assertJsonPath('meta.costs.today', '4.00')
-        ->assertJsonPath('meta.costs.cycle', '6.00');
+        ->assertJsonPath('meta.costs.cycle', '6.00')
+        // Task 38, AC-7/AC-8: the header's projection rides on the poll. $6.00 over 2 of December's 31 days.
+        ->assertJsonPath('meta.costs.projected', '93.00');
 });

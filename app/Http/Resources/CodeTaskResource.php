@@ -31,6 +31,9 @@ class CodeTaskResource extends JsonResource
             'project' => ['id' => $this->project->id, 'name' => $this->project->name],
             'repository' => Refs::repository($this->repository),
             'spec_file_id' => $this->spec_file_id,
+            // The spec's markdown, for the read-only task view: only one task at a time carries it.
+            // A deleted spec is gone, as it is everywhere else in the app.
+            'spec' => $this->whenLoaded('specFile', fn (): ?string => $this->specFile === null || $this->specFile->trashed() ? null : $this->specFile->body()),
             'pull_request' => $this->pullRequest === null ? null : [...Refs::pullRequest($this->pullRequest), 'url' => $this->pullRequest->url],
             'dependencies' => $this->dependencies->map(fn (CodeTask $dependency): array => [
                 'id' => $dependency->id,

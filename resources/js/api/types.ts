@@ -181,10 +181,12 @@ export interface Me {
     };
 }
 
-/** What Donna has cost, in dollars as text ("0.42"), today and this month, by Josh's clock. */
+/** What Donna has cost, in dollars as text ("0.42"), today and this month by Josh's clock, and where the month is heading. */
 export interface Costs {
     today: string;
     cycle: string;
+    /** Month to date ÷ days elapsed × days in the month, worked out by the server. */
+    projected: string;
 }
 
 export interface MessagePage {
@@ -197,9 +199,9 @@ export type ProjectTier = 'main' | 'secondary' | 'fun';
 export type ProjectStatus = 'active' | 'parked' | 'proposed';
 
 /**
- * A project as /projects lists it. The owner is someone else's name, or null
- * when it's Josh's. A project with repos carries what its line says: the
- * open issues across them, and each open pull request with its CI.
+ * A project as the Projects list shows it. The owner is someone else's name,
+ * or null when it's Josh's. Its card shows the summary, the repos and how
+ * many of its tasks are in flight and still drafts.
  */
 export interface ProjectSummary {
     id: number;
@@ -211,6 +213,12 @@ export interface ProjectSummary {
     open_issues: number;
     open_issues_with_pr: number;
     pull_requests: PullRequestRef[];
+    /** A sentence or two about it; null until one is written. */
+    summary: string | null;
+    /** Its tasks that are ready, building, blocked, in review or sent back. */
+    task_count: number;
+    /** Its drafts and ideas. */
+    draft_count: number;
 }
 
 /** What GET /projects answers: the projects, and how many repos belong to none. */
@@ -238,6 +246,8 @@ export interface CostPeriodReport {
 export interface CostSummary {
     today: CostPeriodReport;
     this_month: CostPeriodReport;
+    /** Where the month is heading, in dollars as text. */
+    projected_usd: string;
 }
 
 export type CapabilityName = 'reply' | 'tagging' | 'extraction';
@@ -318,7 +328,7 @@ export interface IssueRef {
     repository: RepositoryRef;
 }
 
-/** A repo as /repos lists it. */
+/** A repo as GET /repositories lists it. */
 export interface RepositorySummary {
     id: number;
     name: string;
@@ -479,7 +489,7 @@ export interface Lookup {
 
 export type CodeTaskStatus = 'idea' | 'draft' | 'ready' | 'building' | 'blocked' | 'review' | 'revise' | 'done' | 'dropped';
 
-/** A Code Task as `/tasks` and `/drafts` list it: only what a row shows. */
+/** A Code Task as the Tasks and Drafts lists show it: only what a row shows. */
 export interface CodeTaskSummary {
     id: number;
     /** "Task 42". */
@@ -490,3 +500,6 @@ export interface CodeTaskSummary {
     /** The pull request, with its full GitHub URL; null until the build opens one. */
     pull_request: { number: number; url: string } | null;
 }
+
+/** One Code Task as the task view shows it: the row, and its spec as markdown (null when it has none). */
+export type CodeTaskDetail = CodeTaskSummary & { spec: string | null };

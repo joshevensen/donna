@@ -4,6 +4,7 @@ import type {
     DocumentDetail,
     FileDetail,
     FileItem,
+    CodeTaskDetail,
     CodeTaskSummary,
     IssueDetail,
     Lookup,
@@ -287,7 +288,7 @@ export const api = {
 
     retryReply: (id: number) => request<{ data: Message }>('POST', `/messages/${id}/retry`).then((response) => response.data),
 
-    /** The projects with their lines, and how many repos are in none of them. */
+    /** The projects with their summaries and counts, and how many repos are in none of them. */
     projects: (): Promise<ProjectList> =>
         request<{ data: ProjectSummary[]; meta?: { unlinked_repositories?: number } }>('GET', '/projects').then((response) => ({
             projects: response.data,
@@ -315,6 +316,9 @@ export const api = {
 
     /** Every Code Task, unfinished ones in queue order. */
     codeTasks: () => request<{ data: CodeTaskSummary[] }>('GET', '/code-tasks').then((response) => response.data),
+
+    /** One Code Task, with its spec. */
+    codeTask: (id: number) => request<{ data: CodeTaskDetail }>('GET', `/code-tasks/${id}`).then((response) => response.data),
 
     people: () => request<{ data: PersonSummary[] }>('GET', '/people').then((response) => response.data),
 

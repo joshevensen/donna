@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { FileItem, Message, MessageFile } from '../api/types';
+import type { Message, MessageFile } from '../api/types';
 import { type BubbleRow, bubbleRadius, buildRows, isCodeOnly, type Row, type TimelineItem } from './timeline';
 
 const options = { timeZone: 'America/Chicago', now: new Date('2026-11-27T18:00:00Z'), typing: false };
@@ -159,14 +159,6 @@ describe('files in the thread', () => {
 
         expect(earlier!.files[0]).toMatchObject({ name: 'payouts.csv', kept: true });
         expect(later!.files[0]).toMatchObject({ name: 'payouts.csv', kept: true });
-    });
-
-    it('answers /files with the list as it was, in one of her bubbles', () => {
-        const listed = { ...attached(), mime: 'text/csv', extraction: 'ready', extraction_error: null, version: 1, last_author: 'josh', editable: false, created_at: '2026-11-27T20:03:00Z', updated_at: '2026-11-27T20:03:00Z' } as FileItem;
-
-        const [row] = bubbles(buildRows([{ kind: 'note', note: { id: 'n1', who: 'donna', text: '', files: [listed], createdAt: '2026-11-27T20:05:00Z' } }], options));
-
-        expect(row).toMatchObject({ who: 'donna', listing: [{ id: 7, created_at: '2026-11-27T20:03:00Z' }] });
     });
 });
 

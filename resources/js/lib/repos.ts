@@ -1,10 +1,10 @@
-import type { CheckItem, CiResult, MilestoneRef, ProjectSummary, PullRequestState, RepositorySummary } from '../api/types';
+import type { CheckItem, CiResult, MilestoneRef, PullRequestState, RepositorySummary } from '../api/types';
 import { dayKey } from './dates';
 
 /*
- | How Josh's code projects are worded wherever they show: the project lines,
- | the repo cards, the viewer. All of it is formatting of what the server
- | counted and worked out; nothing here decides what CI means.
+ | How Josh's code projects are worded wherever they show: the viewer, its
+ | cards and chips. All of it is formatting of what the server counted and
+ | worked out; nothing here decides what CI means.
  */
 
 function plural(count: number, one: string): string {
@@ -55,76 +55,6 @@ export function pushedLabel(pushedAt: string | null, timeZone: string, now: Date
 /** A repo counts as in a project only once Josh has agreed to the project. */
 export function trackedProject(repo: Pick<RepositorySummary, 'project'>): { id: number; name: string } | null {
     return repo.project !== null && (repo.project.status === 'active' || repo.project.status === 'parked') ? repo.project : null;
-}
-
-/** The second line of a repo card: "Private · pushed 2h ago", led by the project Donna proposed for it, if she has. */
-export function repoLine(repo: RepositorySummary, timeZone: string, now: Date = new Date()): string {
-    return [
-        repo.project?.status === 'proposed' ? `Proposed: ${repo.project.name}` : null,
-        repo.private ? 'Private' : 'Public',
-        pushedLabel(repo.pushed_at, timeZone, now),
-    ]
-        .filter((part) => part !== null)
-        .join(' · ');
-}
-
-export interface RepoGroup {
-    /** The project's name, or "Not in a project". */
-    title: string;
-    repos: RepositorySummary[];
-}
-
-export const NO_PROJECT = 'Not in a project';
-
-/**
- * Repos under the project each belongs to, in the order the server sent
- * them, with the ones in no project last. A repo whose project is only
- * proposed, or was dropped, isn't in one yet.
- */
-export function groupRepos(repos: RepositorySummary[]): RepoGroup[] {
-    const groups = new Map<number, RepoGroup>();
-    const loose: RepositorySummary[] = [];
-
-    for (const repo of repos) {
-        const project = trackedProject(repo);
-
-        if (project === null) {
-            loose.push(repo);
-        } else if (groups.has(project.id)) {
-            groups.get(project.id)!.repos.push(repo);
-        } else {
-            groups.set(project.id, { title: project.name, repos: [repo] });
-        }
-    }
-
-    return [...groups.values(), ...(loose.length > 0 ? [{ title: NO_PROJECT, repos: loose }] : [])];
-}
-
-const TIERS = { main: 'Main', secondary: 'Secondary', fun: 'Fun' } as const;
-
-/** Beside a project's name: its tier, its repos, and whose it is when it isn't Josh's. */
-export function projectTagline(project: ProjectSummary): string {
-    return [
-        project.tier !== null ? TIERS[project.tier] : null,
-        project.repositories.length > 0 ? project.repositories.map((repo) => repo.name).join(', ') : null,
-        project.owner !== null ? `${project.owner}'s` : null,
-    ]
-        .filter((part) => part !== null)
-        .join(' · ');
-}
-
-/** A project's line: "7 open issues, 3 with a PR". Null for a project with no repo, which has nothing to count. */
-export function projectLine(project: ProjectSummary): string | null {
-    if (project.repositories.length === 0) {
-        return null;
-    }
-
-    const issues =
-        project.open_issues === 0
-            ? 'No open issues'
-            : plural(project.open_issues, 'open issue') + (project.open_issues_with_pr > 0 ? `, ${project.open_issues_with_pr} with a PR` : '');
-
-    return project.pull_requests.length === 0 ? `${issues} · no open PRs` : issues;
 }
 
 const CI_WORDS: Record<CiResult, string> = { passing: 'Passing', failing: 'Failing', running: 'Running', none: 'No CI' };

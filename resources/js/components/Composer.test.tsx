@@ -66,7 +66,7 @@ describe('Composer', () => {
     it('cannot send while the field is empty or only spaces', async () => {
         const user = userEvent.setup();
         const onSend = vi.fn();
-        render(<Composer onSend={onSend} costs={null} discussion={false} onToggleDiscussion={() => {}} />);
+        render(<Composer onSend={onSend} discussion={false} onToggleDiscussion={() => {}} />);
 
         expect(screen.getByRole('button', { name: 'Send' })).toHaveProperty('disabled', true);
 
@@ -79,7 +79,7 @@ describe('Composer', () => {
     it('sends with Enter (or Ctrl+Enter or Cmd+Enter), and makes Shift+Enter a new line', async () => {
         const user = userEvent.setup();
         const onSend = vi.fn();
-        render(<Composer onSend={onSend} costs={null} discussion={false} onToggleDiscussion={() => {}} />);
+        render(<Composer onSend={onSend} discussion={false} onToggleDiscussion={() => {}} />);
         const field = screen.getByLabelText('Message Donna');
 
         await user.type(field, 'First line{Shift>}{Enter}{/Shift}second line');
@@ -103,7 +103,7 @@ describe('Composer', () => {
     it('carries a list on with Shift+Enter and ends it on an empty item', async () => {
         const user = userEvent.setup();
         const onSend = vi.fn();
-        render(<Composer onSend={onSend} costs={null} discussion={false} onToggleDiscussion={() => {}} />);
+        render(<Composer onSend={onSend} discussion={false} onToggleDiscussion={() => {}} />);
         const field = screen.getByLabelText('Message Donna');
 
         await user.type(field, '1. one{Shift>}{Enter}{/Shift}two{Shift>}{Enter}{Enter}{/Shift}after');
@@ -115,7 +115,7 @@ describe('Composer', () => {
 
     it('indents a list item with Tab, and outdents it with Shift+Tab', async () => {
         const user = userEvent.setup();
-        render(<Composer onSend={() => {}} costs={null} discussion={false} onToggleDiscussion={() => {}} />);
+        render(<Composer onSend={() => {}} discussion={false} onToggleDiscussion={() => {}} />);
         const field = screen.getByLabelText('Message Donna');
 
         await user.type(field, '- one{Shift>}{Enter}{/Shift}two{Tab}');
@@ -131,7 +131,7 @@ describe('Composer', () => {
         onAPhone();
         const user = userEvent.setup();
         const onSend = vi.fn();
-        render(<Composer onSend={onSend} costs={null} discussion={false} onToggleDiscussion={() => {}} />);
+        render(<Composer onSend={onSend} discussion={false} onToggleDiscussion={() => {}} />);
 
         await user.type(screen.getByLabelText('Message Donna'), '- One{Enter}two');
 
@@ -144,12 +144,12 @@ describe('Composer', () => {
 
     it('keeps the draft across the app being closed, and clears it once sent', async () => {
         const user = userEvent.setup();
-        const first = render(<Composer onSend={() => {}} costs={null} discussion={false} onToggleDiscussion={() => {}} />);
+        const first = render(<Composer onSend={() => {}} discussion={false} onToggleDiscussion={() => {}} />);
 
         await user.type(screen.getByLabelText('Message Donna'), 'Half a thought');
         first.unmount();
 
-        render(<Composer onSend={() => {}} costs={null} discussion={false} onToggleDiscussion={() => {}} />);
+        render(<Composer onSend={() => {}} discussion={false} onToggleDiscussion={() => {}} />);
 
         expect(screen.getByLabelText('Message Donna')).toHaveProperty('value', 'Half a thought');
 
@@ -160,7 +160,7 @@ describe('Composer', () => {
 
     it('is a slim bar until it is focused or holds text, without swapping the field for another', async () => {
         const user = userEvent.setup();
-        const { container } = render(<Composer onSend={() => {}} costs={null} discussion={false} onToggleDiscussion={() => {}} />);
+        const { container } = render(<Composer onSend={() => {}} discussion={false} onToggleDiscussion={() => {}} />);
         const field = screen.getByLabelText('Message Donna');
 
         expect(container.querySelector('.composer__field')?.getAttribute('data-open')).toBe('false');
@@ -171,19 +171,17 @@ describe('Composer', () => {
         expect(screen.getByLabelText('Message Donna')).toBe(field);
     });
 
-    it('shows what Donna has cost today and this cycle once the server has said', () => {
-        const { rerender } = render(<Composer onSend={vi.fn()} costs={null} discussion={false} onToggleDiscussion={() => {}} />);
+    it('has no cost line under the input', () => {
+        const stale = { costs: { today: '0.42', cycle: '12.30', projected: '42.37' } } as object;
+        const { container } = render(<Composer onSend={vi.fn()} discussion={false} onToggleDiscussion={() => {}} {...stale} />);
 
-        expect(screen.queryByText(/Cycle/)).toBeNull();
-
-        rerender(<Composer onSend={vi.fn()} costs={{ today: '0.42', cycle: '12.30' }} discussion={false} onToggleDiscussion={() => {}} />);
-
-        expect(screen.getByText('Today $0.42 · Cycle $12.30')).toBeTruthy();
+        expect(screen.queryByText(/\$0\.42|\$12\.30|Cycle/)).toBeNull();
+        expect(container.querySelector('.composer__costs')).toBeNull();
     });
 
     it('opens a sheet from the plus to choose a file or a photo, and asks iOS for photos it can read', async () => {
         const user = userEvent.setup();
-        const { container } = render(<Composer onSend={vi.fn()} costs={null} discussion={false} onToggleDiscussion={() => {}} />);
+        const { container } = render(<Composer onSend={vi.fn()} discussion={false} onToggleDiscussion={() => {}} />);
 
         await user.click(screen.getByRole('button', { name: 'Attach a file' }));
 
@@ -205,7 +203,7 @@ describe('Composer', () => {
         const user = userEvent.setup();
         const onSend = vi.fn();
         const upload = nextUpload();
-        const { container } = render(<Composer onSend={onSend} costs={null} discussion={false} onToggleDiscussion={() => {}} />);
+        const { container } = render(<Composer onSend={onSend} discussion={false} onToggleDiscussion={() => {}} />);
 
         await user.upload(picker(container, 'file'), new File(['# Plan'], 'launch-plan.md', { type: 'text/markdown' }));
 
@@ -234,7 +232,7 @@ describe('Composer', () => {
         const user = userEvent.setup();
         const onSend = vi.fn();
         const upload = nextUpload();
-        const { container } = render(<Composer onSend={onSend} costs={null} discussion={false} onToggleDiscussion={() => {}} />);
+        const { container } = render(<Composer onSend={onSend} discussion={false} onToggleDiscussion={() => {}} />);
 
         await user.type(screen.getByLabelText('Message Donna'), 'Here is the price list');
         await user.upload(picker(container, 'file'), new File(['PK'], 'price-list.xlsx'));
@@ -253,7 +251,7 @@ describe('Composer', () => {
     it('stops an upload when its chip is removed', async () => {
         const user = userEvent.setup();
         const upload = nextUpload();
-        const { container } = render(<Composer onSend={vi.fn()} costs={null} discussion={false} onToggleDiscussion={() => {}} />);
+        const { container } = render(<Composer onSend={vi.fn()} discussion={false} onToggleDiscussion={() => {}} />);
 
         await user.upload(picker(container, 'file'), new File(['a,b'], 'stripe-payouts-nov.csv'));
         await user.click(screen.getByRole('button', { name: 'Cancel upload of stripe-payouts-nov.csv' }));
@@ -264,7 +262,7 @@ describe('Composer', () => {
 
     it('takes five files at most and says the rest were left out', async () => {
         const user = userEvent.setup();
-        const { container } = render(<Composer onSend={vi.fn()} costs={null} discussion={false} onToggleDiscussion={() => {}} />);
+        const { container } = render(<Composer onSend={vi.fn()} discussion={false} onToggleDiscussion={() => {}} />);
 
         for (let n = 0; n < 5; n += 1) {
             nextUpload();
@@ -283,13 +281,13 @@ describe('Composer', () => {
     it('keeps files that finished uploading with the draft when the app is closed', async () => {
         const user = userEvent.setup();
         const upload = nextUpload();
-        const first = render(<Composer onSend={vi.fn()} costs={null} discussion={false} onToggleDiscussion={() => {}} />);
+        const first = render(<Composer onSend={vi.fn()} discussion={false} onToggleDiscussion={() => {}} />);
 
         await user.upload(picker(first.container, 'file'), new File(['# Plan'], 'launch-plan.md'));
         await act(async () => upload.finish(uploadedFile()));
         first.unmount();
 
-        render(<Composer onSend={vi.fn()} costs={null} discussion={false} onToggleDiscussion={() => {}} />);
+        render(<Composer onSend={vi.fn()} discussion={false} onToggleDiscussion={() => {}} />);
 
         expect(within(screen.getByRole('list', { name: 'Attachments' })).getByText('launch-plan.md')).toBeTruthy();
         expect(screen.getByRole('button', { name: 'Send' })).toHaveProperty('disabled', false);
@@ -301,7 +299,7 @@ describe('the command picker', () => {
 
     it('opens from / with every command in alphabetical order, whatever is typed', async () => {
         const user = userEvent.setup();
-        render(<Composer onSend={vi.fn()} costs={null} discussion={false} onToggleDiscussion={() => {}} />);
+        render(<Composer onSend={vi.fn()} discussion={false} onToggleDiscussion={() => {}} />);
 
         await user.type(screen.getByLabelText('Message Donna'), '/pe');
         await user.click(screen.getByRole('button', { name: 'Commands' }));
@@ -311,23 +309,18 @@ describe('the command picker', () => {
             '/cost',
             '/decline',
             '/doc repo doc',
-            '/drafts',
             '/eval',
-            '/files',
             '/models',
             '/people',
-            '/projects',
-            '/repos',
             '/settings',
-            '/tasks',
         ]);
-        expect(within(list).getByText('Your projects and where they stand')).toBeTruthy();
+        expect(within(list).getByText('The people I know about')).toBeTruthy();
         expect(screen.getByRole('button', { name: 'Commands' }).getAttribute('aria-expanded')).toBe('true');
     });
 
     it('keeps the focus in the field when / is tapped, so the keyboard stays up', async () => {
         const user = userEvent.setup();
-        render(<Composer onSend={vi.fn()} costs={null} discussion={false} onToggleDiscussion={() => {}} />);
+        render(<Composer onSend={vi.fn()} discussion={false} onToggleDiscussion={() => {}} />);
         const field = screen.getByLabelText('Message Donna');
 
         await user.click(field);
@@ -340,14 +333,14 @@ describe('the command picker', () => {
     it('puts the tapped command in the field in place of what was there, closes, and does not send', async () => {
         const user = userEvent.setup();
         const onSend = vi.fn();
-        render(<Composer onSend={onSend} costs={null} discussion={false} onToggleDiscussion={() => {}} />);
+        render(<Composer onSend={onSend} discussion={false} onToggleDiscussion={() => {}} />);
         const field = screen.getByLabelText('Message Donna');
 
         await user.type(field, 'half a thought');
         await user.click(screen.getByRole('button', { name: 'Commands' }));
-        await user.click(within(screen.getByRole('list', { name: 'Commands' })).getByText('/projects'));
+        await user.click(within(screen.getByRole('list', { name: 'Commands' })).getByText('/people'));
 
-        expect(screen.getByLabelText('Message Donna')).toHaveProperty('value', '/projects');
+        expect(screen.getByLabelText('Message Donna')).toHaveProperty('value', '/people');
         expect(commands()).toBeNull();
         expect(document.activeElement).toBe(screen.getByLabelText('Message Donna'));
         expect(onSend).not.toHaveBeenCalled();
@@ -355,7 +348,7 @@ describe('the command picker', () => {
 
     it('leaves a command that takes arguments in the field with a space after it, ready for them', async () => {
         const user = userEvent.setup();
-        render(<Composer onSend={vi.fn()} costs={null} discussion={false} onToggleDiscussion={() => {}} />);
+        render(<Composer onSend={vi.fn()} discussion={false} onToggleDiscussion={() => {}} />);
 
         await user.click(screen.getByRole('button', { name: 'Commands' }));
         await user.click(within(screen.getByRole('list', { name: 'Commands' })).getByText('/doc'));
@@ -371,7 +364,7 @@ describe('the command picker', () => {
     ])('closes on %s without changing the draft', async (_case, close) => {
         const user = userEvent.setup();
         const onSend = vi.fn();
-        render(<Composer onSend={onSend} costs={null} discussion={false} onToggleDiscussion={() => {}} />);
+        render(<Composer onSend={onSend} discussion={false} onToggleDiscussion={() => {}} />);
 
         await user.type(screen.getByLabelText('Message Donna'), 'keep me');
         await user.click(screen.getByRole('button', { name: 'Commands' }));
@@ -390,7 +383,7 @@ describe('the command picker', () => {
         const user = userEvent.setup();
         const onSend = vi.fn();
         const onToggle = vi.fn();
-        const { rerender } = render(<Composer onSend={onSend} costs={null} discussion={false} onToggleDiscussion={onToggle} />);
+        const { rerender } = render(<Composer onSend={onSend} discussion={false} onToggleDiscussion={onToggle} />);
 
         const button = screen.getByRole('button', { name: 'Discussion mode' });
 
@@ -401,7 +394,7 @@ describe('the command picker', () => {
         expect(onToggle).toHaveBeenCalledTimes(1);
         expect(onSend).not.toHaveBeenCalled();
 
-        rerender(<Composer onSend={onSend} costs={null} discussion={true} onToggleDiscussion={onToggle} />);
+        rerender(<Composer onSend={onSend} discussion={true} onToggleDiscussion={onToggle} />);
 
         expect(screen.getByRole('button', { name: 'Discussion mode' }).getAttribute('aria-pressed')).toBe('true');
     });

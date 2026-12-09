@@ -32,6 +32,8 @@ Phases 1 to 6.1 are built and in daily use. Each one's scope, design and decisio
 | 6 — Tasks + Code Work | Code Tasks specced with Donna, a queue, unattended Claude Code runs that leave a PR for Josh to merge | [`tech/phase-6.md`](tech/phase-6.md) |
 | 6.1 — Donna's own plugins | The `donna` and `donna-run` plugins and the `/api/v1/plugins` contract, with a test keeping client and routes together | [`tech/phase-6.1.md`](tech/phase-6.1.md) |
 
+Changes made between phases as Code Tasks get a doc of their own when they change the design: [`tech/lists.md`](tech/lists.md) (task 38) puts read-only lists of projects, tasks, drafts and files beside the chat, with a header for what Donna costs.
+
 Still open from earlier phases, moved forward rather than lost:
 
 - Merging comes later, per repo, never offered after a count (Phase 5)
