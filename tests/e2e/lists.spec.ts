@@ -55,9 +55,12 @@ test('on a phone: Chat by default, a tab bar of the lists, project cards full wi
 
     const fibermade = page.locator('.project-card', { hasText: 'Fibermade' });
 
-    await expect(fibermade).toContainText('The marketplace for indie dyers.');
+    // Task 45: no summary, and each repo is a tag that opens it on GitHub in a new tab.
+    await expect(fibermade).not.toContainText('The marketplace for indie dyers.');
     await expect(fibermade).toContainText('3 tasks · 1 draft');
     await expect(fibermade.locator('.project-card__repo')).toHaveText(['fibermade-app', 'fibermade-website']);
+    await expect(fibermade.getByRole('link', { name: 'fibermade-app' })).toHaveAttribute('href', 'https://github.com/joshevensen/fibermade-app');
+    await expect(fibermade.getByRole('link', { name: 'fibermade-app' })).toHaveAttribute('target', '_blank');
     await expect(page.locator('.project-card', { hasText: 'Kitchen remodel' })).toContainText('No tasks · no drafts');
     await expect(page.getByText('Not in a project')).toHaveCount(0);
 
