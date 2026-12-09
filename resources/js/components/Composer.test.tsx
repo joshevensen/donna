@@ -179,6 +179,122 @@ describe('Composer', () => {
         expect(container.querySelector('.composer__costs')).toBeNull();
     });
 
+    it('opens a sheet from the plus to choose a file or a photo, and asks iOS for photos it can read', async () => {
+        const user = userEvent.setup();
+        const { container } = render(<Composer onSend={vi.fn()} discussion={false} onToggleDiscussion={() => {}} />);
+
+        await user.click(screen.getByRole('button', { name: 'Attach a file' }));
+
+        const sheet = screen.getByRole('dialog', { name: 'Attach' });
+
+        expect(within(sheet).getByRole('button', { name: /Choose a file/ })).toBeTruthy();
+        expect(within(sheet).getByRole('button', { name: 'Choose a photo' })).toBeTruthy();
+
+        await user.click(within(sheet).getByRole('button', { name: 'Cancel' }));
+
+        expect(screen.queryByRole('dialog', { name: 'Attach' })).toBeNull();
+
+        // Asking for these types is what makes an iPhone hand over a JPEG instead of HEIC. Files are not narrowed at all.
+        expect(picker(container, 'photo').accept).toBe('image/jpeg,image/png,image/webp,image/gif');
+        expect(picker(container, 'file').accept).toBe('');
+    });
+
+    it('uploads a picked file as a chip, holds send until it is ready, and sends it with no text at all', async () => {
+        const user = userEvent.setup();
+        const onSend = vi.fn();
+        const upload = nextUpload();
+        const { container } = render(<Composer onSend={onSend} discussion={false} onToggleDiscussion={() => {}} />);
+
+        await user.upload(picker(container, 'file'), new File(['# Plan'], 'launch-plan.md', { type: 'text/markdown' }));
+
+        const chips = screen.getByRole('list', { name: 'Attachments' });
+
+        expect(within(chips).getByText('launch-plan.md')).toBeTruthy();
+        expect(screen.getByRole('button', { name: 'Send' })).toHaveProperty('disabled', true);
+        expect(screen.getByRole('status').textContent).toBe('Send waits until the upload finishes.');
+
+        act(() => upload.progress(0.5));
+
+        expect(within(chips).getByText(/Uploading… 50%/)).toBeTruthy();
+
+        await act(async () => upload.finish(uploadedFile()));
+
+        expect(within(chips).getByText('3 KB')).toBeTruthy();
+        expect(screen.queryByRole('status')).toBeNull();
+
+        await user.click(screen.getByRole('button', { name: 'Send' }));
+
+        expect(onSend).toHaveBeenCalledExactlyOnceWith('', [{ id: 7, name: 'launch-plan.md', kind: 'markdown', size_bytes: 3072, meta: { lines: 42 } }]);
+        expect(screen.queryByRole('list', { name: 'Attachments' })).toBeNull();
+    });
+
+    it('says why a file was refused, and will not send until it is removed', async () => {
+        const user = userEvent.setup();
+        const onSend = vi.fn();
+        const upload = nextUpload();
+        const { container } = render(<Composer onSend={onSend} discussion={false} onToggleDiscussion={() => {}} />);
+
+        await user.type(screen.getByLabelText('Message Donna'), 'Here is the price list');
+        await user.upload(picker(container, 'file'), new File(['PK'], 'price-list.xlsx'));
+        await act(async () => upload.fail(new ApiError(422, 'Refused', { file: ['Unsupported. Text, PDF and images only'] })));
+
+        expect(screen.getByText('Unsupported. Text, PDF and images only')).toBeTruthy();
+        expect(screen.getByRole('button', { name: 'Send' })).toHaveProperty('disabled', true);
+        expect(screen.getByRole('status').textContent).toBe('Send waits until the refused file is removed.');
+
+        await user.click(screen.getByRole('button', { name: 'Remove price-list.xlsx' }));
+        await user.click(screen.getByRole('button', { name: 'Send' }));
+
+        expect(onSend).toHaveBeenCalledExactlyOnceWith('Here is the price list', []);
+    });
+
+    it('stops an upload when its chip is removed', async () => {
+        const user = userEvent.setup();
+        const upload = nextUpload();
+        const { container } = render(<Composer onSend={vi.fn()} discussion={false} onToggleDiscussion={() => {}} />);
+
+        await user.upload(picker(container, 'file'), new File(['a,b'], 'stripe-payouts-nov.csv'));
+        await user.click(screen.getByRole('button', { name: 'Cancel upload of stripe-payouts-nov.csv' }));
+
+        expect(upload.cancel).toHaveBeenCalledOnce();
+        expect(screen.queryByRole('list', { name: 'Attachments' })).toBeNull();
+    });
+
+    it('takes five files at most and says the rest were left out', async () => {
+        const user = userEvent.setup();
+        const { container } = render(<Composer onSend={vi.fn()} discussion={false} onToggleDiscussion={() => {}} />);
+
+        for (let n = 0; n < 5; n += 1) {
+            nextUpload();
+        }
+
+        await user.upload(
+            picker(container, 'file'),
+            ['a', 'b', 'c', 'd', 'e', 'f'].map((name) => new File(['x'], `${name}.txt`)),
+        );
+
+        expect(within(screen.getByRole('list', { name: 'Attachments' })).getAllByRole('listitem')).toHaveLength(5);
+        expect(api.uploadFile).toHaveBeenCalledTimes(5);
+        expect(screen.getByRole('status').textContent).toContain('Five files at most per message.');
+    });
+
+    it('keeps files that finished uploading with the draft when the app is closed', async () => {
+        const user = userEvent.setup();
+        const upload = nextUpload();
+        const first = render(<Composer onSend={vi.fn()} discussion={false} onToggleDiscussion={() => {}} />);
+
+        await user.upload(picker(first.container, 'file'), new File(['# Plan'], 'launch-plan.md'));
+        await act(async () => upload.finish(uploadedFile()));
+        first.unmount();
+
+        render(<Composer onSend={vi.fn()} discussion={false} onToggleDiscussion={() => {}} />);
+
+        expect(within(screen.getByRole('list', { name: 'Attachments' })).getByText('launch-plan.md')).toBeTruthy();
+        expect(screen.getByRole('button', { name: 'Send' })).toHaveProperty('disabled', false);
+    });
+});
+
+describe('the command picker', () => {
     const commands = () => screen.queryByRole('list', { name: 'Commands' });
 
     it('opens from / with every command in alphabetical order, whatever is typed', async () => {
