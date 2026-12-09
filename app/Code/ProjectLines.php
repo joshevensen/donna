@@ -2,6 +2,7 @@
 
 namespace App\Code;
 
+use App\Enums\CodeTaskStatus;
 use App\Enums\MilestoneState;
 use App\Enums\ProjectStatus;
 use App\Models\Issue;
@@ -9,6 +10,7 @@ use App\Models\Milestone;
 use App\Models\Project;
 use App\Models\PullRequest;
 use App\Models\Repository;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
@@ -60,6 +62,14 @@ class ProjectLines
      */
     private function lines(Collection $projects): Collection
     {
+        // Each project's queue, counted in one query: what is in flight is a task, drafts and ideas are drafts, finished work neither.
+        $projects->loadCount([
+            'codeTasks as task_count' => fn (Builder $query) => $query->whereIn('status', [
+                CodeTaskStatus::Ready, CodeTaskStatus::Building, CodeTaskStatus::Blocked, CodeTaskStatus::Review, CodeTaskStatus::Revise,
+            ]),
+            'codeTasks as draft_count' => fn (Builder $query) => $query->whereIn('status', [CodeTaskStatus::Draft, CodeTaskStatus::Idea]),
+        ]);
+
         // A proposal holds the repos it is for, but they aren't the project's until Josh agrees.
         $tracked = $projects->filter(fn (Project $project): bool => $project->isTracked());
 

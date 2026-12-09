@@ -76,6 +76,7 @@ it('gives each project its line across all of its repos, and counts the repos in
         ->assertJsonPath('data.1.repositories', [])
         ->assertJsonPath('data.0', [
             'id' => $project->id, 'name' => 'Fibermade', 'tier' => 'main', 'status' => 'active', 'owner' => null,
+            'summary' => null,
             'repositories' => [['id' => $app->id, 'name' => 'fibermade-app'], ['id' => $site->id, 'name' => 'fibermade-website']],
             'open_issues' => 2,
             'open_issues_with_pr' => 1,
@@ -83,6 +84,7 @@ it('gives each project its line across all of its repos, and counts the repos in
                 ['id' => $passing->id, 'number' => 48, 'title' => 'Shopify product import', 'state' => 'open', 'draft' => false, 'ci' => 'passing', 'repository' => ['id' => $app->id, 'name' => 'fibermade-app']],
                 ['id' => $failing->id, 'number' => 5, 'title' => 'New hero', 'state' => 'open', 'draft' => true, 'ci' => 'failing', 'repository' => ['id' => $site->id, 'name' => 'fibermade-website']],
             ],
+            'task_count' => 0, 'draft_count' => 0,
         ]);
 });
 

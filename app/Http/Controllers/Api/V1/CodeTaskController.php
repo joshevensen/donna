@@ -27,8 +27,11 @@ class CodeTaskController extends Controller
         return CodeTaskResource::collection($tasks->values());
     }
 
+    /**
+     * One task, with its spec's markdown for the read-only task view.
+     */
     public function show(CodeTask $codeTask): CodeTaskResource
     {
-        return new CodeTaskResource($codeTask->load(self::WITH));
+        return new CodeTaskResource($codeTask->load([...self::WITH, 'specFile.currentVersion']));
     }
 }
