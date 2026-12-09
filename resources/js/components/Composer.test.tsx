@@ -307,6 +307,7 @@ describe('the command picker', () => {
             '/drafts',
             '/eval',
             '/files',
+            '/models',
             '/people',
             '/projects',
             '/repos',

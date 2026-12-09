@@ -1,6 +1,6 @@
 # Anthropic API key
 
-The key Donna thinks with. Her replies, topic tagging and the daily memory extraction all call Anthropic with it.
+The key Donna thinks with. Her replies, topic tagging and the daily memory extraction all call Anthropic with it, and the daily check of Anthropic's model list uses it too.
 
 ## Before you start
 

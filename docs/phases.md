@@ -55,7 +55,7 @@ A way to test any change to Donna against Josh's real life in an afternoon inste
 
 ## Phase 6.3 — Model catalog
 
-Design in [`tech/phase-6.3.md`](tech/phase-6.3.md) (draft; user stories approved 2026-12-07).
+Design in [`tech/phase-6.3.md`](tech/phase-6.3.md) (user stories approved 2026-12-07; built, in review).
 
 Donna knows which models exist, what they cost and what each is good at for the work she does, and picks the cheapest one that does a task well. Her models are fixed in `config/donna.php` today.
 
