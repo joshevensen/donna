@@ -5,8 +5,8 @@ import { ChevronIcon, FileIcon, PhotoIcon } from './icons';
 interface Props {
     file: CardFile;
     /**
-     * Where the card sits: inside one of Josh's bubbles or the answer to
-     * /files (`inset`), or by itself under one of Donna's replies (`raised`).
+     * Where the card sits: inside one of Josh's bubbles (`inset`), or by
+     * itself under one of Donna's replies or in the Files list (`raised`).
      */
     surface: 'inset' | 'raised';
     /** The second line, when it isn't the usual one (a list shows when the file arrived). */

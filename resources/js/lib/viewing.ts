@@ -1,10 +1,10 @@
 /*
- | What the viewer is showing. A file opens by itself; a repo can lead to one
+ | What the viewer is showing. A file or a task opens by itself; a repo can lead to one
  | of its issues, pull requests or docs, and an issue to the pull request
  | that closes it, so what is open is a short stack with a way back.
  */
 
-export type ViewKind = 'file' | 'repo' | 'issue' | 'pull_request' | 'document';
+export type ViewKind = 'file' | 'repo' | 'issue' | 'pull_request' | 'document' | 'task';
 
 export interface ViewTarget {
     kind: ViewKind;

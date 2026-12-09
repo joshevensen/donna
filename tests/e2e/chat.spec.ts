@@ -134,24 +134,36 @@ test('a button Donna offers does its work on the tap: signing out', async ({ pag
     expect(donna.signedIn).toBe(false);
 });
 
-test('scrolling up loads earlier messages and holds the place; a new message only pulls the view down from the bottom', async ({ page, donna }) => {
+test('scrolling up loads earlier messages and holds the place; a new message only pulls the view down from the bottom', async ({ page, donna, isMobile }) => {
     for (let n = 1; n <= 70; n += 1) {
         donna.said(n % 2 ? 'josh' : 'donna', `Message ${n}`, daysAgo(3));
     }
 
     const poll = () => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
     // Resolves once the thread has heard about the scroll, as it would have long before a person could do anything else.
+    // On a phone the thread scrolls itself, its column reversed; beside the lists on a Mac the page scrolls the messages.
     const scrollTo = (where: 'top' | 'bottom') =>
-        page.locator('.messages').evaluate((element, to) => {
-            const heard = new Promise<void>((resolve) => {
-                element.addEventListener('scroll', () => resolve(), { once: true });
-                setTimeout(resolve, 500);
-            });
+        isMobile
+            ? page.locator('.messages').evaluate((element, to) => {
+                  const heard = new Promise<void>((resolve) => {
+                      element.addEventListener('scroll', () => resolve(), { once: true });
+                      setTimeout(resolve, 500);
+                  });
 
-            element.scrollTop = to === 'top' ? -element.scrollHeight : 0;
+                  element.scrollTop = to === 'top' ? -element.scrollHeight : 0;
 
-            return heard;
-        }, where);
+                  return heard;
+              }, where)
+            : page.evaluate((to) => {
+                  const heard = new Promise<void>((resolve) => {
+                      window.addEventListener('scroll', () => resolve(), { once: true });
+                      setTimeout(resolve, 500);
+                  });
+
+                  window.scrollTo(0, to === 'top' ? 0 : document.scrollingElement!.scrollHeight);
+
+                  return heard;
+              }, where);
 
     await page.goto('/');
 
@@ -180,10 +192,9 @@ test('scrolling up loads earlier messages and holds the place; a new message onl
     await expect(page.getByText('And another.')).toBeInViewport();
 });
 
-test('shows what Donna has cost under the input, and draws code Josh types as code', async ({ page }) => {
+// Task 38: what Donna has cost moved to the header (lists.spec.ts); the input has no cost line.
+test('draws code Josh types as code', async ({ page }) => {
     await page.goto('/');
-
-    await expect(page.getByText('Today $0.42 · Cycle $12.30')).toBeVisible();
 
     await page.getByLabel('Message Donna').fill('Why does this fail?\n```php\necho 1;\n```');
     await page.getByRole('button', { name: 'Send' }).click();

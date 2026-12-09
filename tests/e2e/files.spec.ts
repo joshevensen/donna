@@ -104,11 +104,14 @@ test('open a file from its card, edit it by hand, and keep it', async ({ page, d
         // On the phone the file is a sheet over the whole chat.
         expect(file).toMatchObject({ x: 0, y: 0, width: screen.width, height: screen.height });
     } else {
-        // On the Mac the chat keeps its column on the left and the file takes the right half.
-        expect(Math.abs(file.x - screen.width / 2)).toBeLessThanOrEqual(2);
-        expect(Math.abs(file.width - screen.width / 2)).toBeLessThanOrEqual(2);
-        expect(chat.width).toBeLessThanOrEqual(600);
-        expect(chat.x + chat.width).toBeLessThanOrEqual(file.x);
+        // On the Mac the file opens in the lists column on the left, under the header, and the chat keeps its column on the right.
+        const side = (await page.locator('.side').boundingBox())!;
+        const header = (await page.locator('.app-header').boundingBox())!;
+
+        expect(Math.abs(file.x - side.x)).toBeLessThanOrEqual(2);
+        expect(Math.abs(file.width - side.width)).toBeLessThanOrEqual(2);
+        expect(file.y).toBeGreaterThanOrEqual(header.y + header.height - 1);
+        expect(file.x + file.width).toBeLessThanOrEqual(chat.x + 1);
     }
 
     // Edit mode looks different from reading, and saves a new version.
@@ -139,10 +142,11 @@ test('open a file from its card, edit it by hand, and keep it', async ({ page, d
     await expect(page.getByRole('button', { name: 'Open launch-plan.md, kept' })).toBeVisible();
 
     if (!isMobile) {
-        // With the file closed, the chat is the one centered column again.
-        const alone = (await page.locator('.chat').boundingBox())!;
+        // The chat never gave up space to the file: it is where it was.
+        const after = (await page.locator('.chat').boundingBox())!;
 
-        expect(Math.abs(alone.x + alone.width / 2 - screen.width / 2)).toBeLessThanOrEqual(2);
+        expect(Math.abs(after.x - chat.x)).toBeLessThanOrEqual(1);
+        expect(Math.abs(after.width - chat.width)).toBeLessThanOrEqual(1);
     }
 });
 
@@ -177,13 +181,12 @@ test('a save that collides with Donna’s edit is refused, and "Keep mine" saves
     expect(plan).toMatchObject({ version: 3, last_author: 'josh', body: '## Mine\n\nMy version of the plan.' });
 });
 
-test('/files lists kept files first, on the device, and a card opens its file', async ({ page, donna }) => {
+test('the Files list shows kept files first, and a card opens its file', async ({ page, donna, isMobile }) => {
     donna.file('stripe-payouts-nov.csv', 'Date,Payout,Amount\nNov 3,po_1QxA,$812.40\nNov 4,po_1QxB,$220.00');
     donna.file('launch-plan.md', PLAN, { kept: true });
 
     await page.goto('/');
-    await page.getByLabel('Message Donna').fill('/files');
-    await page.getByRole('button', { name: 'Send' }).click();
+    await page.getByRole('tablist', { name: isMobile ? 'Donna' : 'Lists' }).getByRole('tab', { name: 'Files' }).click();
 
     await expect(page.getByRole('region', { name: 'Kept', exact: true }).getByRole('button', { name: 'Open launch-plan.md, kept' })).toBeVisible();
 

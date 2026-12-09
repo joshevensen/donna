@@ -1,6 +1,5 @@
 import { type ChangeEvent, type KeyboardEvent, type SyntheticEvent, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { api, type Upload, UploadCancelled } from '../api/client';
-import type { Costs } from '../api/types';
 import { type CommandInfo, commandDraft } from '../lib/commands';
 import {
     addPicked,
@@ -48,12 +47,10 @@ const COLLAPSE_DELAY_MS = 80;
  */
 export function Composer({
     onSend,
-    costs,
     discussion,
     onToggleDiscussion,
 }: {
     onSend: (text: string, files: AttachedFile[]) => void;
-    costs: Costs | null;
     /** Whether discussion mode is on. */
     discussion: boolean;
     onToggleDiscussion: () => void;
@@ -428,11 +425,6 @@ export function Composer({
                             <DiscussionIcon size={16} />
                         </button>
                     </div>
-                    {costs && (
-                        <p className="composer__costs">
-                            Today ${costs.today} · Cycle ${costs.cycle}
-                        </p>
-                    )}
                     <button type="button" className="composer__send" aria-label="Send" disabled={!sendable} onPointerDown={keepFocus} onMouseDown={keepFocus} onClick={submit}>
                         <SendIcon size={16} />
                     </button>

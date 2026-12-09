@@ -1,7 +1,6 @@
 /*
  | The answers to /people and /cost, written as markdown for a local note.
- | They come straight from the API: no model call, no cost. (/projects and
- | /repos answer as cards; their wording is in repos.ts.)
+ | They come straight from the API: no model call, no cost.
  */
 
 import type { CostPeriodReport, CostSummary, PersonSummary } from '../api/types';

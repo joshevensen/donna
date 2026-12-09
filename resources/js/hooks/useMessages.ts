@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { api, ApiError, NetworkError } from '../api/client';
-import type { Approval, Costs, FileItem, Message } from '../api/types';
+import type { Approval, Costs, Message } from '../api/types';
 import type { AttachedFile } from '../lib/attachments';
 import type { FileState } from '../lib/files';
 import { uuid } from '../lib/platform';
@@ -38,8 +38,8 @@ export interface Conversation {
     discardSend: (key: string) => void;
     retryReply: (id: number) => void;
     loadOlder: () => void;
-    /** Show something on this device only, as Donna's (the default) or as what Josh typed. With files, the answer to /files; with cards, a command's answer drawn as cards. */
-    addNote: (text: string, who?: Note['who'], files?: FileItem[], cards?: NoteCards) => void;
+    /** Show something on this device only, as Donna's (the default) or as what Josh typed. With cards, a command's answer drawn as cards. */
+    addNote: (text: string, who?: Note['who'], cards?: NoteCards) => void;
     /** Take in a file as the server just described it (the viewer saw it, or changed it). */
     noteFile: (file: FileState & { id: number }) => void;
     /** Josh's tap on an approval card. Comes back with the approval as it now stands, and its card follows. */
@@ -338,13 +338,12 @@ export function useMessages(): Conversation {
     }, [noteApprovals]);
 
     const addNote = useCallback(
-        (text: string, who: Note['who'] = 'donna', files?: FileItem[], cards?: NoteCards) => {
+        (text: string, who: Note['who'] = 'donna', cards?: NoteCards) => {
             const after = Math.max(0, ...messages.current.keys());
 
-            setNotes((existing) => [...existing, { id: uuid(), who, text, ...(files ? { files } : {}), ...(cards ? { cards } : {}), after, createdAt: new Date().toISOString() }]);
-            noteFiles(files ?? []);
+            setNotes((existing) => [...existing, { id: uuid(), who, text, ...(cards ? { cards } : {}), after, createdAt: new Date().toISOString() }]);
         },
-        [noteFiles],
+        [],
     );
 
     // The first page, then anything left unsent from last time.

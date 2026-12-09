@@ -88,15 +88,19 @@ button:disabled {
 }
 
 /*
- | The shell fills the screen and holds the chat and, when a file is open,
- | the viewer. While the keyboard is up the hook pins it to the visual
+ | The app fills the screen. On a phone it is one column: the header, the
+ | chat or one list, and the tab bar, with whatever is opened as a sheet
+ | over all of it. While the keyboard is up the hook pins it to the visual
  | viewport (position, top and height are set from script), so the chat's
- | input and the file's editor both sit right above the keys.
+ | input and the file's editor both sit right above the keys. From 768px it
+ | is two columns, laid out at the end of this file: the lists fixed on the
+ | left, and the chat on the right, scrolled by the page itself.
  */
 
-.shell {
+.app {
     position: relative;
     display: flex;
+    flex-direction: column;
     width: 100%;
     height: 100vh;
     height: 100dvh;
@@ -104,43 +108,66 @@ button:disabled {
     background: var(--donna-canvas);
 }
 
-.shell[data-keyboard="open"] {
+.app[data-keyboard="open"] {
     position: fixed;
     right: 0;
     left: 0;
 }
 
-/* The chat's half of the shell, or all of it: the column sits in its middle. */
-.pane {
+/* On a phone the lists column has no box of its own: its header and list sit in the app's column. */
+.side {
+    display: contents;
+}
+
+/* The list on show. It scrolls inside itself; the header and the tab bar never move. */
+.side__body {
+    flex: 1 1 0;
+    min-height: 0;
+    padding: 12px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--donna-panel);
+}
+
+/* The chat's column: the chat, or on a phone the chat while its tab is chosen. */
+.chatcol {
     display: flex;
     flex: 1 1 0;
-    justify-content: center;
+    flex-direction: column;
     min-width: 0;
-    height: 100%;
+    min-height: 0;
+}
+
+@media (max-width: 767.98px) {
+    .app[data-tab="chat"] .side__body,
+    .app:not([data-tab="chat"]) .chatcol {
+        display: none;
+    }
 }
 
 /* The chat: one column, the input pinned to its bottom. */
 .chat {
     position: relative;
     display: flex;
+    flex: 1 1 0;
     flex-direction: column;
     width: 100%;
-    height: 100%;
+    min-height: 0;
     overflow: hidden;
     background: var(--donna-canvas);
 }
 
-@media (min-width: 768px) {
-    .chat {
-        max-width: 600px;
-    }
-}
-
-/* In the installed app the page runs under the status bar; keep the clock off the messages. */
+/* In the installed app the page runs under the status bar; keep the clock off the messages. On a phone the header takes it. */
 .chat__status-bar {
+    display: none;
     flex-shrink: 0;
     height: env(safe-area-inset-top, 0px);
     background: var(--donna-canvas);
+}
+
+/* The offline lines and the input, under the messages. */
+.chat__dock {
+    flex-shrink: 0;
 }
 
 /* Newest at the bottom. Reversing the column keeps the view anchored there. */
@@ -358,7 +385,7 @@ button:disabled {
     margin-top: 6px;
 }
 
-/* The answer to /files. */
+/* What a lookup found, as cards in her bubble. */
 .row[data-who="donna"] .bubble[data-cards="true"] {
     width: 84%;
     padding: 10px;
@@ -387,12 +414,7 @@ button:disabled {
     text-transform: uppercase;
 }
 
-/*
- | The answers to /projects and /repos, and what a lookup found: cards inside
- | one of Donna's bubbles, on the same dark wash as a file card there.
- */
-
-.project-card,
+/* What a lookup found: cards inside one of Donna's bubbles, on the same dark wash as a file card there. */
 .repo-card {
     display: flex;
     width: 100%;
@@ -408,51 +430,10 @@ button:disabled {
     white-space: normal;
 }
 
-.project-card {
-    flex-direction: column;
-    gap: 6px;
-    padding: 10px 12px;
-}
-
-/* Everything a project card says, in one box, so a screen reader can be pointed at it as the card's description. */
-.project-card__described {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    width: 100%;
-    min-width: 0;
-}
-
-.project-card__head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 2px 8px;
-    min-width: 0;
-}
-
-.project-card__name {
-    font-size: 0.9375rem;
-    font-weight: 600;
-    overflow-wrap: anywhere;
-}
-
-.project-card__tagline,
 .repo-card__line {
     color: rgb(244 235 225 / 80%);
     font-size: 0.75rem;
     overflow-wrap: anywhere;
-}
-
-.project-card__line {
-    color: rgb(244 235 225 / 85%);
-    font-size: 0.8125rem;
-}
-
-.project-card__chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
 }
 
 /*
@@ -493,14 +474,9 @@ button:disabled {
     padding: 8px 12px 8px 10px;
 }
 
-.repo-card__icon,
-.repo-card__chevron {
+.repo-card__icon {
     display: flex;
     flex-shrink: 0;
-}
-
-.repo-card__chevron {
-    color: rgb(244 235 225 / 80%);
 }
 
 .repo-card__text {
@@ -517,22 +493,6 @@ button:disabled {
 }
 
 .repo-card__name[data-mono="true"] {
-    font-family: var(--font-mono);
-}
-
-/* Under the projects: how many repos are in none of them, and the command that lists them. */
-.listing-note {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0 6px;
-    margin: 0;
-    padding: 0 4px;
-    color: rgb(244 235 225 / 85%);
-    font-size: 0.8125rem;
-}
-
-.listing-note__command {
     font-family: var(--font-mono);
 }
 
@@ -1051,7 +1011,7 @@ a.button {
     background: var(--donna-canvas);
 }
 
-.shell[data-keyboard="open"] .composer {
+.app[data-keyboard="open"] .composer {
     padding-bottom: 4px;
 }
 
@@ -1090,18 +1050,9 @@ a.button {
 
 .composer__bar {
     display: grid;
-    grid-template-columns: 1fr auto 1fr;
+    grid-template-columns: 1fr auto;
     align-items: center;
     padding: 0 3px 1px;
-}
-
-/* In the middle column, so it is centred on the box whatever sits either side. */
-.composer__costs {
-    grid-column: 2;
-    margin: 0;
-    color: var(--donna-shirt-65);
-    font-size: 0.75rem;
-    white-space: nowrap;
 }
 
 /* The start of the bar, opposite send: the plus that attaches a file, then the commands button. */
@@ -1165,7 +1116,7 @@ a.button {
 
 .composer__send {
     display: flex;
-    grid-column: 3;
+    grid-column: 2;
     justify-self: end;
     align-items: center;
     justify-content: center;
@@ -1541,9 +1492,10 @@ a.button {
 }
 
 /*
- | The file viewer. On a phone it is a sheet over the whole chat; from 768px
- | it is the right half of the shell, beside the chat. Reading is on Panel;
- | editing is monospace on Inset, so the two can't be mistaken.
+ | The file viewer. On a phone it is a sheet over everything, the header and
+ | the tab bar included; from 768px it sits in the lists column, under the
+ | header, over the tabs and the list. Reading is on Panel; editing is
+ | monospace on Inset, so the two can't be mistaken.
  */
 
 .viewer {
@@ -1560,15 +1512,6 @@ a.button {
 
 .viewer[data-mode="edit"] {
     background: var(--donna-inset);
-}
-
-@media (min-width: 768px) {
-    .viewer {
-        position: relative;
-        inset: auto;
-        flex: 1 1 0;
-        border-left: 1px solid var(--donna-inset);
-    }
 }
 
 /* In the installed app the sheet runs under the status bar too. */
@@ -1944,7 +1887,7 @@ a.button {
     background: var(--donna-panel);
 }
 
-.shell[data-keyboard="open"] .viewer__footer {
+.app[data-keyboard="open"] .viewer__footer {
     padding-bottom: 8px;
 }
 
@@ -2011,7 +1954,7 @@ a.button {
     font-size: 0.75rem;
 }
 
-.shell[data-keyboard="open"] .viewer__based {
+.app[data-keyboard="open"] .viewer__based {
     padding-bottom: 10px;
 }
 
@@ -2764,7 +2707,123 @@ button.doc-row:hover {
     place-items: center;
 }
 
-/* /tasks and /drafts: a repo heading, a status heading under it, then a row per task that wraps on a phone. */
+/*
+ | The header: the icon, and what Donna has cost. At the top of the lists
+ | column from 768px, and of the screen on a phone. Nothing in it is
+ | tappable. It runs under the status bar in the installed app.
+ */
+
+.app-header {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    box-sizing: content-box;
+    height: 48px;
+    padding: env(safe-area-inset-top, 0px) 12px 0;
+    background: var(--donna-raised);
+}
+
+.app-header__icon {
+    display: block;
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    overflow: hidden;
+    border-radius: 22%;
+}
+
+.app-header__icon svg {
+    display: block;
+}
+
+.app-header__costs {
+    margin: 0;
+    color: var(--donna-shirt-65);
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.app-header__sep {
+    margin: 0 8px;
+    color: var(--donna-shirt-35);
+}
+
+/*
+ | The lists: Projects, Tasks, Drafts and Files. Cards and rows are Raised
+ | on the column's Panel. While something is open over them they stay where
+ | they were, out of sight, so closing it finds the list as it was left.
+ */
+
+.app[data-viewing="true"] .side__tabs,
+.app[data-viewing="true"] .side__body {
+    visibility: hidden;
+}
+
+.side__body .file-listing {
+    gap: 16px;
+}
+
+.side__empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    margin: 24px 0;
+    color: var(--donna-shirt-65);
+    font-size: 0.9375rem;
+    text-align: center;
+}
+
+.side__empty p {
+    margin: 0;
+}
+
+/* A project: its name, a sentence or two, its repos as plain labels, its counts. Not a button: it opens nothing. */
+.project-card {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: var(--donna-raised);
+    line-height: 1.4;
+}
+
+.project-card__name {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.project-card__summary {
+    color: var(--donna-shirt-65);
+    font-size: 0.875rem;
+}
+
+.project-card__repos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    margin-top: 2px;
+}
+
+.project-card__repo {
+    color: rgb(244 235 225 / 80%);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    overflow-wrap: anywhere;
+}
+
+.project-card__counts {
+    color: rgb(244 235 225 / 85%);
+    font-size: 0.8125rem;
+}
+
+/* Tasks and Drafts: a repo heading, a status heading under it in Tasks, then a row per task that wraps on a phone. */
 
 .task-group {
     display: flex;
@@ -2792,15 +2851,32 @@ button.doc-row:hover {
 
 .task-row {
     display: flex;
+    align-items: center;
+    min-width: 0;
+    border-radius: 12px;
+    background: var(--donna-raised);
+    color: var(--donna-shirt);
+    line-height: 1.4;
+}
+
+/* The row itself opens the task; the PR link beside it opens GitHub. */
+.task-row__open {
+    display: flex;
+    flex: 1 1 12rem;
     flex-wrap: wrap;
     align-items: baseline;
     gap: 2px 8px;
     min-width: 0;
+    min-height: 44px;
     padding: 10px 12px;
+    border: 0;
     border-radius: 12px;
-    background: var(--donna-canvas-45);
-    color: var(--donna-shirt);
-    line-height: 1.4;
+    background: transparent;
+    text-align: left;
+}
+
+.task-row__open:hover {
+    background: var(--donna-hover);
 }
 
 .task-row__number {
@@ -2816,7 +2892,180 @@ button.doc-row:hover {
 }
 
 .task-row__pr {
+    flex-shrink: 0;
+    padding: 10px 12px 10px 0;
     color: inherit;
     font-size: 0.75rem;
     text-decoration: underline;
+}
+
+/*
+ | The phone's tab bar: five equal tabs, an icon over a label, on Panel
+ | with a hairline above and room under it for the home indicator. The
+ | chosen one is Shirt and heavier. It steps aside while the keyboard is up.
+ */
+
+.tabbar {
+    display: flex;
+    flex-shrink: 0;
+    padding: 4px 0 max(env(safe-area-inset-bottom, 0px), 8px);
+    border-top: 1px solid var(--donna-inset);
+    background: var(--donna-panel);
+}
+
+.app[data-keyboard="open"] .tabbar {
+    display: none;
+}
+
+.tabbar__tab {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    min-height: 48px;
+    padding: 4px 0 0;
+    border: 0;
+    background: transparent;
+    color: var(--donna-shirt-65);
+    font-size: 0.6875rem;
+}
+
+.tabbar__tab[aria-selected="true"] {
+    color: var(--donna-shirt);
+    font-weight: 600;
+}
+
+.tabbar__tab:focus-visible {
+    outline-offset: -2px;
+}
+
+/* Above the tab bar the input needs no room for the home indicator. */
+@media (max-width: 767.98px) {
+    .composer {
+        padding-bottom: 8px;
+    }
+}
+
+/*
+ | Two columns, from 768px. The lists column is fixed on the left: equal
+ | halves under 1200px, and from there the chat is 700px and the lists take
+ | the rest. The page itself scrolls the messages, and the offline lines and
+ | the input are pinned to the bottom of the chat's column, with room left
+ | under the last message for however tall they are (set from script).
+ | Whatever is opened shows in the lists column, under the header.
+ */
+
+@media (min-width: 768px) {
+    html:has(.app),
+    html:has(.app) body,
+    html:has(.app) #app {
+        height: auto;
+        overflow: visible;
+    }
+
+    /* The thread holds its own place when messages arrive above or below. */
+    html:has(.app) {
+        overflow-anchor: none;
+    }
+
+    .app {
+        display: block;
+        height: auto;
+        overflow: visible;
+    }
+
+    .side {
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 10;
+        display: flex;
+        flex-direction: column;
+        width: 50%;
+        border-right: 1px solid var(--donna-inset);
+        background: var(--donna-panel);
+    }
+
+    .side .side__tabs {
+        flex-shrink: 0;
+        margin: 0;
+        padding: 2px 12px 0;
+        border-bottom: 1px solid var(--donna-inset);
+    }
+
+    .side .viewer {
+        position: absolute;
+        inset: calc(48px + env(safe-area-inset-top, 0px)) 0 0;
+        z-index: 20;
+    }
+
+    /* The header is already over it. */
+    .side .viewer__status-bar {
+        display: none;
+    }
+
+    .tabbar {
+        display: none;
+    }
+
+    .chatcol {
+        display: block;
+        margin-left: 50%;
+    }
+
+    .chat {
+        display: block;
+        overflow: visible;
+    }
+
+    .chat__status-bar {
+        display: block;
+    }
+
+    .messages {
+        display: block;
+        overflow: visible;
+    }
+
+    .thread {
+        min-height: 100vh;
+        justify-content: flex-end;
+        padding-bottom: calc(var(--dock-height, 96px) + 12px);
+    }
+
+    .chat__dock {
+        position: fixed;
+        right: 0;
+        bottom: 0;
+        z-index: 5;
+        width: 50%;
+        background: var(--donna-canvas);
+    }
+
+    /* A sheet covers the chat's column, not the lists. */
+    .chatcol .sheet {
+        position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        left: auto;
+        width: 50%;
+    }
+}
+
+@media (min-width: 1200px) {
+    .side {
+        width: calc(100% - 700px);
+    }
+
+    .chatcol {
+        margin-left: calc(100% - 700px);
+    }
+
+    .chat__dock,
+    .chatcol .sheet {
+        width: 700px;
+    }
 }
