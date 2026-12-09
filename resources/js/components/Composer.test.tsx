@@ -76,7 +76,7 @@ describe('Composer', () => {
         expect(onSend).not.toHaveBeenCalled();
     });
 
-    it('makes Enter a new line everywhere, and Ctrl+Enter or Cmd+Enter send', async () => {
+    it('makes Enter a new line everywhere, and Ctrl+Enter, Cmd+Enter or Shift+Enter send', async () => {
         const user = userEvent.setup();
         const onSend = vi.fn();
         render(<Composer onSend={onSend} costs={null} discussion={false} onToggleDiscussion={() => {}} />);
@@ -94,6 +94,10 @@ describe('Composer', () => {
         await user.type(field, 'Again{Meta>}{Enter}{/Meta}');
 
         expect(onSend).toHaveBeenLastCalledWith('Again', []);
+
+        await user.type(field, 'Once more{Shift>}{Enter}{/Shift}');
+
+        expect(onSend).toHaveBeenLastCalledWith('Once more', []);
     });
 
     it('carries a list on with Enter and ends it on an empty item', async () => {
