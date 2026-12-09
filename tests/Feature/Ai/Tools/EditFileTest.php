@@ -5,6 +5,7 @@ use App\Enums\MessageAuthor;
 use App\Jobs\EmbedMessage;
 use App\Jobs\GenerateReply;
 use App\Jobs\TagTopics;
+use App\Models\CodeTask;
 use App\Models\File;
 use App\Models\User;
 use Illuminate\Support\Facades\Queue;
@@ -176,4 +177,25 @@ it('leaves a form feed or a Unicode line separator inside a line alone when it e
     donnaCalls([['edit_file', ['file' => 'notes.md', 'operation' => 'delete_lines', 'from_line' => 3]]]);
 
     expect($file->refresh()->body())->toBe("first\fstill first\nsecond\u{2028}still second\n");
+});
+
+// Task 44, AC-4: a task's files are out of Files, but still reached by number, so spec editing, versions and undo work as before.
+it('reads, edits and reverts a task\'s spec by its number, and reads a file sent to the task', function () {
+    $task = CodeTask::factory()->draft()->create();
+    $spec = $task->specFile;
+    $note = fileOfATask('note');
+
+    [$read, $edited, $reverted, $readNote] = donnaCalls([
+        ['read_file', ['file' => "#{$spec->id}"]],
+        ['edit_file', ['file' => "#{$spec->id}", 'operation' => 'replace', 'find' => 'Ship it.', 'replace' => 'Ship it twice.']],
+        ['revert_file', ['file' => "#{$spec->id}"]],
+        ['read_file', ['file' => "#{$note->id}"]],
+    ], said: 'Tighten the goal, then undo that.');
+
+    expect($read)->toContain('3| Ship it.')
+        ->and($edited)->toBe("Replaced 1 match of \"Ship it.\". {$spec->name} is now at version 2.")
+        ->and($reverted)->toBe("Reverted to version 1. {$spec->name} is now at version 3.")
+        ->and($spec->refresh()->body())->toBe("## Goal\n\nShip it.\n\n## Acceptance criteria\n\n- AC-1: it works.\n")
+        ->and($spec->versions()->where('number', 2)->sole()->body)->toContain('Ship it twice.')
+        ->and($readNote)->toContain('Nothing yet.');
 });

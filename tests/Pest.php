@@ -2,6 +2,8 @@
 
 use App\Ai\Agents\Donna;
 use App\Catalog\Contracts\ModelList;
+use App\Enums\CodeTaskFileKind;
+use App\Enums\CodeTaskStatus;
 use App\Enums\MessageAuthor;
 use App\Extraction\Contracts\BatchClient;
 use App\Files\Pdf\ParserExtractor;
@@ -12,6 +14,7 @@ use App\Jobs\TagTopics;
 use App\Memory\Context\ReplyContext;
 use App\Models\Action;
 use App\Models\CharacterProfile;
+use App\Models\CodeTask;
 use App\Models\Integration;
 use App\Models\Issue;
 use App\Models\Message;
@@ -454,4 +457,29 @@ function anthropicAnswer(array $content, string $model = 'claude-haiku-5-5'): ar
 function taggerAnswer(array $ids, array $new): array
 {
     return anthropicAnswer([['type' => 'text', 'text' => json_encode(['existing_topic_ids' => $ids, 'new_topics' => $new])]]);
+}
+
+/**
+ * A file that belongs to a Code Task: its spec (`spec`), or one sent to it
+ * (`mockup`, `screenshot`, `note`, `result`). It is tied to a message, and
+ * kept when asked, as an older task's files are, so that being the task's
+ * is the only thing that keeps it out of Files.
+ */
+function fileOfATask(string $as, ?Message $on = null, bool $kept = false): App\Models\File
+{
+    $image = in_array($as, ['screenshot', 'result'], true);
+    $extension = $image ? 'png' : ($as === 'mockup' ? 'html' : 'md');
+
+    $file = ($image ? App\Models\File::factory()->image() : App\Models\File::factory()->markdown())
+        ->on($on ?? Message::factory()->create())
+        ->state(['kept_at' => $kept ? now() : null])
+        ->create(['name' => "task-44-{$as}-".Str::lower(Str::random(6)).".{$extension}"]);
+
+    if ($as === 'spec') {
+        CodeTask::factory()->create(['spec_file_id' => $file->id, 'status' => CodeTaskStatus::Draft]);
+    } else {
+        CodeTask::factory()->create()->files()->create(['file_id' => $file->id, 'kind' => CodeTaskFileKind::from($as)]);
+    }
+
+    return $file;
 }

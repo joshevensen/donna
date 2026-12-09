@@ -227,6 +227,25 @@ it('replaces the mockup set, keeping each page as one File with versions', funct
         ->assertStreamedContent('<!doctype html><p>Home, again</p>');
 });
 
+// Task 44, AC-5: what a mockup run or a build run sends stays with its task, even once Donna has read the task.
+it('keeps a new mockup and new result screenshots out of Files, after Donna reads the task too', function () {
+    $task = CodeTask::factory()->draft()->create();
+    sendFiles($task, [page('home.html'), screenshot('home-empty.png')])->assertOk();
+    $task->update(['status' => CodeTaskStatus::Ready]);
+    $runId = claim($task)->json('run_id');
+    sendFiles($task, [screenshot('built.png', 'result')], $runId)->assertOk();
+
+    [, $listed] = donnaCalls([['code_task_read', ['task' => $task->id]], ['list_files', []]], said: 'What came back for it?');
+
+    actingAs(User::first());
+
+    expect($task->files()->count())->toBe(3)
+        ->and($listed)->toBe('There are no files yet.')
+        ->and(getJson('/api/v1/files')->assertOk()->json('data'))->toBe([])
+        ->and(getJson('/api/v1/files?q=home')->assertOk()->json('data'))->toBe([])
+        ->and(getJson('/api/v1/files?q=built')->assertOk()->json('data'))->toBe([]);
+});
+
 it('refuses a mockup once the spec is locked', function (CodeTaskStatus $status) {
     $task = CodeTask::factory()->started($status)->create();
 
