@@ -276,7 +276,7 @@ describe('the Files list', () => {
             }),
         ]);
 
-        render(<FileList onOpen={onOpen} timeZone="America/Chicago" />);
+        render(<FileList onOpen={onOpen} />);
 
         const kept = await screen.findByRole('region', { name: 'Kept' });
         const recent = screen.getByRole('region', { name: 'Recent, not kept' });
@@ -328,7 +328,7 @@ describe('an empty list', () => {
             () => <DraftList onOpen={vi.fn()} />,
             'No drafts or ideas.',
         ],
-        ['Files', () => vi.mocked(api.files).mockResolvedValue([]), () => <FileList onOpen={vi.fn()} timeZone="America/Chicago" />, 'No files yet.'],
+        ['Files', () => vi.mocked(api.files).mockResolvedValue([]), () => <FileList onOpen={vi.fn()} />, 'No files yet.'],
     ])('says so in %s', async (_name, answer, list, words) => {
         answer();
         render(list());

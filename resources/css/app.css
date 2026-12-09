@@ -2799,9 +2799,15 @@ button.doc-row:hover {
     overflow-wrap: anywhere;
 }
 
+/* A summary can run long; the card shows the first two lines of it. */
 .project-card__summary {
+    display: -webkit-box;
+    overflow: hidden;
     color: var(--donna-shirt-65);
     font-size: 0.875rem;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
 }
 
 .project-card__repos {

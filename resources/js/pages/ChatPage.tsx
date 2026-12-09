@@ -82,6 +82,7 @@ export function ChatPage({ me }: { me: Me }) {
     const [phoneTab, setPhoneTab] = useState<PhoneTab>('chat');
     const wide = useWide();
     const panel = useId();
+    const chatPanel = useId();
 
     // What was pressed to open the viewer, so closing it puts the keyboard's place back there.
     const opener = useRef<HTMLElement | null>(null);
@@ -313,7 +314,7 @@ export function ChatPage({ me }: { me: Me }) {
                         ) : list === 'drafts' ? (
                             <DraftList key="drafts" onOpen={openViewer} />
                         ) : (
-                            <FileList key="files" timeZone={me.timezone} fileStates={fileStates} onOpen={openViewer} />
+                            <FileList key="files" fileStates={fileStates} onOpen={openViewer} />
                         ))}
                 </div>
 
@@ -342,7 +343,7 @@ export function ChatPage({ me }: { me: Me }) {
 
             {/* On a phone the viewer covers everything, so the chat is out of reach of the keyboard and screen readers until it closes. */}
             <main className="chatcol" ref={chatColumn} inert={open && !wide}>
-                <div className="chat">
+                <div className="chat" id={chatPanel} role={wide ? undefined : 'tabpanel'} aria-label={wide ? undefined : 'Chat'}>
                     <div className="chat__status-bar" />
 
                     <Thread
@@ -392,7 +393,7 @@ export function ChatPage({ me }: { me: Me }) {
                 </div>
             </main>
 
-            {!wide && <TabBar selected={phoneTab} inert={open} onSelect={choosePhoneTab} />}
+            {!wide && <TabBar selected={phoneTab} chatPanel={chatPanel} listPanel={panel} inert={open} onSelect={choosePhoneTab} />}
         </div>
     );
 }

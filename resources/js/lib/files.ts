@@ -113,13 +113,6 @@ export function withState<T extends CardFile>(file: T, states: ReadonlyMap<numbe
     return state === undefined ? file : { ...file, name: state.name, kept: state.kept, deleted: state.deleted };
 }
 
-/** When a file arrived, for a list: "Today, 2:14 PM", then "Yesterday", "Tuesday, Nov 24", "Nov 20". */
-export function arrivalLabel(moment: string, timeZone: string, now: Date = new Date()): string {
-    const day = dateLabel(moment, timeZone, now);
-
-    return day === 'Today' ? `Today, ${timeLabel(moment, timeZone)}` : day;
-}
-
 /** A moment for the viewer's details: the day, and always the time. */
 export function momentLabel(moment: string, timeZone: string, now: Date = new Date()): string {
     return `${dateLabel(moment, timeZone, now)}, ${timeLabel(moment, timeZone)}`;

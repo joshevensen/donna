@@ -18,11 +18,34 @@ const TABS: { tab: PhoneTab; title: string; icon: ReactNode }[] = [
  * one Shirt and heavier. No badges and no counts. Which one is chosen is
  * never remembered, so the app always opens on Chat.
  */
-export function TabBar({ selected, inert = false, onSelect }: { selected: PhoneTab; /** Under the viewer's sheet. */ inert?: boolean; onSelect: (tab: PhoneTab) => void }) {
+export function TabBar({
+    selected,
+    chatPanel,
+    listPanel,
+    inert = false,
+    onSelect,
+}: {
+    selected: PhoneTab;
+    /** The id of the chat's tabpanel. */
+    chatPanel: string;
+    /** The id of the lists' tabpanel, which shows whichever list is chosen. */
+    listPanel: string;
+    /** Under the viewer's sheet. */
+    inert?: boolean;
+    onSelect: (tab: PhoneTab) => void;
+}) {
     return (
         <nav className="tabbar" role="tablist" aria-label="Donna" inert={inert}>
             {TABS.map(({ tab, title, icon }) => (
-                <button key={tab} type="button" className="tabbar__tab" role="tab" aria-selected={selected === tab} onClick={() => onSelect(tab)}>
+                <button
+                    key={tab}
+                    type="button"
+                    className="tabbar__tab"
+                    role="tab"
+                    aria-selected={selected === tab}
+                    aria-controls={tab === 'chat' ? chatPanel : listPanel}
+                    onClick={() => onSelect(tab)}
+                >
                     {icon}
                     <span>{title}</span>
                 </button>

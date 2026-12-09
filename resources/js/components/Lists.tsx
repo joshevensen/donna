@@ -41,7 +41,7 @@ function Fetched<T>({ remote, children }: { remote: Remote<T>; children: (data: 
         );
     }
 
-    return <div className="side__loading" aria-busy="true" />;
+    return <div aria-busy="true" />;
 }
 
 function Empty({ children }: { children: ReactNode }) {
@@ -173,8 +173,6 @@ export function FileList({
     fileStates,
 }: {
     onOpen: (target: ViewTarget) => void;
-    /** Josh's timezone. Unused for now: a card says what the file is, not when it arrived. */
-    timeZone: string;
     /** The latest known name and keep state of each file. */
     fileStates?: ReadonlyMap<number, FileState>;
 }) {

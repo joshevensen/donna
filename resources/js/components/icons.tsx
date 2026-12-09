@@ -142,8 +142,6 @@ export function ExternalIcon(props: IconProps) {
     );
 }
 
-/** A repo: a closed book. */
-
 export function IssueIcon(props: IconProps) {
     return (
         <Icon strokeWidth={2.2} {...props}>
