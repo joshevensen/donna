@@ -2,13 +2,17 @@
 
 use App\Ai\Agents\Donna;
 use App\Ai\Agents\TopicTagger;
+use App\Enums\CodeTaskStatus;
 use App\Enums\CostPurpose;
 use App\Enums\ProjectStatus;
 use App\Enums\ProjectTier;
+use App\Models\CodeTask;
 use App\Models\Cost;
 use App\Models\Person;
 use App\Models\Project;
+use App\Models\Repository;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Laravel\Ai\Embeddings;
 
 use function Pest\Laravel\actingAs;
@@ -28,28 +32,42 @@ it('returns 401 without a session', function (string $uri) {
     'costs' => '/api/v1/costs',
 ]);
 
-it('lists the projects that are not dropped, by name, with the owner only when it is not Josh', function () {
+// Task 38, AC-10 and AC-11: each project card carries its summary and its counts of tasks and drafts.
+it('lists the projects that are not dropped, by name, with the owner only when it is not Josh, its summary and its counts of tasks and drafts', function () {
     actingAs(User::factory()->create());
     $josh = Person::factory()->josh()->create();
     $kristen = Person::factory()->create(['name' => 'Kristen', 'relationship' => 'wife']);
 
     $storyrift = Project::factory()->parked()->create(['name' => 'Storyrift', 'tier' => ProjectTier::Fun, 'owner_person_id' => $josh->id]);
     $garage = Project::factory()->proposed()->create(['name' => 'Garage gym', 'owner_person_id' => $kristen->id]);
-    $fibermade = Project::factory()->create(['name' => 'fibermade', 'tier' => ProjectTier::Main, 'status' => ProjectStatus::Active]);
+    $fibermade = Project::factory()->create(['name' => 'fibermade', 'tier' => ProjectTier::Main, 'status' => ProjectStatus::Active, 'summary' => 'The marketplace for indie dyers. Six dyers live by launch.']);
     $kitchen = Project::factory()->create(['name' => 'Kitchen remodel', 'tier' => ProjectTier::Secondary, 'owner_person_id' => $kristen->id]);
     Project::factory()->dropped()->create(['name' => 'Abandoned app']);
 
+    // Fibermade's queue: what is in flight counts as a task, drafts and ideas as drafts, finished work as neither.
+    $app = Repository::factory()->named('fibermade-app')->create(['project_id' => $fibermade->id]);
+
+    foreach (['ready', 'building', 'blocked', 'review', 'revise', 'draft', 'idea', 'done', 'dropped'] as $status) {
+        CodeTask::factory()->in($app)->create(['status' => CodeTaskStatus::from($status)]);
+    }
+
     // A project with no repo has no line: its code fields are empty.
     $noCode = ['repositories' => [], 'open_issues' => 0, 'open_issues_with_pr' => 0, 'pull_requests' => []];
+    $nothingQueued = ['task_count' => 0, 'draft_count' => 0];
 
     getJson('/api/v1/projects')
         ->assertOk()
         ->assertExactJson([
             'data' => [
-                ['id' => $fibermade->id, 'name' => 'fibermade', 'tier' => 'main', 'status' => 'active', 'owner' => null, ...$noCode],
-                ['id' => $garage->id, 'name' => 'Garage gym', 'tier' => null, 'status' => 'proposed', 'owner' => 'Kristen', ...$noCode],
-                ['id' => $kitchen->id, 'name' => 'Kitchen remodel', 'tier' => 'secondary', 'status' => 'active', 'owner' => 'Kristen', ...$noCode],
-                ['id' => $storyrift->id, 'name' => 'Storyrift', 'tier' => 'fun', 'status' => 'parked', 'owner' => null, ...$noCode],
+                [
+                    'id' => $fibermade->id, 'name' => 'fibermade', 'tier' => 'main', 'status' => 'active', 'owner' => null,
+                    'summary' => 'The marketplace for indie dyers. Six dyers live by launch.',
+                    'repositories' => [['id' => $app->id, 'name' => 'fibermade-app']], 'open_issues' => 0, 'open_issues_with_pr' => 0, 'pull_requests' => [],
+                    'task_count' => 5, 'draft_count' => 2,
+                ],
+                ['id' => $garage->id, 'name' => 'Garage gym', 'tier' => null, 'status' => 'proposed', 'owner' => 'Kristen', 'summary' => null, ...$noCode, ...$nothingQueued],
+                ['id' => $kitchen->id, 'name' => 'Kitchen remodel', 'tier' => 'secondary', 'status' => 'active', 'owner' => 'Kristen', 'summary' => null, ...$noCode, ...$nothingQueued],
+                ['id' => $storyrift->id, 'name' => 'Storyrift', 'tier' => 'fun', 'status' => 'parked', 'owner' => null, 'summary' => null, ...$noCode, ...$nothingQueued],
             ],
             'meta' => ['unlinked_repositories' => 0],
         ]);
@@ -113,8 +131,41 @@ it('reports spend today and this month, by purpose', function () {
                 'code_runs' => 0,
                 'code_run_minutes' => 0,
             ],
+            // $1.51 over 26 days, for 30 days.
+            'projected_usd' => '1.74',
         ]]);
 });
+
+/*
+ | Task 38, AC-8: the header's projected month-end figure. Month to date,
+ | divided by the days elapsed (today counts), times the days in the month,
+ | all by Josh's calendar. Each cost is placed by Josh's clock and stored in UTC.
+ */
+it('projects the month-end spend from month to date in Josh\'s timezone', function (string $now, array $costs, string $projected) {
+    actingAs(User::factory()->create());
+    $zone = config('donna.timezone');
+    travelTo(CarbonImmutable::parse($now, $zone));
+
+    foreach ($costs as $at => $usd) {
+        Cost::factory()->create(['usd' => $usd, 'created_at' => CarbonImmutable::parse($at, $zone)->utc()]);
+    }
+
+    getJson('/api/v1/costs')
+        ->assertOk()
+        ->assertJsonPath('data.projected_usd', $projected);
+})->with([
+    // $4.51 over 14 of November's 30 days: 451 × 30 ÷ 14 = 966.4 cents. October's spend doesn't count.
+    'mid-month' => ['2026-11-14 15:00', ['2026-10-31 12:00' => '9.000000', '2026-11-02 09:00' => '3.000000', '2026-11-14 08:00' => '1.510000'], '9.66'],
+    // Day 1 counts as one day elapsed: $0.42 × 31. 11:30pm on Nov 30 is already Dec 1 in UTC, but still November's.
+    'the first day of a month' => ['2026-12-01 09:00', ['2026-11-30 23:30' => '5.000000', '2026-12-01 00:30' => '0.420000'], '13.02'],
+    // February 2027 has 28 days: $2.00 over 10 days, × 28.
+    'a short month' => ['2027-02-10 12:00', ['2027-02-03 12:00' => '0.750000', '2027-02-10 07:00' => '1.250000'], '5.60'],
+    // The last evening of November is already December in UTC: still 30 of 30 days, so the projection is the month to date.
+    'the last evening of a month' => ['2026-11-30 22:00', ['2026-11-04 12:00' => '7.250000'], '7.25'],
+    // 5 cents over 2 of December's 31 days is 77.5 cents, rounded half up.
+    'half a cent' => ['2026-12-02 12:00', ['2026-12-01 12:00' => '0.050000'], '0.78'],
+    'an empty month' => ['2026-11-14 15:00', ['2026-10-20 12:00' => '3.000000'], '0.00'],
+]);
 
 it('answers without calling a model or recording a cost', function (string $uri) {
     actingAs(User::factory()->create());

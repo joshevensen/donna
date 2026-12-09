@@ -19,3 +19,19 @@ it('gives a task its pull request with the full GitHub URL, and none when it has
     expect($tasks[$withPullRequest->id]['pull_request'])->toMatchArray(['number' => 25, 'url' => $pullRequest->url])
         ->and($tasks[$without->id]['pull_request'])->toBeNull();
 });
+
+// Task 38, AC-12: a row in the Tasks or Drafts list opens a read-only task view that shows the spec.
+it('gives one task the markdown of its spec, and null when it has no spec yet', function () {
+    actingAs(User::factory()->create());
+    $specced = CodeTask::factory()->specced("## Goal\n\nPersistent lists beside the chat.\n")->create();
+    $idea = CodeTask::factory()->create();
+
+    getJson("/api/v1/code-tasks/{$specced->id}")
+        ->assertOk()
+        ->assertJsonPath('data.id', $specced->id)
+        ->assertJsonPath('data.spec', "## Goal\n\nPersistent lists beside the chat.\n");
+
+    getJson("/api/v1/code-tasks/{$idea->id}")
+        ->assertOk()
+        ->assertJsonPath('data.spec', null);
+});
