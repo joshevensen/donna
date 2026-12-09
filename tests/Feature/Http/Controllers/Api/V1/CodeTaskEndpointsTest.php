@@ -21,10 +21,12 @@ it('gives a task its pull request with the full GitHub URL, and none when it has
 });
 
 // Task 38, AC-12: a row in the Tasks or Drafts list opens a read-only task view that shows the spec.
-it('gives one task the markdown of its spec, and null when it has no spec yet', function () {
+it('gives one task the markdown of its spec, and null when it has no spec yet or the spec was deleted', function () {
     actingAs(User::factory()->create());
     $specced = CodeTask::factory()->specced("## Goal\n\nPersistent lists beside the chat.\n")->create();
     $idea = CodeTask::factory()->create();
+    $deleted = CodeTask::factory()->specced('Josh asked for this to be deleted.')->create();
+    $deleted->specFile->delete();
 
     getJson("/api/v1/code-tasks/{$specced->id}")
         ->assertOk()
@@ -32,6 +34,11 @@ it('gives one task the markdown of its spec, and null when it has no spec yet', 
         ->assertJsonPath('data.spec', "## Goal\n\nPersistent lists beside the chat.\n");
 
     getJson("/api/v1/code-tasks/{$idea->id}")
+        ->assertOk()
+        ->assertJsonPath('data.spec', null);
+
+    // A deleted file is gone everywhere else in the app, so its text isn't shown here either.
+    getJson("/api/v1/code-tasks/{$deleted->id}")
         ->assertOk()
         ->assertJsonPath('data.spec', null);
 });
