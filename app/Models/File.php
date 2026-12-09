@@ -120,6 +120,14 @@ class File extends Model
     }
 
     /**
+     * Whether it is a Code Task's: its spec, one of its attachments, or one it let go of.
+     */
+    public function belongsToTask(): bool
+    {
+        return static::withTrashed()->whereKey($this->id)->outsideTasks()->doesntExist();
+    }
+
+    /**
      * Whether Josh can edit it in the viewer: markdown, and small enough to hand to a textarea.
      */
     public function isEditable(): bool

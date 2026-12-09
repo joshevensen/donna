@@ -80,9 +80,9 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
             ->middleware('throttle:messages')
             ->name('messages.retry.store');
 
-        // Files. Uploads are limited; there is no delete: that is Donna's to do, when asked.
+        // Files. Uploads are limited. A delete is soft, from the viewer or by asking Donna, and she can bring it back.
         Route::apiResource('files', FileController::class)
-            ->only(['index', 'store', 'show'])
+            ->only(['index', 'store', 'show', 'destroy'])
             ->middlewareFor('store', 'throttle:files');
 
         Route::patch('files/{file}', [FileController::class, 'update'])->name('files.update');

@@ -16,7 +16,8 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Josh's files. There is no delete here: deleting is something he asks Donna to do.
+ * Josh's files. Deleting here is the same soft delete Donna's `delete_file`
+ * does, so she can bring the file back with `restore_file`.
  */
 class FileController extends Controller
 {
@@ -66,5 +67,18 @@ class FileController extends Controller
         }
 
         return (new FileResource($file))->withContent();
+    }
+
+    /**
+     * Delete it, softly: its chunks go and nothing is erased. A Code Task's
+     * spec and attachments are the task's, so they aren't deleted here.
+     */
+    public function destroy(File $file, FileLibrary $library): FileResource
+    {
+        abort_if($file->belongsToTask(), 422, "This file belongs to a Code Task, so it can't be deleted here.");
+
+        $library->delete($file);
+
+        return new FileResource($file);
     }
 }
