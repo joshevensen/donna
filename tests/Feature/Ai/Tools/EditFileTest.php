@@ -199,3 +199,12 @@ it('reads, edits and reverts a task\'s spec by its number, and reads a file sent
         ->and($spec->versions()->where('number', 2)->sole()->body)->toContain('Ship it twice.')
         ->and($readNote)->toContain('Nothing yet.');
 });
+
+// Task 44, Decision 3: a task's files are reached through the task or by number, never by name.
+it('does not find a task\'s spec by its name', function () {
+    $spec = CodeTask::factory()->draft()->create()->specFile;
+
+    [$read] = donnaCalls([['read_file', ['file' => $spec->name]]], said: 'Open the spec.');
+
+    expect($read)->toBe("There is no file called \"{$spec->name}\". Use list_files to see what there is.");
+});

@@ -180,7 +180,9 @@ class File extends Model
      * attached to one (a mockup page, a screenshot, a note). Files is for what
      * Josh and Donna make outside tasks, so the lists, counts and files in play
      * leave these out; a task's files are still reached through the task, and
-     * by number, so editing a spec and its versions work as before.
+     * by number, so editing a spec and its versions work as before. A file
+     * a task let go of (a screenshot replaced by a new set) is marked with
+     * `meta.code_task_id` when it goes, so it stays the task's.
      *
      * @param  Builder<File>  $query
      */
@@ -195,7 +197,8 @@ class File extends Model
             ->whereNotExists(fn (QueryBuilder $attached) => $attached
                 ->select(DB::raw(1))
                 ->from('code_task_files')
-                ->whereColumn('code_task_files.file_id', $query->qualifyColumn('id')));
+                ->whereColumn('code_task_files.file_id', $query->qualifyColumn('id')))
+            ->whereNull($query->qualifyColumn('meta').'->code_task_id');
     }
 
     /**
