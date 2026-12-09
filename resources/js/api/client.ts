@@ -9,6 +9,7 @@ import type {
     Lookup,
     Me,
     Message,
+    ModelCatalog,
     MessagePage,
     PersonSummary,
     ProjectList,
@@ -318,6 +319,8 @@ export const api = {
     people: () => request<{ data: PersonSummary[] }>('GET', '/people').then((response) => response.data),
 
     costs: () => request<{ data: CostSummary }>('GET', '/costs').then((response) => response.data),
+
+    models: () => request<{ data: ModelCatalog }>('GET', '/models').then((response) => response.data),
 
     requestLoginCode: (email: string) => request<null>('POST', '/auth/login-code', { body: { email } }),
 

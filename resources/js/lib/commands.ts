@@ -3,7 +3,7 @@
  | cost nothing. Anything else that starts with "/" is an ordinary message.
  */
 
-export type CommandName = 'cost' | 'decline' | 'doc' | 'drafts' | 'eval' | 'files' | 'people' | 'projects' | 'repos' | 'settings' | 'tasks';
+export type CommandName = 'cost' | 'decline' | 'doc' | 'drafts' | 'eval' | 'files' | 'models' | 'people' | 'projects' | 'repos' | 'settings' | 'tasks';
 
 export interface CommandInfo {
     name: CommandName;
@@ -30,6 +30,7 @@ export const COMMANDS: CommandInfo[] = [
     { name: 'drafts', text: '/drafts', description: 'Tasks still being written, and ideas' },
     { name: 'eval', text: '/eval', description: 'Review my work for the eval set, or leave' },
     { name: 'files', text: '/files', description: 'Your files, kept ones first' },
+    { name: 'models', text: '/models', description: 'The models I use, their prices and scores' },
     { name: 'people', text: '/people', description: 'The people I know about' },
     { name: 'projects', text: '/projects', description: 'Your projects and where they stand' },
     { name: 'repos', text: '/repos', description: 'Your repos, by project' },

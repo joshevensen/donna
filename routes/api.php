@@ -19,6 +19,7 @@ use App\Http\Controllers\Api\V1\LookupController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\MessageController;
 use App\Http\Controllers\Api\V1\MessageRetryController;
+use App\Http\Controllers\Api\V1\ModelController;
 use App\Http\Controllers\Api\V1\PersonController;
 use App\Http\Controllers\Api\V1\Plugins\RunController;
 use App\Http\Controllers\Api\V1\Plugins\TaskController;
@@ -103,6 +104,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::get('projects', [ProjectController::class, 'index'])->name('projects.index');
         Route::get('people', [PersonController::class, 'index'])->name('people.index');
         Route::get('costs', [CostController::class, 'index'])->name('costs.index');
+        Route::get('models', [ModelController::class, 'index'])->name('models.index');
 
         // Josh's repos as Donna has them synced, for /repos, /doc and the viewer.
         // Read-only: they read her own tables, never GitHub.

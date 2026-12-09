@@ -13,6 +13,7 @@ use App\Models\CapabilitySetting;
 it('sets a model and a margin on Josh\'s word at once, and shows both in the history', function (): void {
     donnaExists();
     fakeEmbeddings();
+    AiModel::query()->where('model_id', 'claude-haiku-5-5')->sole()->capabilities()->where('capability', Capability::Tagging)->update(['score' => 0.9]);
 
     [$set, $margin, $history] = donnaCalls([
         ['model_set', ['model' => 'Sonnet 5.5', 'capability' => 'tagging']],
@@ -25,7 +26,7 @@ it('sets a model and a margin on Josh\'s word at once, and shows both in the his
         ->and(Action::query()->pluck('status')->unique()->all())->toBe([ActionStatus::Executed])
         ->and($set)->toContain('now uses Claude Sonnet 5.5')
         ->and($margin)->toContain('margin 0.10')
-        ->and($history)->toContain('Tagging: use Claude Sonnet 5.5 instead of Claude Haiku 5.5', "on Josh's word; applied", 'Tagging: margin 0.10');
+        ->and($history)->toContain('Tagging: use Claude Sonnet 5.5 instead of Claude Haiku 5.5', "on Josh's word; scores then 0.90 → unscored; applied", 'Tagging: margin 0.10');
 });
 
 // Story 3 and 2: a model with no price, not approved there, or retired can't be set.

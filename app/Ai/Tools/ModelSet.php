@@ -82,6 +82,8 @@ class ModelSet implements Classified, Tool
                 'model_id' => $model->model_id,
                 'from_ai_model_id' => $from?->id,
                 'from_model_id' => $from?->model_id,
+                // The scores at the time, for the history.
+                'scores' => ['from' => $from?->capability($capability)?->score, 'to' => $model->capability($capability)?->score],
                 'card' => implode("\n", [
                     ucfirst($capability->value).': '.($from === null ? '' : "{$from->name()} → ")."{$model->name()}, on Josh's word.",
                     ...$warnings,

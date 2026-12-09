@@ -3,6 +3,7 @@
 namespace App\Ai\Tools;
 
 use App\Ai\Contracts\Classified;
+use App\Catalog\Catalog;
 use App\Enums\ActionStatus;
 use App\Enums\ActionType;
 use App\Models\Action;
@@ -60,6 +61,12 @@ class ModelHistory implements Classified, Tool
         }
 
         $who = ($action->payload['suggested'] ?? false) ? 'suggested from eval scores' : "on Josh's word";
+        $scores = $action->payload['scores'] ?? [];
+
+        if (($scores['from'] ?? null) !== null || ($scores['to'] ?? null) !== null) {
+            $score = fn (?float $value): string => $value === null ? 'unscored' : Catalog::number($value);
+            $who .= "; scores then {$score($scores['from'] ?? null)} → {$score($scores['to'] ?? null)}";
+        }
 
         return match ($action->status) {
             ActionStatus::Executed => " ({$who}; applied)",
