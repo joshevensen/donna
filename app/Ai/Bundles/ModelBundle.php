@@ -2,8 +2,12 @@
 
 namespace App\Ai\Bundles;
 
+use App\Ai\Tools\CapabilitySet;
 use App\Ai\Tools\ModelFit;
+use App\Ai\Tools\ModelHistory;
 use App\Ai\Tools\ModelPrice;
+use App\Ai\Tools\Models;
+use App\Ai\Tools\ModelSet;
 use Laravel\Ai\Contracts\Tool;
 
 /**
@@ -25,8 +29,12 @@ class ModelBundle
     public static function tools(): array
     {
         return [
+            resolve(Models::class),
             resolve(ModelPrice::class),
             resolve(ModelFit::class),
+            resolve(ModelSet::class),
+            resolve(CapabilitySet::class),
+            resolve(ModelHistory::class),
         ];
     }
 }

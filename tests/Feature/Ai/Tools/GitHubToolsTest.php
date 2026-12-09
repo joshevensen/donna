@@ -67,8 +67,8 @@ it('sends the GitHub and Code Task tools deferred behind the tool search, and he
 
         return $tools['tool_search_tool_regex']['type'] === 'tool_search_tool_regex_20251119'
             && $deferred === [
-                'code_read', 'code_search', 'code_task_create', 'code_task_go', 'code_task_read', 'code_task_ready', 'code_task_stop', 'code_task_update', 'code_tasks', 'code_tree',
-                'find_work', 'github_comment', 'grant_trust', 'link_repository', 'list_repositories', 'model_fit', 'model_price', 'project_status', 'read_doc', 'read_issue', 'revoke_trust',
+                'capability_set', 'code_read', 'code_search', 'code_task_create', 'code_task_go', 'code_task_read', 'code_task_ready', 'code_task_stop', 'code_task_update', 'code_tasks', 'code_tree',
+                'find_work', 'github_comment', 'grant_trust', 'link_repository', 'list_repositories', 'model_fit', 'model_history', 'model_price', 'model_set', 'models', 'project_status', 'read_doc', 'read_issue', 'revoke_trust',
             ]
             && ! isset($tools['remember']['defer_loading'], $tools['recall']['defer_loading'])
             // Her cached system prompt is unchanged by them.
