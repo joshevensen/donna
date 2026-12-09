@@ -419,7 +419,7 @@ Thinking-partner work — sounding board, decisions — isn't a skill. It's the 
 
 ## UI
 
-Chat is the interface. Dark mode only.
+Chat is the main interface, with read-only lists of what Donna tends kept beside it. Dark mode only.
 
 **Web first.** The first front end is a web app: one chat that runs in a browser tab on the Mac and installs to the iPhone's Home Screen. It costs nothing to distribute, needs no App Store account, and is quick to build and change. Donna isn't a product, so the App Store and TestFlight add friction (a paid developer account; builds that expire) for no gain.
 
@@ -427,9 +427,12 @@ Chat is the interface. Dark mode only.
 
 ### Layout
 
-- Chat history fills the screen, scrolls vertically — one continuous conversation, no thread list
+- Chat history scrolls vertically — one continuous conversation, no thread list. It's where Josh starts and what he mostly uses
 - Chat input fixed at the bottom — always accessible
-- File viewer opens as a side panel on iPad and Mac (50/50 split), full screen sheet on iPhone when Donna opens a file
+- Lists beside the chat, read-only: Projects (with their repos), Tasks, Drafts and Files. They're there to look at what's in flight without asking; changing anything still happens by talking to her
+- On iPad and Mac the lists are a column beside the chat; on iPhone they're tabs, and the app always opens on Chat
+- A slim header with the icon and what Donna has cost: today, month to date, and projected for the month
+- File viewer opens in the lists column on iPad and Mac, so the chat never gives up space, and as a full screen sheet on iPhone
 - Adapts naturally to each platform — iPhone, iPad, Mac each feel native
 
 ### Chat Input
@@ -492,7 +495,7 @@ Donna is paid for out of Josh's pocket, so cost discipline is a feature, not an 
 - **Lean context** — only relevant memory chunks and skills are retrieved per message; the last stretch of conversation goes in as written, and anything older comes in only if it's relevant
 - **Code before LLM** — deterministic steps run as code, never as model calls
 - **Cost tracking** — every LLM call records one row in the `costs` table: model, tokens in, tokens out, cost in USD, which capability or job triggered it. Every orchestrated job tracks its total across all workers. The exception is a cloud code run: nothing reports its tokens or dollars, so it records one row with what triggered it and how long it ran, and no token figures.
-- **Visible to Josh** — "what did you cost me this month?" gets a straight answer
+- **Visible to Josh** — the header always shows today, month to date and where the month is heading, and "what did you cost me this month?" gets a straight answer
 - **Spend cap** — a hard monthly limit on the Anthropic API key, plus per-job budgets so a runaway autonomous task can't burn money unattended. Code runs report no dollars, so their budget is attempts: a run stops after a fixed number of failed CI attempts and asks, and Donna never puts a task back in the queue herself: a run that asks, stalls or is stopped waits for Josh's go. The aim is that no run wastes usage another task could have used.
 
 ---
