@@ -88,15 +88,16 @@ return [
     | Models
     |--------------------------------------------------------------------------
     |
-    | One entry per job. The embedding dimensions are also baked into the
-    | vector columns, so changing them needs a migration and a re-embed.
+    | One entry per job. Which chat model each job runs on is in the model
+    | catalog (`capability_settings`), set by Josh through Donna; the rest of
+    | a job's settings stay here, whatever model it runs on. The embedding
+    | model stays here: its dimensions are baked into the vector columns, so
+    | changing them needs a migration and a re-embed.
     |
     */
 
     'models' => [
         'reply' => [
-            'provider' => 'anthropic',
-            'model' => env('DONNA_REPLY_MODEL', 'claude-sonnet-5-5'),
             'effort' => env('DONNA_REPLY_EFFORT', 'medium'),
             'max_tokens' => 16000,
             'max_steps' => 8,
@@ -118,16 +119,12 @@ return [
         ],
 
         'tagging' => [
-            'provider' => 'anthropic',
-            'model' => env('DONNA_TAGGING_MODEL', 'claude-haiku-5-5'),
             'effort' => 'low',
             'max_tokens' => 2000,
             'timeout' => 60,
         ],
 
         'extraction' => [
-            'provider' => 'anthropic',
-            'model' => env('DONNA_EXTRACTION_MODEL', 'claude-sonnet-5-5'),
             'effort' => 'medium',
             'max_tokens' => 32000,
         ],

@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Enums\Capability;
 use App\Enums\ExtractionRunStatus;
 use App\Enums\MessageStatus;
 use App\Extraction\Contracts\BatchClient;
@@ -68,6 +69,6 @@ class StartExtraction implements ShouldQueue
             'status' => ExtractionRunStatus::Submitted,
         ]);
 
-        $traces->batchSubmitted($run, config('donna.models.extraction.provider'), $batch);
+        $traces->batchSubmitted($run, Capability::Extraction->model()->provider, $batch);
     }
 }

@@ -43,6 +43,7 @@ use App\Ai\Tools\UpdateInterview;
 use App\Ai\Tools\UpdateProject;
 use App\Ai\Tools\ViewFile;
 use App\Ai\Tools\WhatIKnow;
+use App\Enums\Capability;
 use App\Enums\CostPurpose;
 use App\Files\Looks;
 use App\Memory\Context\ReplyContext;
@@ -255,12 +256,15 @@ class Donna implements Agent, Conversational, HasMiddleware, HasProviderOptions,
 
     public function provider(): string
     {
-        return config('donna.models.reply.provider');
+        return Capability::Reply->model()->provider;
     }
 
+    /**
+     * The catalog's model for replies, read once for the whole reply.
+     */
     public function model(): string
     {
-        return config('donna.models.reply.model');
+        return Capability::Reply->model()->model_id;
     }
 
     public function maxSteps(): int
