@@ -3,9 +3,16 @@
 
 ## Formatting data the API returns for the web app
 - the API returns JSON; the web app formats it in a pure `resources/js/lib` function — #11 — `CLAUDE.md`: the API is JSON only and the native app will read the same endpoints
+- the API returns JSON; the web app formats it in a pure `resources/js/lib` function — task 38 — the header figures and project counts are worded in `lib/costs.ts` and `lib/projects.ts`
 
 ## ARIA role for a list of command buttons
 - a plain `<ul>` with `aria-label`, no listbox/menu role — #11 — listbox needs `option` children; buttons inside a list need no extra role
 
 ## Endpoint that passes another class's report straight through
 - test the endpoint's auth and shape only; the class's own test owns its logic — #11 — `CLAUDE.md`: prune tests that catch the same defect
+
+## Arithmetic on a dollar figure the app shows
+- integer cents, rounded half up, formatted back to dollars at the end — task 38 — the month total and its projection come from the same rounded cents, so they never disagree
+
+## A field only the single-item endpoint should carry
+- `whenLoaded()` on the relation the `show` action alone loads — task 38 — the index stays light with no flag passed from the controller
