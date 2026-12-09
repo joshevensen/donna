@@ -19,8 +19,9 @@ class CostRecorder
     /**
      * Record one model call.
      *
-     * A model missing from the pricing table is still recorded (the call
-     * happened) at $0, and reported so the table gets fixed.
+     * A model without a price (not yet priced in the catalog, or in neither
+     * the catalog nor config) is still recorded (the call happened) at $0,
+     * and reported so its price gets entered.
      */
     public function record(
         CostPurpose $purpose,
@@ -40,7 +41,7 @@ class CostRecorder
         );
 
         if ($usd === null) {
-            report(new RuntimeException("No pricing configured for model [{$model}]; recorded its cost as \$0."));
+            report(new RuntimeException("No price for model [{$model}]; recorded its cost as \$0. Tell Donna its price."));
         }
 
         return Cost::create([

@@ -80,6 +80,8 @@ class ActionResource extends JsonResource
                 ->map(fn (array $models, string $kind): string => ucfirst($kind).': '.implode(', ', $models))
                 ->push("{$this->payload['cases']} cases. Estimated cost: \$".number_format((float) $this->payload['estimated_usd'], 2).', worked out from what each case cost the first time.')
                 ->implode("\n"),
+            // What the switch is, worked out by code when it was proposed: the scores, the margin, the cost, and any setting the model may not accept.
+            ActionType::ModelSet => $this->payload['card'] ?? null,
             default => $this->payload['body'] ?? null,
         };
     }

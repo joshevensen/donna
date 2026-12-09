@@ -310,6 +310,7 @@ describe('the command picker', () => {
             '/decline',
             '/doc repo doc',
             '/eval',
+            '/models',
             '/people',
             '/settings',
         ]);

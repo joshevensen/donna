@@ -12,8 +12,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Something that happened to the queue while Josh wasn't in the chat: a PR
- * ready for review, a stall, runs not starting. Written by code, in plain
+ * Something that happened while Josh wasn't in the chat: to the queue (a PR
+ * ready for review, a stall, runs not starting), or, with no Code Task, to
+ * the models she runs on (a new one, one being retired). Written by code, in plain
  * words that name what came from outside without quoting it. Donna is given
  * the untold ones with his next message and tells him in her voice; the
  * reply that does is kept on the note.

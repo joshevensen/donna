@@ -4,7 +4,7 @@
  | including the ones the lists beside the chat replaced (`/projects`).
  */
 
-export type CommandName = 'cost' | 'decline' | 'doc' | 'eval' | 'people' | 'settings';
+export type CommandName = 'cost' | 'decline' | 'doc' | 'eval' | 'models' | 'people' | 'settings';
 
 export interface CommandInfo {
     name: CommandName;
@@ -29,6 +29,7 @@ export const COMMANDS: CommandInfo[] = [
     { name: 'decline', text: '/decline', description: 'Decline everything waiting for your approval' },
     { name: 'doc', text: '/doc', args: 'repo doc', description: 'A doc from a repo, as written', usage: 'Use it like this: `/doc donna vision`' },
     { name: 'eval', text: '/eval', description: 'Review my work for the eval set, or leave' },
+    { name: 'models', text: '/models', description: 'The models I use, their prices and scores' },
     { name: 'people', text: '/people', description: 'The people I know about' },
     { name: 'settings', text: '/settings', description: 'Notifications and signing out' },
 ];

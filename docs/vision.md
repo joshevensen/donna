@@ -488,7 +488,7 @@ Push notifications are required for Presence — Donna coming to Josh is the who
 Donna is paid for out of Josh's pocket, so cost discipline is a feature, not an afterthought.
 
 - **Subscription first** — code work runs as Claude Code cloud scheduled tasks, drawn from Josh's Max subscription pool. Donna can't read that pool's balance; Josh sees it at claude.ai/settings/usage. Her own model calls use the API key. Nothing in Donna depends on the subscription path, because Anthropic has changed these rules repeatedly: code work can move to an API key behind the same interface.
-- **Model routing** — Haiku for simple tasks and workers doing retrieval, formatting, and simple tool calls; Sonnet for conversation and orchestration; Opus sparingly, only when deep reasoning is genuinely needed. Orc builds on small, low-risk tasks run on Sonnet.
+- **Model routing** — each of Donna's jobs (replies, tagging, extraction) uses one model from her model catalog, chosen per job, never per message. When the eval scores show a cheaper model scoring within Josh's margin of the current one, she proposes the switch and he taps it; nothing switches on its own. The starting point is Haiku for simple tasks and workers doing retrieval, formatting, and simple tool calls; Sonnet for conversation and orchestration; Opus sparingly, only when deep reasoning is genuinely needed. Orc builds on small, low-risk tasks run on Sonnet.
 - **On-device triage is free** — high-volume classification on the Home Node runs on Apple's on-device model at no per-call cost
 - **Batch API** — passive memory extraction and other non-urgent background work run through Anthropic's batch API
 - **Prompt caching** — stable context (personality, profile, tool definitions) is cached; tool definitions are most of an agent's input tokens, which is why an integration's tools are only loaded when asked for
@@ -509,7 +509,7 @@ The long-term goal is a Starfleet computer, a GUPPI, a JARVIS. Most of what sepa
 Build these just well enough to work, expecting to delete or simplify them:
 
 - Planning and orchestration prompts, task decomposition heuristics
-- Model routing tables and cost-juggling logic
+- Model routing tables and cost-juggling logic (the model catalog is kept to a table of models and prices, a score per job from the evals, and one rule in code; deleting it means putting three model names back in config)
 - Generic memory consolidation algorithms (curation, dedup, summarization)
 - Context-window workarounds and prompt tricks
 - Coding agents (already outsourced to Claude Code) and generic browser automation

@@ -1,6 +1,7 @@
 <?php
 
 use App\Ai\Agents\ReplyJudge;
+use App\Enums\ActionType;
 use App\Enums\CostPurpose;
 use App\Enums\EvalChoice;
 use App\Enums\EvalResultStatus;
@@ -56,7 +57,8 @@ it('replays a reply on another model without running the tool it asks for', func
         ->status->toBe(EvalResultStatus::Complete)
         ->tool_calls->toBe([['name' => 'remember', 'input' => ['statement' => 'Josh is going to the meetup.']]])
         ->and(Fact::query()->count())->toBe(0)
-        ->and(Action::query()->count())->toBe(0)
+        // Nothing the replay asked for; the catalog may offer a run to compare it with the current model.
+        ->and(Action::query()->whereNot('type', ActionType::EvalRun)->count())->toBe(0)
         ->and(Trace::query()->where('purpose', CostPurpose::Eval)->pluck('model')->all())->toBe([config('donna.evals.judge.model')])
         // The replay and the judge, both paid for by the run.
         ->and(Cost::query()->get()->map(fn (Cost $cost): array => [$cost->purpose, $cost->trigger_type, $cost->trigger_id])->unique()->all())

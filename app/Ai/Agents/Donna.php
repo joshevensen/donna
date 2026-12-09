@@ -4,6 +4,7 @@ namespace App\Ai\Agents;
 
 use App\Ai\Bundles\CodeTaskBundle;
 use App\Ai\Bundles\GitHubBundle;
+use App\Ai\Bundles\ModelBundle;
 use App\Ai\Contracts\TracksCost;
 use App\Ai\DiscussionMode;
 use App\Ai\EvalMode;
@@ -43,6 +44,7 @@ use App\Ai\Tools\UpdateInterview;
 use App\Ai\Tools\UpdateProject;
 use App\Ai\Tools\ViewFile;
 use App\Ai\Tools\WhatIKnow;
+use App\Enums\Capability;
 use App\Enums\CostPurpose;
 use App\Files\Looks;
 use App\Memory\Context\ReplyContext;
@@ -105,7 +107,7 @@ class Donna implements Agent, Conversational, HasMiddleware, HasProviderOptions,
         $writing = ['reply' => $this->reply];
 
         // One search covers every bundle: the API allows a single tool search per request.
-        $bundled = [...GitHubBundle::tools(), ...CodeTaskBundle::tools($this->reply)];
+        $bundled = [...GitHubBundle::tools(), ...CodeTaskBundle::tools($this->reply), ...ModelBundle::tools()];
 
         $tools = [
             resolve(Remember::class, $about),
@@ -255,12 +257,15 @@ class Donna implements Agent, Conversational, HasMiddleware, HasProviderOptions,
 
     public function provider(): string
     {
-        return config('donna.models.reply.provider');
+        return Capability::Reply->model()->provider;
     }
 
+    /**
+     * The catalog's model for replies, read once for the whole reply.
+     */
     public function model(): string
     {
-        return config('donna.models.reply.model');
+        return Capability::Reply->model()->model_id;
     }
 
     public function maxSteps(): int

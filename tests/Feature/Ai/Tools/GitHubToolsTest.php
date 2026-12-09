@@ -67,8 +67,8 @@ it('sends the GitHub and Code Task tools deferred behind the tool search, and he
 
         return $tools['tool_search_tool_regex']['type'] === 'tool_search_tool_regex_20251119'
             && $deferred === [
-                'code_read', 'code_search', 'code_task_create', 'code_task_go', 'code_task_read', 'code_task_ready', 'code_task_stop', 'code_task_update', 'code_tasks', 'code_tree',
-                'find_work', 'github_comment', 'grant_trust', 'link_repository', 'list_repositories', 'project_status', 'read_doc', 'read_issue', 'revoke_trust',
+                'capability_set', 'code_read', 'code_search', 'code_task_create', 'code_task_go', 'code_task_read', 'code_task_ready', 'code_task_stop', 'code_task_update', 'code_tasks', 'code_tree',
+                'find_work', 'github_comment', 'grant_trust', 'link_repository', 'list_repositories', 'model_fit', 'model_history', 'model_price', 'model_set', 'models', 'project_status', 'read_doc', 'read_issue', 'revoke_trust',
             ]
             && ! isset($tools['remember']['defer_loading'], $tools['recall']['defer_loading'])
             // Her cached system prompt is unchanged by them.
@@ -76,7 +76,7 @@ it('sends the GitHub and Code Task tools deferred behind the tool search, and he
     });
 });
 
-it('offers no GitHub tools, and no tool search, until GitHub is connected', function () {
+it('offers no GitHub tools until GitHub is connected, only the model catalog\'s behind the tool search', function () {
     Queue::fake([EmbedMessage::class, TagTopics::class]);
     Embeddings::fake();
     Integration::query()->delete();
@@ -88,7 +88,12 @@ it('offers no GitHub tools, and no tool search, until GitHub is connected', func
 
     GenerateReply::dispatchSync(pendingReplyTo('Morning.'));
 
-    Http::assertSent(fn (Request $request): bool => collect($request['tools'])->pluck('name')->intersect(['tool_search_tool_regex', 'read_issue', 'project_status'])->isEmpty());
+    Http::assertSent(function (Request $request): bool {
+        $names = collect($request['tools'])->pluck('name');
+
+        return $names->intersect(['read_issue', 'project_status', 'code_tasks'])->isEmpty()
+            && $names->contains('tool_search_tool_regex') && $names->contains('model_price');
+    });
 });
 
 // Story: "what's the state of my projects?" gets one line per project, and a project's line covers all of its repos.

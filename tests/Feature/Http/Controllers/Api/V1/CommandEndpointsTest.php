@@ -2,10 +2,13 @@
 
 use App\Ai\Agents\Donna;
 use App\Ai\Agents\TopicTagger;
+use App\Enums\AiModelStatus;
+use App\Enums\Capability;
 use App\Enums\CodeTaskStatus;
 use App\Enums\CostPurpose;
 use App\Enums\ProjectStatus;
 use App\Enums\ProjectTier;
+use App\Models\AiModel;
 use App\Models\CodeTask;
 use App\Models\Cost;
 use App\Models\Person;
@@ -30,6 +33,7 @@ it('returns 401 without a session', function (string $uri) {
     'projects' => '/api/v1/projects',
     'people' => '/api/v1/people',
     'costs' => '/api/v1/costs',
+    'models' => '/api/v1/models',
 ]);
 
 // Task 38, AC-10 and AC-11: each project card carries its summary and its counts of tasks and drafts.
@@ -167,6 +171,32 @@ it('projects the month-end spend from month to date in Josh\'s timezone', functi
     'an empty month' => ['2026-11-14 15:00', ['2026-10-20 12:00' => '3.000000'], '0.00'],
 ]);
 
+// phase-6.3.md, story 5: each model with its status and price, and per capability its latest score and whether it is in use.
+it('lists the model catalog with what each capability uses', function () {
+    actingAs(User::factory()->create());
+    $haiku = AiModel::query()->where('model_id', 'claude-haiku-5-5')->sole();
+    $haiku->capabilities()->where('capability', Capability::Tagging)->update(['score' => 0.93, 'cost_per_case_usd' => '0.001200', 'scored_at' => '2026-12-03 18:00:00']);
+    AiModel::factory()->proposed()->create(['model_id' => 'claude-haiku-6', 'display_name' => 'Claude Haiku 6', 'status' => AiModelStatus::Deprecated, 'retires_at' => '2027-03-01 12:00:00']);
+
+    $response = getJson('/api/v1/models')->assertOk();
+
+    expect($response->json('data.settings'))->toBe([
+        ['capability' => 'reply', 'model_id' => 'claude-sonnet-5-5', 'display_name' => 'Claude Sonnet 5.5', 'margin' => 0.05, 'floor' => 0.5],
+        ['capability' => 'tagging', 'model_id' => 'claude-haiku-5-5', 'display_name' => 'Claude Haiku 5.5', 'margin' => 0.05, 'floor' => 0.5],
+        ['capability' => 'extraction', 'model_id' => 'claude-sonnet-5-5', 'display_name' => 'Claude Sonnet 5.5', 'margin' => 0.05, 'floor' => 0.5],
+    ])
+        ->and(collect($response->json('data.models'))->pluck('model_id')->all())->toBe(['claude-haiku-5-5', 'claude-sonnet-5', 'claude-sonnet-5-5', 'claude-opus-5-5', 'claude-haiku-6'])
+        ->and($response->json('data.models.0'))->toMatchArray([
+            'status' => 'active',
+            'retires_on' => null,
+            'price' => ['input' => '0.100000', 'output' => '0.500000', 'cache_write' => '0.125000', 'cache_write_1h' => '0.200000', 'cache_read' => '0.010000'],
+        ])
+        ->and($response->json('data.models.0.capabilities.tagging'))->toBe(['fit' => 'approved', 'score' => 0.93, 'cost_per_case_usd' => '0.001200', 'scored_on' => '2026-12-03', 'in_use' => true])
+        ->and($response->json('data.models.0.capabilities.reply.in_use'))->toBeFalse()
+        ->and($response->json('data.models.4'))->toMatchArray(['status' => 'deprecated', 'retires_on' => '2027-03-01', 'price' => null])
+        ->and($response->json('data.models.4.capabilities.reply'))->toBe(['fit' => null, 'score' => null, 'cost_per_case_usd' => null, 'scored_on' => null, 'in_use' => false]);
+});
+
 it('answers without calling a model or recording a cost', function (string $uri) {
     actingAs(User::factory()->create());
     Person::factory()->josh()->create();
@@ -189,4 +219,5 @@ it('answers without calling a model or recording a cost', function (string $uri)
     'projects' => '/api/v1/projects',
     'people' => '/api/v1/people',
     'costs' => '/api/v1/costs',
+    'models' => '/api/v1/models',
 ]);

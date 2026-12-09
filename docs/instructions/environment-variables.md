@@ -135,15 +135,14 @@ Notifications when Donna replies and the app isn't open ([web-push.md](web-push.
 
 ## Models
 
-Each is one job's model. The pricing table in `config/donna.php` must have the model, or its cost is recorded as $0 and reported as an error. Add its price there when you change one.
+Which chat model Donna uses for replies, tagging and extraction is no longer an environment variable. It is in her model catalog, and you change it by telling her ("use Opus for replies"). Its price is in the catalog too, and you tell her that as well. Type `/models` to see what each job uses. Only the reply effort and the embedding model are set here.
 
 | Variable | Where | Default | Notes |
 |---|---|---|---|
-| `DONNA_REPLY_MODEL` | Server | `claude-sonnet-5-5` | Replies. |
 | `DONNA_REPLY_EFFORT` | Server | `medium` | How hard the model thinks per reply: `low`, `medium`, `high`, `xhigh` or `max`. Higher costs more and is slower. |
-| `DONNA_TAGGING_MODEL` | Server | `claude-haiku-5-5` | Topic tagging. |
-| `DONNA_EXTRACTION_MODEL` | Server | `claude-sonnet-5-5` | The daily memory extraction. |
-| `DONNA_EMBEDDING_MODEL` | Server | `voyage-4` | Memory search. Changing to a model with a different vector length needs a migration ([voyage-api-key.md](voyage-api-key.md)). |
+| `DONNA_EMBEDDING_MODEL` | Server | `voyage-4` | Memory search. Changing to a model with a different vector length needs a migration ([voyage-api-key.md](voyage-api-key.md)). Its price stays in `config/donna.php`. |
+
+**Removed in Phase 6.3:** `DONNA_REPLY_MODEL`, `DONNA_TAGGING_MODEL` and `DONNA_EXTRACTION_MODEL` no longer do anything. The deploy that brings the catalog copies any of them you had set into it, once. After that, delete them from the server's `.env` (Forge → site → Environment) so nobody thinks they still apply.
 
 ---
 

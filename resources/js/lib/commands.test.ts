@@ -11,7 +11,7 @@ describe('COMMANDS', () => {
 
     // Task 38, AC-14: the lists moved out of the chat, so their commands and picker entries are gone.
     it('holds only the commands that stay once the lists have their own place', () => {
-        expect(COMMANDS.map((command) => command.text)).toEqual(['/cost', '/decline', '/doc', '/eval', '/people', '/settings']);
+        expect(COMMANDS.map((command) => command.text)).toEqual(['/cost', '/decline', '/doc', '/eval', '/models', '/people', '/settings']);
     });
 });
 
@@ -20,6 +20,7 @@ describe('parseCommand', () => {
         ['/cost', 'cost'],
         ['/decline', 'decline'],
         ['/eval', 'eval'],
+        ['/models', 'models'],
         ['/people', 'people'],
         ['/settings', 'settings'],
         ['/PEOPLE', 'people'],

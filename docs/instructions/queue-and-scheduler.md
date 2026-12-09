@@ -71,7 +71,7 @@ Open the site's **Processes** tab, then **Scheduler**, and create a new schedule
 
 Forge fills in the command with the path to `artisan` for this site. If what it shows differs from the path above, keep Forge's path and make sure the command ends in `artisan schedule:run`.
 
-That drives the daily memory extraction (03:00 in `DONNA_TIMEZONE`), the check for its results every ten minutes, the hourly job that gives any memory saved while embeddings were down its vector, the hourly GitHub catch-up and the weekly check for things deleted on GitHub (both do nothing until [github-app.md](github-app.md) has been followed), the daily look for eval candidates (06:00) and the weekly eval run (Sunday 05:00), both in `DONNA_TIMEZONE`, and the daily clear-out of old traces and webhook deliveries.
+That drives the daily memory extraction (03:00 in `DONNA_TIMEZONE`), the check for its results every ten minutes, the hourly job that gives any memory saved while embeddings were down its vector, the hourly GitHub catch-up and the weekly check for things deleted on GitHub (both do nothing until [github-app.md](github-app.md) has been followed), the daily look for eval candidates (06:00), the weekly eval run (Sunday 05:00) and the daily check of Anthropic's model list (04:15), all in `DONNA_TIMEZONE`, and the daily clear-out of old traces and webhook deliveries.
 
 ### Check it
 

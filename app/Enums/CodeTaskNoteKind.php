@@ -3,7 +3,8 @@
 namespace App\Enums;
 
 /**
- * Something about the queue Josh hasn't been told yet.
+ * Something Josh hasn't been told yet: about the queue, or (with no Code
+ * Task) about the models Donna runs on.
  */
 enum CodeTaskNoteKind: string
 {
@@ -16,4 +17,10 @@ enum CodeTaskNoteKind: string
     case Stalled = 'stalled';
     case RunsNotStarting = 'runs_not_starting';
     case MockupArrived = 'mockup_arrived';
+
+    /** A new model in Anthropic's list, with where it might be tried. */
+    case ModelNew = 'model_new';
+
+    /** A model Donna uses was deprecated or retired. */
+    case ModelLeaving = 'model_leaving';
 }
