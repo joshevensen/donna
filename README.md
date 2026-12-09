@@ -40,12 +40,11 @@ Donna runs on my own server. My data lives there, my credentials stay encrypted 
 
 ## Where she is today
 
-Donna chats on the web from my Mac and my iPhone, in one conversation with one memory. She keeps and reads my files, follows my GitHub projects, and comments on them once I approve, earning trust per action. She turns specs we write together into Code Tasks, and Claude Code builds them unattended and leaves a pull request for me to merge. Next come ways to test her against my real conversations and to pick her models by cost and capability, then the rest of my day: reminders, travel, email and native apps. The full road is in [`docs/phases.md`](docs/phases.md).
+Donna chats on the web from my Mac and my iPhone, in one conversation with one memory. She keeps and reads my files, follows my GitHub projects, and comments on them once I approve, earning trust per action. She turns specs we write together into Code Tasks, and Claude Code builds them unattended and leaves a pull request for me to merge. She tests herself against my real conversations and picks her models by cost and capability. Next comes the rest of my day: reminders, travel, email and native apps.
 
 ## Learn more
 
 - [Vision](docs/vision.md): what Donna is and why (the source of truth)
-- [Phases](docs/phases.md): the build order and where things stand
 - [Domain](docs/domain.md): the concepts and the rules that always hold
 - [Design](docs/design.md): palette, icon, type and components
 - [Setup](docs/instructions/README.md): everything outside the repo, from keys and hosting to installing Donna on an iPhone

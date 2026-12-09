@@ -21,7 +21,7 @@ it('deletes the fact, every earlier version of it, and their links — and nothi
         ->and($result)->toContain('2 earlier version(s)');
 });
 
-// phase-5.md: remembering what was forgotten would defeat it.
+// Remembering what was forgotten would defeat it.
 it('logs the forgetting with the fact\'s number and none of its words', function () {
     donnaExists();
     fakeEmbeddings();

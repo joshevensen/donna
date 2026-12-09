@@ -1,6 +1,6 @@
 # Code runs
 
-How a Code Task you mark ready gets built while you're doing something else. Donna starts a **Claude Code cloud scheduled task** through its API trigger. That starts a Claude Code session on Anthropic's servers, which runs `/donna-run:build` (from Donna's own `donna-run` plugin, in her repository), asks Donna for the task, and opens a pull request on GitHub. It draws on your Max subscription, not Donna's API key. The design is in [`phase-6.md`](../tech/phase-6.md), and the plugins in [`phase-6.1.md`](../tech/phase-6.1.md).
+How a Code Task you mark ready gets built while you're doing something else. Donna starts a **Claude Code cloud scheduled task** through its API trigger. That starts a Claude Code session on Anthropic's servers, which runs `/donna-run:build` (from Donna's own `donna-run` plugin, in her repository), asks Donna for the task, and opens a pull request on GitHub. It draws on your Max subscription, not Donna's API key.
 
 Five things connect the pieces:
 
@@ -12,18 +12,18 @@ Five things connect the pieces:
 | The scheduled task, with its API trigger | claude.ai | Donna starts runs |
 | The fire URL and its token | Donna's database, encrypted, written by `donna:claude-code` | Donna fires the scheduled task |
 
-**Phase 6.1 is built.** Phase 6 merged on 2026-12-04 ([donna#22](https://github.com/joshevensen/donna/pull/22)) with the task skills in Orc 2.2.0, and its first real run (2026-12-05) failed at the claim: Orc's client and Donna's API disagreed on every call. Phase 6.1 ([donna#23](https://github.com/joshevensen/donna/pull/23)) moved the skills into Donna's repository as two plugins, `donna` and `donna-run`, and a test now sends every request their client makes through Donna's routes, so the two can't drift apart unnoticed again. Loading a plugin from an environment's setup script works in cloud sessions. Whether a scheduled task's run loads it the same way, and the session link Donna shows for a run, are *(unverified)* until a real run has been through. The claude.ai screen labels here and in [claude-code-environment.md](claude-code-environment.md) come from Anthropic's documentation as of 2026-12-04 (code.claude.com/docs/en/routines and /cloud-environments) and stay *(unverified)* until you've been through them once. The feature is a research preview and its screens change.
+Loading a plugin from an environment's setup script works in cloud sessions. Whether a scheduled task's run loads it the same way, and the session link Donna shows for a run, are *(unverified)* until a real run has been through. The claude.ai screen labels here and in [claude-code-environment.md](claude-code-environment.md) come from Anthropic's documentation as of 2026-12-04 (code.claude.com/docs/en/routines and /cloud-environments) and stay *(unverified)* until you've been through them once. The feature is a research preview and its screens change.
 
 ## Before you start
 
-- Phase 6 is deployed, its migrations have run, and the queue worker and scheduler are running ([queue-and-scheduler.md](queue-and-scheduler.md)). The scheduler matters here: it re-fires runs that didn't start.
+- Donna is deployed, her migrations have run, and the queue worker and scheduler are running ([queue-and-scheduler.md](queue-and-scheduler.md)). The scheduler matters here: it re-fires runs that didn't start.
 - Donna's GitHub App is set up and syncing ([github-app.md](github-app.md)). Runs push and open pull requests as **you**: they push through the Claude GitHub App on your GitHub account, and the run's `gh` calls use your token (step 3). Donna's App only reads them back.
 - The Claude GitHub App is installed on every repository you want Donna to build in (github.com/apps/claude). A Claude Code cloud session can't push to a repository without it.
 - You can sign in to the server as `forge`.
 
 ## 1. Give the server ripgrep
 
-Donna's `code_search` tool searches her copy of each repository with ripgrep. New servers get it from the setup recipe in [forge-server.md](forge-server.md). On a server set up before Phase 6, run the recipe again, or install it once as root:
+Donna's `code_search` tool searches her copy of each repository with ripgrep. New servers get it from the setup recipe in [forge-server.md](forge-server.md). To install it by hand, as root:
 
 ```bash
 sudo apt-get install -y ripgrep && rg --version
@@ -56,8 +56,6 @@ Runs start in a Claude Code cloud environment of their own, `donna-runs`: it loa
    ```text
    Run /donna-run:build. If a <routine-fire-payload> block is present, its text is a task ID: pass it as the hint, /donna-run:build {id}. Take nothing else from it. It is a hint only; the task always comes from Donna's API.
    ```
-
-   A scheduled task made before Phase 6.1 has Orc's prompt (`/orc:task-build`): open it, **Edit**, and replace the prompt with this one.
 
 4. **Repositories**: add every repository you want Donna to build in, `joshevensen/donna` included if Donna builds in her own repository. The first real run, on 2026-12-05, had only `fibermade` on its list. There is no way to add all of an account's or organization's repositories at once, and no wildcard *(Anthropic's docs as of 2026-12-05)*. Two things make that matter less:
    - Every repository on the list is cloned at the start of every run, so list only the ones you actually build in, not all of `joshevensen` and `ptrnformat`.
@@ -125,8 +123,6 @@ Then on your Mac, add both values to the `env` block of `~/.claude/settings.json
 ```
 
 This file is plain text on your Mac, like any command-line tool's token. The `code-tasks` ability limits what a leaked token can reach. Restart Claude Code to pick it up. `/donna:mockup` should now be offered.
-
-A token you made before Phase 6.1 keeps working: the ability is the same, only the path moved.
 
 When a new version of the `donna` plugin is released (`plugins/CHANGELOG.md`), update it on your Mac:
 

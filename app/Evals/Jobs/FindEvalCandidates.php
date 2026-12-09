@@ -32,7 +32,7 @@ use Illuminate\Support\Facades\DB;
  * At most `candidates_per_week` are kept a week, the strongest signals
  * first; the rest are dropped, and so is a candidate left unreviewed for
  * `candidate_days`. It also freezes the request of any active case still
- * without one (flagged before this phase), or marks it as not replayable.
+ * without one (flagged before requests were kept), or marks it as not replayable.
  */
 class FindEvalCandidates implements ShouldQueue
 {
@@ -253,7 +253,7 @@ class FindEvalCandidates implements ShouldQueue
     }
 
     /**
-     * An active case without its request (flagged before this phase) gets
+     * An active case without its request (flagged before requests were kept) gets
      * it from its traces while they last; past that it is kept, unreplayed.
      */
     private function freezeActive(Freezer $freezer): void

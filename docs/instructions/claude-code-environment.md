@@ -122,8 +122,6 @@ If you already made an environment called `donna` from an earlier version of the
    fi
    ```
 
-   **Made `donna-runs` before Phase 6.1?** Its script loads Orc from `hexbyte`. Replace its first line, and the four lines that load Orc and util from `hexbyte`, with the first line and the three `donna-run` lines above, and save. The runs no longer use Orc at all.
-
    The Donna part was run end to end in a cloud session on 2026-12-04, and all 789 tests passed in parallel against the Postgres it sets up. The `donna` role is a superuser so the migrations can create the `vector` extension; it only exists inside the run's throwaway container.
 8. **Save changes**.
 

@@ -5,7 +5,7 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
-// phase-5.md, Trust: a mention is an @name or @org/team that isn't inside code and isn't part of an
+// A mention is an @name or @org/team that isn't inside code and isn't part of an
 // email address; so is a reference to another issue or pull request. Text that has one always asks.
 it('finds what would notify someone or link another issue, and nothing in what is really code', function (string $text, array $pings) {
     expect(Pings::in($text))->toBe($pings);

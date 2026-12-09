@@ -54,7 +54,7 @@
 #                 | {"name", "file", "type"}]}. DONNA_URL and the token aren't
 #                 needed.
 #
-# Shapes (Donna's, as built; docs/tech/phase-6.md → API):
+# Shapes (Donna's, as built; routes/api.php → plugins, PluginTaskResource):
 #   task (next, get, claim and every report):
 #     {"data": {"id": 42, "label": "…", "title": "…", "tier": "trivial|normal|ui|exploratory",
 #      "risk": "normal|money|auth", "status": "…",

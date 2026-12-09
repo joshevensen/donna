@@ -2,7 +2,7 @@
 
 use App\Code\Tasks\Spec;
 
-// phase-6.md, The spec: `code_task.ready` is refused while Open questions has an item.
+// `code_task.ready` is refused while Open questions has an item.
 it('finds what is still open under the Open questions heading', function (string $spec, array $open) {
     expect(Spec::openQuestions($spec))->toBe($open);
 })->with([

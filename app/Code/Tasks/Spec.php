@@ -3,8 +3,8 @@
 namespace App\Code\Tasks;
 
 /**
- * Reads a Code Task's spec, which is markdown in the sections phase-6.md
- * lists. Only what code needs: whether Open questions still has an item.
+ * Reads a Code Task's spec, which is markdown in named sections. Only what
+ * code needs: whether Open questions still has an item.
  */
 class Spec
 {

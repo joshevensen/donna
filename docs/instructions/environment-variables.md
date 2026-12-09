@@ -142,8 +142,6 @@ Which chat model Donna uses for replies, tagging and extraction is no longer an 
 | `DONNA_REPLY_EFFORT` | Server | `medium` | How hard the model thinks per reply: `low`, `medium`, `high`, `xhigh` or `max`. Higher costs more and is slower. |
 | `DONNA_EMBEDDING_MODEL` | Server | `voyage-4` | Memory search. Changing to a model with a different vector length needs a migration ([voyage-api-key.md](voyage-api-key.md)). Its price stays in `config/donna.php`. |
 
-**Removed in Phase 6.3:** `DONNA_REPLY_MODEL`, `DONNA_TAGGING_MODEL` and `DONNA_EXTRACTION_MODEL` no longer do anything. The deploy that brings the catalog copies any of them you had set into it, once. After that, delete them from the server's `.env` (Forge → site → Environment) so nobody thinks they still apply.
-
 ---
 
 [← All setup instructions](README.md)

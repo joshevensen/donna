@@ -1,7 +1,7 @@
 import { daysAgo, expect, test } from './support/test';
 
 /*
- | Approvals in the chat (docs/tech/phase-5.md): a card under her reply with
+ | Approvals in the chat: a card under her reply with
  | exactly what she will post, and nothing happens until the tap.
  */
 

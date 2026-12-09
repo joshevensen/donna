@@ -46,7 +46,7 @@ describe('formatCosts', () => {
         );
     });
 
-    // phase-6.md, Cost: a code run is runs and minutes, never $0 spent.
+    // A code run is runs and minutes, never $0 spent.
     it('counts code runs in runs and minutes, not dollars', () => {
         const runs = { total_usd: '0.00', calls: 0, by_purpose: {}, code_runs: 2, code_run_minutes: 47 };
 
@@ -54,7 +54,7 @@ describe('formatCosts', () => {
     });
 });
 
-// phase-6.3.md, story 5: each model with its status and price, and per capability its latest score and whether it is in use.
+// Each model with its status and price, and per capability its latest score and whether it is in use.
 describe('formatModels', () => {
     const none: ModelCapabilitySummary = { fit: null, score: null, cost_per_case_usd: null, scored_on: null, in_use: false };
 

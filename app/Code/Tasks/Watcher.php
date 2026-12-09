@@ -15,7 +15,7 @@ use App\Models\PullRequest;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Watching a Code Task's pull request (phase-6.md, Watching the PR). Called
+ * Watching a Code Task's pull request. Called
  * whenever Donna's copy of a pull request, one of its comments or one of
  * its checks changes, by a webhook or the hourly catch-up alike, so a
  * missed delivery is caught up too. It reads her synced rows, never a

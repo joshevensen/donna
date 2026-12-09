@@ -11,7 +11,7 @@ use App\Models\Repository;
 use App\Models\User;
 
 /*
- | Writing specs with Donna and Josh's word on the queue (phase-6.md):
+ | Writing specs with Donna and Josh's word on the queue:
  | create and update are internal actions; ready, go and stop run on his
  | word and wait for a tap when the reply read outside text.
  */
@@ -47,7 +47,7 @@ it('refuses a task in a repo that is in no project', function () {
     expect($result)->toContain('isn\'t part of a project')->and(CodeTask::query()->count())->toBe(0);
 });
 
-// phase-6.md: dependency cycles are refused when a dependency is added.
+// Dependency cycles are refused when a dependency is added.
 it('refuses a dependency that would make tasks wait on each other', function () {
     $first = CodeTask::factory()->create();
     $second = CodeTask::factory()->create();
@@ -62,7 +62,7 @@ it('refuses a dependency that would make tasks wait on each other', function () 
         ->and($first->dependencies()->count())->toBe(0);
 });
 
-// phase-6.md: dropping a task leaves the tasks that depend on it alone, and Donna says so.
+// Dropping a task leaves the tasks that depend on it alone, and Donna says so.
 it('drops a task, leaving what depends on it waiting and saying so', function () {
     $dropped = CodeTask::factory()->ready()->create();
     $waiting = CodeTask::factory()->ready()->create();
@@ -76,7 +76,7 @@ it('drops a task, leaving what depends on it waiting and saying so', function ()
         ->and($queue)->toContain("Task {$dropped->id} was dropped, so this never starts");
 });
 
-// phase-6.md, The spec: `ready` is refused while Open questions has an item.
+// `ready` is refused while Open questions has an item.
 it('refuses to mark a task ready while its spec has open questions', function () {
     $task = CodeTask::factory()->specced("## Goal\n\nShip.\n\n## Open questions\n\n- Which store?\n")->create();
 
@@ -87,7 +87,7 @@ it('refuses to mark a task ready while its spec has open questions', function ()
         ->and(Action::query()->where('type', ActionType::CodeTaskReady)->exists())->toBeFalse();
 });
 
-// phase-6.md: editing a ready spec moves it back to draft; editing while a run holds it is refused.
+// Editing a ready spec moves it back to draft; editing while a run holds it is refused.
 it('keeps a spec from changing under a run, whoever edits it', function (CodeTaskStatus $status, CodeTaskStatus $after, bool $edited, Closure $edit) {
     $task = CodeTask::factory()->started($status)->create();
 
@@ -112,7 +112,7 @@ it('keeps a spec from changing under a run, whoever edits it', function (CodeTas
     'Donna, on a blocked task' => [CodeTaskStatus::Blocked, CodeTaskStatus::Blocked, true, fn (CodeTask $task) => donnaCalls([['edit_file', ['file' => (string) $task->spec_file_id, 'operation' => 'replace', 'find' => 'Ship it.', 'replace' => 'Ship it twice.']]])],
 ]);
 
-// phase-6.md: ready, go and stop run only on Josh's word, and wait when the reply read outside text.
+// Ready, go and stop run only on Josh's word, and wait when the reply read outside text.
 it('acts on Josh\'s word at once, but waits for his tap after the reply read what a run sent', function (string $tool, Closure $given, CodeTaskStatus $after) {
     $task = $given();
     // A question from the run, on another task: outside text, read first in the same reply.

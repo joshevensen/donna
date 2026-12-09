@@ -1,6 +1,6 @@
 # Domain Model
 
-The concepts Donna is built from, how they relate, and the rules that always hold. Covers every phase, so it stays thin: no columns, no indexes. Those belong in each phase's tech doc.
+The concepts Donna is built from, how they relate, and the rules that always hold. It stays thin: no columns, no indexes. Those live in the migrations and models.
 
 Source of truth is [`vision.md`](vision.md). If this doc disagrees with it, one of them is wrong — fix it, don't diverge.
 
@@ -57,7 +57,7 @@ Source of truth is [`vision.md`](vision.md). If this doc disagrees with it, one 
 What is synced, read-only, from where Josh's code lives (GitHub). The names are Donna's, not the host's, so another host could fill them.
 
 - **Repository** — one of Josh's code repos. Belongs to at most one Project; a Project can have several. An archived Repository, or one Donna can no longer see, is marked and leaves her lists and search; its rows stay, and it comes back whole if it returns. Forks are never synced.
-- **Issue** — an issue in a Repository, as written on the host: open or closed, with labels, assignees and maybe a Milestone. There is no status beyond that. Since Phase 6 Issues are the old backlog only: new code work is a Code Task.
+- **Issue** — an issue in a Repository, as written on the host: open or closed, with labels, assignees and maybe a Milestone. There is no status beyond that. Issues are the old backlog only: new code work is a Code Task.
 - **Pull Request** — open, closed or merged, with the commit its branch is on now. May close Issues, as the host reports it.
 - **Milestone** — a name and maybe a due date in a Repository, with the Issues in it. What gives "what's left before the 25th?" an answer.
 - **Comment** — something someone wrote on an Issue or a Pull Request: in the conversation, as a review, or on a line of the diff. Never a Message: these are other people's words on the host, not the conversation.
@@ -143,7 +143,7 @@ Message / Job / Run / extraction batch / Eval Run ──< Cost
 
 ## Invariants
 
-Rules that hold everywhere, regardless of phase or which code path is running.
+Rules that hold everywhere, regardless of which code path is running.
 
 **Conversation**
 - There is exactly one conversation. Nothing creates threads.
@@ -168,7 +168,7 @@ Rules that hold everywhere, regardless of phase or which code path is running.
 - Something deleted on the host is gone from what Donna lists, finds and cites. It is marked removed, not deleted, and its Source Chunks go. An archived Repository contributes nothing until it is unarchived.
 - An event older than what is stored changes nothing, and a delivery is applied once, however many times it arrives. Something marked removed is never brought back by an event, only by the host listing it again.
 - An installation of Donna's app on an account Josh hasn't named is never read.
-- Linking a Repository to a Project changes Donna's records only. The sync never writes to the host. The only writes are Actions (a comment; filing issues and changing labels were retired in Phase 6), and they go through the action service like any other.
+- Linking a Repository to a Project changes Donna's records only. The sync never writes to the host. The only writes are Actions (a comment), and they go through the action service like any other.
 - Source is read, never written. Donna's code tools read only the working copy of a synced Repository, and refuse a path outside it.
 
 **Work**

@@ -171,7 +171,7 @@ it('projects the month-end spend from month to date in Josh\'s timezone', functi
     'an empty month' => ['2026-11-14 15:00', ['2026-10-20 12:00' => '3.000000'], '0.00'],
 ]);
 
-// phase-6.3.md, story 5: each model with its status and price, and per capability its latest score and whether it is in use.
+// Each model with its status and price, and per capability its latest score and whether it is in use.
 it('lists the model catalog with what each capability uses', function () {
     actingAs(User::factory()->create());
     $haiku = AiModel::query()->where('model_id', 'claude-haiku-5-5')->sole();

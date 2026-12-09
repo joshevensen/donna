@@ -22,7 +22,7 @@ After setup, and again after anything big changes on the server.
 
 ## Files
 
-After Phase 3 is deployed and [storage.md](storage.md)'s check has printed `ok`:
+After [storage.md](storage.md)'s check has printed `ok`:
 
 - **Attach a markdown file.** Tap the plus, **Choose a file**, pick a `.md` file, and send it with "here are my notes". A chip appears above the text, the message shows the file as a card, and she answers about what is in it.
   - The chip says "Couldn't upload" for a PDF or a photo but text files work: the Space isn't reachable ([storage.md](storage.md)).
@@ -40,7 +40,7 @@ After Phase 3 is deployed and [storage.md](storage.md)'s check has printed `ok`:
 
 ## GitHub
 
-After Phase 4 is deployed and [github-app.md](github-app.md) has been followed. None of these has been run against real GitHub yet: the build could only test against copies of GitHub's payloads.
+After [github-app.md](github-app.md) has been followed. None of these has been run against real GitHub yet: the build could only test against copies of GitHub's payloads.
 
 - **The first sync finished.** `php8.4 artisan donna:github --status` on the server shows `connected`, both accounts `allowed`, no repos "not read yet", and nothing "waiting to be embedded".
 - **`/repos` lists your repos**, and an archived repo isn't among them. A fork isn't either.
@@ -66,7 +66,7 @@ After [github-app.md, step 7](github-app.md#7-let-donna-write-to-github): `donna
 - **Approve posts it once.** Tap **Approve**. The card reads "Posted · View on GitHub", and the link opens the comment, posted by the App with a `bot` tag. Reload the page: the card still says Posted and has no buttons.
 - **Decline drops it.** Ask for another comment and tap **Decline**. The card reads "Declined. Nothing was posted.", and GitHub has nothing new.
 - **A changed draft replaces the old one.** Ask for a comment, then say "shorter". A second card appears, and the first reads "Replaced by a newer draft" with no buttons.
-- **No issues or labels.** "File an issue on donna: test idea" or "label donna #1 bug" gets no card: she says she doesn't do that (retired in Phase 6; an idea becomes a Code Task).
+- **No issues or labels.** "File an issue on donna: test idea" or "label donna #1 bug" gets no card: she says she doesn't do that (an idea becomes a Code Task).
 - **`/decline`.** Ask for two comments without tapping either, then type `/decline`. Both cards read Declined, and she says how many there were.
 - **A public repo still asks.** Ask for a comment on an issue in a public repo. It gets a card whatever you have granted, and the card says the repo is public.
 - **The notification.** With the app closed and notifications on, ask for a comment from another device. The push reads "Approval needed: Comment on donna #1", and tapping it opens the chat with the card waiting.
@@ -79,7 +79,7 @@ After [github-app.md, step 7](github-app.md#7-let-donna-write-to-github): `donna
 
 ## Code tasks
 
-After Phase 6.1 is deployed and [code-runs.md](code-runs.md) has been followed. The builds tested all of this against a faked `/fire`, GitHub's sample payloads, and the requests the plugins' own client makes. These are the parts only a real run can show.
+After [code-runs.md](code-runs.md) has been followed. The builds tested all of this against a faked `/fire`, GitHub's sample payloads, and the requests the plugins' own client makes. These are the parts only a real run can show.
 
 - **Donna reads code.** Ask her something only the source answers ("where does Donna price a reply?"). She should quote the file and the lines, with a link to the file on GitHub.
 - **A spec, start to finish.** Pick something small and real, in a repository with CI. Tell Donna you want it built. She proposes a tier and interviews you. Check that saying "ready" while the spec still has an open question is refused, and that it works once the question is answered.

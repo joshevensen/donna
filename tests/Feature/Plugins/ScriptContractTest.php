@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Process;
 use Illuminate\Testing\TestResponse;
 
 /*
- | The contract between Donna's plugins and her API (phase-6.1.md, Testing).
+ | The contract between Donna's plugins and her API.
  | Each request the plugins' real `scripts/donna` would send, printed by its
  | dry run, goes through Donna's own route. The first real run failed at its
  | claim because the script and the API were built against two readings of
@@ -191,7 +191,7 @@ it('accepts every request the plugins\' script sends', function (Closure $send, 
     }, CodeTaskStatus::Draft],
 ]);
 
-// phase-6.1.md: the claim builds the session's URL only from a cloud session's ID; without one it
+// The claim builds the session's URL only from a cloud session's ID; without one it
 // still claims, and Donna stores no URL.
 it('claims with the session the run is in', function (array $env, string $sessionId, ?string $sessionUrl) {
     $task = CodeTask::factory()->ready()->create();

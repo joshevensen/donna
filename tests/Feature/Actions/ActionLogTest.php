@@ -24,7 +24,7 @@ use Laravel\Ai\Providers\Tools\ProviderTool;
 use Laravel\Ai\Providers\Tools\ToolSearch;
 use Laravel\Ai\Responses\Data\ToolCall;
 
-// The log (phase-5.md): everything she changes is written to a permanent log, her existing tools included.
+// The log: everything she changes is written to a permanent log, her existing tools included.
 it('logs each change one of her tools makes as one action, with a summary written by code', function (Closure $given, string $tool, array $arguments, ActionType $type, string $summary) {
     donnaExists();
     fakeEmbeddings();
@@ -88,7 +88,7 @@ it('logs nothing for a call that was refused or changed nothing', function (Clos
     'a repo that was in no project' => [fn () => Repository::factory()->named('donna')->create(), 'link_repository', ['repository' => 'donna', 'unlink' => true]],
 ]);
 
-// phase-5.md, Action types: every tool she has is classified as changing something, or as read-only.
+// Every tool she has is classified as changing something, or as read-only.
 it('fails for a tool nobody classified', function (?array $meta) {
     donnaExists();
     githubConnected();

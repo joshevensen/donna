@@ -5,7 +5,7 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
-// phase-6.1.md, Donna's changes: a PR is linked to its Code Task from the `donna:task` marker.
+// A PR is linked to its Code Task from the `donna:task` marker.
 it('reads the Code Task a pull request builds from its marker', function (string $body, ?int $task) {
     expect(RunMarker::taskId($body))->toBe($task);
 })->with([

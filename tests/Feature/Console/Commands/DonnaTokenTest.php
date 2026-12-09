@@ -20,7 +20,7 @@ it('creates a token for Josh that the API accepts', function () {
     getJson('/api/v1/messages', ['Authorization' => "Bearer {$token}"])->assertOk();
 });
 
-// phase-6.md, Security: a run's token reaches only the Orc API.
+// A run's token reaches only the Orc API.
 it('creates a code-tasks token that reaches only the Orc API', function () {
     donnaExists();
 

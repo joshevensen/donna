@@ -1,8 +1,8 @@
 # Design
 
-How Donna looks and feels. [`vision.md`](vision.md) (UI section) says what the interface is — chat, dark mode only; this doc says what it's made of. Phase docs reference this for color, type, and components rather than redefining them, and put their own mockups in `docs/tech/phase-N.md`.
+How Donna looks and feels. [`vision.md`](vision.md) (UI section) says what the interface is — chat, dark mode only; this doc says what it's made of. Code Task specs and their mockups reference this for color, type, and components rather than redefining them.
 
-Status: color, icon, and principles are settled (the palette was reworked before Phase 2, and again after Phase 5 to an indigo ramp from one purple scale). The chat, its input, errors and the sign-in screen were built in Phase 2 ([`tech/phase-2.md`](tech/phase-2.md)), and the web app's stylesheet, `resources/css/app.css`, is where their exact sizes live. Attachments, file cards and the file viewer were built in Phase 3 ([`tech/phase-3.md`](tech/phase-3.md)). The repo, issue, pull request and doc views were built in Phase 4 ([`tech/phase-4.md`](tech/phase-4.md)). The approval card was built in Phase 5 ([`tech/phase-5.md`](tech/phase-5.md)). The header, the lists beside the chat, the tab bar, project cards and the task view replaced Phase 4's project lines and repo cards with Code Task 38 ([`tech/lists.md`](tech/lists.md)). The components nothing has built yet (quick capture, the native apps) are still first drafts.
+Status: color, icon, and principles are settled (the palette is an indigo ramp from one purple scale). The web app's components are built — the chat, its input, errors and sign-in; attachments, file cards and the file viewer; the repo, issue, pull request and doc views; the approval card; the header, the lists beside the chat, the tab bar, project cards and the task view — and the web app's stylesheet, `resources/css/app.css`, is where their exact sizes live. The components nothing has built yet (quick capture, the native apps) are still first drafts.
 
 ---
 
@@ -95,7 +95,7 @@ Accent is just under 3 : 1 on every surface (2.3 to 2.9), so it is **never body 
 
 ### Status colors
 
-An error is Error-colored (a border, an icon and a message), matching the vision: input disabled, border red, message explains. Success and warning get no new hues; use an icon and text. If Phase 2 shows this isn't enough, add one muted amber and one muted green here, not ad hoc in the app.
+An error is Error-colored (a border, an icon and a message), matching the vision: input disabled, border red, message explains. Success and warning get no new hues; use an icon and text. If this turns out not to be enough, add one muted amber and one muted green here, not ad hoc in the app.
 
 ### Tokens
 
@@ -145,7 +145,7 @@ Anyone who isn't signed in sees the icon centered on Canvas, rounded like an app
 
 ## Components
 
-The chat components (Phase 2), the file components (Phase 3), the code components (Phase 4), the approval card (Phase 5) and the header, lists, tab bar and task view (task 38) below are built; quick capture and notifications are first drafts. See vision UI section for behavior.
+The chat, file and code components, the approval card, and the header, lists, tab bar and task view below are built; quick capture and notifications are first drafts. See vision UI section for behavior.
 
 - **Chat history** — one continuous conversation on Canvas, texting-style. Josh's bubbles are Charcoal with Shirt text, on the right; Donna's are Plum with Shirt text, on the left. Every corner is round (20px) except where consecutive bubbles from one sender meet: those sit 2px apart with square inner corners, so a run reads as one bubble cut by thin lines. Runs are 10px apart. Donna usually answers in one bubble and may split a reply into several when the content calls for it, each preceded by the typing dots.
 - **Time and sources** — nothing is printed under bubbles. Tapping any bubble shows its time; on Donna's bubbles the same line has "N sources", which opens a bottom sheet of what she used. A small centered date ("Today", "Yesterday", or "Tuesday, Nov 24" for older days, with no time) marks each new day. There are no ratings.
@@ -178,26 +178,26 @@ The chat components (Phase 2), the file components (Phase 3), the code component
   - *A doc*: its path in monospace as the title, "donna · Read-only · synced 20m ago" (when Donna's copy last changed; she doesn't know when the commit was made), rendered markdown, and Details (path, repo, size, synced) at the bottom. One that isn't stored, because it is too large or isn't text, says which and points at GitHub; in a repo's Docs tab it is listed like the others with a small "not stored" beside it, and opens to that note.
 - **Task view** — the same viewer, opened from a row in Tasks or Drafts, read-only: the task's title, under it in Shirt 65% "Task 37 · donna · Building · Read-only", an outlined `PR #51` link to GitHub when it has a pull request, then its spec as rendered markdown. Back and Close as for any view, and no other control: changing a task happens in the chat.
 - **Comments** — a person's comment is a Raised card with their name in Shirt and the date in Shirt 65%; a review comment adds the file and line in monospace. One of Orc's own is quieter: on Inset, Shirt 80%, a size smaller, signed "Orc" in place of the account it posted from. It is the tool reporting, not a person talking.
-- **Tables and checklists** — text synced from a repo is GitHub's markdown, so in these views (and only there) tables and task lists render: Orc's Decisions table, an issue's acceptance criteria. A table has an Inset header and hairlines, sits in its own rounded box, and scrolls sideways inside it so it never widens the page. Checkboxes are shown, not editable. Donna's own replies still have no tables. Raw HTML is dropped everywhere, so a marker like `<!-- orc:issue -->` never shows, and images are never loaded. A link written against the page it sits on (`phases.md`, `#memory`) goes to that place on GitHub, in a new tab; one that can't be resolved is drawn as its words alone.
+- **Tables and checklists** — text synced from a repo is GitHub's markdown, so in these views (and only there) tables and task lists render: Orc's Decisions table, an issue's acceptance criteria. A table has an Inset header and hairlines, sits in its own rounded box, and scrolls sideways inside it so it never widens the page. Checkboxes are shown, not editable. Donna's own replies still have no tables. Raw HTML is dropped everywhere, so a marker like `<!-- orc:issue -->` never shows, and images are never loaded. A link written against the page it sits on (`domain.md`, `#memory`) goes to that place on GitHub, in a new tab; one that can't be resolved is drawn as its words alone.
 - **Quick capture** — a single Raised field that gets out of the way; same tokens as chat input.
 - **Notifications** — system styling only; Donna's icon and plain text.
 
 ### Platform layout
 
 - **iPhone (web, installed to the Home Screen), under 768px** — the header on top, the tab bar at the bottom, and between them the chat or one list. Neither the header nor the tab bar scrolls; the chat keeps its own scrolling thread, with the input pinned above the tab bar and riding above the keyboard. Anything opened (a file, repo, issue, pull request, doc or task) covers the whole screen as a full-screen sheet, tab bar included.
-- **iPad and Mac (web), from 768px** — two columns: the lists column on the left, the chat on the right with no header of its own. Equal halves under 1200px; from 1200px the chat is 700px and the lists take the rest. The page scrolls the messages; the input is pinned to the bottom of the chat column with room under the last message so it never hides it, and the lists column stays fixed while the page scrolls. A new message scrolls to the bottom only if the page was already there. Anything opened shows in the lists column under the header, never over the chat. The mockups are in Donna on Code Task 38 ([`tech/lists.md`](tech/lists.md)).
+- **iPad and Mac (web), from 768px** — two columns: the lists column on the left, the chat on the right with no header of its own. Equal halves under 1200px; from 1200px the chat is 700px and the lists take the rest. The page scrolls the messages; the input is pinned to the bottom of the chat column with room under the last message so it never hides it, and the lists column stays fixed while the page scrolls. A new message scrolls to the bottom only if the page was already there. Anything opened shows in the lists column under the header, never over the chat. The mockups are in Donna on Code Task 38.
 - **Native apps (later)** — the same chat in SwiftUI. **Watch** is capture only: dictation, then a confirmation, on Canvas with Shirt text.
 
 ---
 
 ## Decisions
 
-Settled by Phase 2:
+Settled:
 
 - **Type scale** — 1rem (16px) for messages and inputs, which also stops iOS zooming on focus; 0.8125rem for errors and notes; 0.75rem for dates, times and labels. Weight and opacity carry the hierarchy.
 - **Status hues** — none added. Error red with an icon and words has been enough.
 - **Motion** — the typing dots, and nothing else.
-- **Mockups** — live with the phase doc, approved by Josh before building.
+- **Mockups** — live in Donna on their Code Task, approved by Josh before building.
 
 Still open:
 

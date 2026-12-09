@@ -13,25 +13,25 @@ Donna is Josh's personal AI: one user, self-hosted. `docs/vision.md` is the sour
 - `app/Integrations/{Service}` — everything that talks to one outside service: its client, token exchange, webhook handler, sync jobs, the mapping from its payloads into Donna's rows, and what carries out an approved write (`app/Integrations/GitHub` is the first, and the pattern; its writes are in `Writes/`). Nothing outside that folder knows a payload. `app/Code` reads the synced tables for Donna's tools, the API and search, and `app/Code/Tasks` is the Code Task queue, its runs and the watcher that moves them; `app/Integrations/ClaudeCode` fires the cloud runs; `app/Ai/Bundles` holds each integration's tools
 - `.github/` — CI (Pint, the full suite on Postgres, then the web app's type-check, Vitest and build) and Dependabot
 - `plugins/` and `.claude-plugin/` — Donna's two Claude Code plugins and the `donna` marketplace that lists them (`claude plugin marketplace add joshevensen/donna`): `donna` (`/donna:mockup`, `/donna:update`) for Josh's sessions, `donna-run` (`/donna-run:build`) for the runs Donna fires. Each has its own copy of `scripts/donna`, the client for `/api/v1/plugins`; a test keeps the copies identical and sends every request the client makes through Donna's routes, so a change to that API changes the plugins in the same PR. Releases are in `plugins/CHANGELOG.md`. Nothing in Laravel reads these folders, and they stay out of the deploy's build steps
-- `docs/` — `vision.md` (what and why), `design.md` (palette, icon, type, components), `domain.md` (concepts and invariants), `phases.md` (build order), `tech/phase-N.md` (one per phase: user stories, design, mockups; written with Josh, approved, then implemented in one shot), `landscape.md` (dated facts), `instructions/` (how to set up everything outside the repo); update the relevant doc when a decision changes it
+- `docs/` — `vision.md` (what and why), `design.md` (palette, icon, type, components), `domain.md` (concepts and invariants), `landscape.md` (dated facts), `instructions/` (how to set up everything outside the repo); update the relevant doc when a decision changes it
 
 ## Stack
 
 | Layer | Choice |
 |---|---|
 | Backend | Laravel — the API returns JSON only; the one view is the web app's shell |
-| Web client | Browser app, installable to the iPhone Home Screen; the chat and the file viewer; dark mode only. The first front end (Phase 2): React + TypeScript + Vite inside the Laravel app (`resources/js`) |
-| Native client | Swift / SwiftUI — iOS, iPadOS, macOS, watchOS (capture only); dark mode only. Arrives with Presence (Phase 7) |
+| Web client | Browser app, installable to the iPhone Home Screen; the chat and the file viewer; dark mode only. The first front end: React + TypeScript + Vite inside the Laravel app (`resources/js`) |
+| Native client | Swift / SwiftUI — iOS, iPadOS, macOS, watchOS (capture only); dark mode only. Arrives with Presence |
 | Home Node | Mac mini — headless Swift agent, outbound-only over Tailscale, EventKit, Messages database, Foundation Models framework |
-| Queue + scheduler | Laravel database queue (no Redis) and the Laravel scheduler; durable workflows arrive with Orchestration (Phase 6) |
+| Queue + scheduler | Laravel database queue (no Redis) and the Laravel scheduler; durable workflows arrive with Orchestration |
 | Durable workflows | `durable-workflow/workflow` — Presence and Orchestration jobs |
 | AI SDK | Laravel AI SDK (`laravel/ai`) — provider-agnostic, Anthropic by default; the Batch API (daily extraction) uses Anthropic's official PHP SDK, which `laravel/ai` doesn't cover |
 | LLM provider | Anthropic, called directly; the model for each job (reply, tagging, extraction) comes from the model catalog (`ai_models`, `capability_settings`), never from an environment variable; Anthropic server-side web search and web fetch; Apple on-device model for Home Node triage |
 | Embeddings | Voyage AI, with a key from voyageai.com (Anthropic has no embeddings model) |
 | Integrations | Direct APIs via Laravel HTTP client. Each is a credential (encrypted in Postgres, entered with its own artisan command), a sync into Donna's own tables (webhooks plus a scheduled catch-up, no model calls), and a bundle of tools the model loads only when it looks for them (`ToolSearch` in `laravel/ai`); Laravel MCP client only as an escape hatch |
-| GitHub | A GitHub App installed on Josh's account and `ptrnformat`: read-only, except Issues (read and write) so Donna can comment once Josh approves (filing issues and changing labels were retired in Phase 6); REST, plus one GraphQL query for the issues a pull request closes. From Phase 6 Donna also reads source code, through a shallow working copy of each repository on her server |
+| GitHub | A GitHub App installed on Josh's account and `ptrnformat`: read-only, except Issues (read and write) so Donna can comment once Josh approves ; REST, plus one GraphQL query for the issues a pull request closes. Donna also reads source code, through a shallow working copy of each repository on her server |
 | Skills | Later: Agent Skills standard (`SKILL.md`), for the procedures Donna learns. Integrations are not skills |
-| Code worker | Claude Code cloud scheduled tasks running `/donna-run:build` (the `donna-run` plugin in `plugins/`), fired by Donna, on the Max subscription (Phase 6); behind one interface so an API-key driver can replace it |
+| Code worker | Claude Code cloud scheduled tasks running `/donna-run:build` (the `donna-run` plugin in `plugins/`), fired by Donna, on the Max subscription; behind one interface so an API-key driver can replace it |
 | Hosting | One DigitalOcean droplet, provisioned and deployed with Laravel Forge |
 | Database | Postgres on the droplet itself (one server, managed by Forge); full-text + pgvector (hybrid retrieval) |
 | File storage | Text files and their versions in Postgres; original PDFs and images in DigitalOcean Spaces (Laravel's `s3` disk); PDF text read with `pdftotext` (poppler-utils), a PHP parser when it isn't installed |
@@ -44,7 +44,7 @@ Donna is Josh's personal AI: one user, self-hosted. `docs/vision.md` is the sour
 
 ## Working with Josh
 
-- **Josh owns the what, Claude owns the how.** Josh defines what Donna is and does: user stories, the vision, and (later) UI mockups he approves. Every implementation decision — architecture, schema, packages, patterns, naming — is Claude's to make. Don't ask Josh about code choices; decide, follow best practices, and note the decision in the PR. Josh does want to discuss the design while a phase doc is being written — that's where his input on the how happens, not during implementation.
+- **Josh owns the what, Claude owns the how.** Josh defines what Donna is and does: the vision, each Code Task's spec, and the UI mockups he approves. Every implementation decision — architecture, schema, packages, patterns, naming — is Claude's to make. Don't ask Josh about code choices; decide, follow best practices, and note the decision in the PR. Josh does want to discuss the design while a task's spec is being written with Donna — that's where his input on the how happens, not during implementation.
 - **Build it the best way.** Idiomatic Laravel and Swift, well-tested, optimized where it matters. Use Boost, the skills, and these instruction files rather than shortcuts.
 
 - Josh is an expert in Laravel — don't explain Laravel basics
@@ -53,8 +53,9 @@ Donna is Josh's personal AI: one user, self-hosted. `docs/vision.md` is the sour
 
 ## Builds
 
-- **Small changes go straight to `main`.** Commit and push to `main`, with no branch and no PR. Josh's rule; "small" here means the size of a doc or instruction-file correction or a contained fix. A phase build, or anything large enough to want a checklist or a review, still gets a branch and a draft PR.
-- The draft PR's checklist is the resume point if a session stops, so it must always match the branch. Updating it is part of every push: commit, push, then tick the finished items in the PR description before starting the next area. Never push a finished area with its box unticked.
+- **Changes go through a Code Task and a PR.** The initial build is done; there are no more phase docs. New work starts as a Code Task in Donna: its spec (and mockups, via `/donna:mockup`) is the source for what to build, and the build lands on a branch with a pull request. Design decisions go in the PR, and in `vision.md`, `domain.md` or `design.md` when they change what those say.
+- **Small changes go straight to `main`.** Commit and push to `main`, with no branch and no PR. Josh's rule; "small" here means the size of a doc or instruction-file correction or a contained fix.
+- A build large enough to want a checklist opens a draft PR early. Its checklist is the resume point if a session stops, so it must always match the branch. Updating it is part of every push: commit, push, then tick the finished items in the PR description before starting the next area. Never push a finished area with its box unticked.
 
 ## Instructions
 
@@ -68,7 +69,7 @@ Donna is Josh's personal AI: one user, self-hosted. `docs/vision.md` is the sour
 
 Tests exist to protect what Donna does, not to maximize coverage. The `testing-best-practices` skill applies; these rules come first where they're stricter.
 
-- **Every test protects something nameable** — a user story in the phase doc, an invariant in `docs/domain.md`, or a bug it reproduces. If you can't name it, don't write it.
+- **Every test protects something nameable** — a requirement in the Code Task's spec, an invariant in `docs/domain.md`, or a bug it reproduces. If you can't name it, don't write it.
 - **Test at the boundary** — feature tests through the HTTP endpoint, artisan command, or queued job. Unit tests only for pure logic with real branching (retrieval scoring, cost pricing).
 - **One test per behavior** — variations go in Pest datasets, not copies.
 - **Don't test** framework behavior, relationships, casts, config values, migrations, simple accessors, or each validation rule one by one.

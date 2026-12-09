@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Process;
 
 /*
- | Reading the code (phase-6.md): Donna's copy of each repository, read
+ | Reading the code: Donna's copy of each repository, read
  | with code_tree, code_read and code_search. All code, no model call, and
  | everything they return is outside text.
  */
@@ -81,7 +81,7 @@ it('searches with ripgrep, skipping dependency folders, and shows no more matche
         ->and(substr_count($found, 'app/Order.php:'))->toBe(2);
 });
 
-// phase-6.md: a shallow copy of the default branch, fetched with the App's token, refreshed on a push to it.
+// A shallow copy of the default branch, fetched with the App's token, refreshed on a push to it.
 it('refreshes the copy on a push to the default branch, with the token kept off the command line', function () {
     $repository = $this->fibermade;
 

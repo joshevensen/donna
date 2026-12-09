@@ -22,10 +22,10 @@ use Illuminate\Support\Facades\Queue;
 use function Pest\Laravel\actingAs;
 
 /*
- | What Josh's word alone is enough for, and when it isn't (phase-5.md,
- | Security). Forgetting a fact, and approving a change to who Donna is,
- | run on his say-so in the chat, unless text from outside was read on the
- | way: then only his tap does it. All of it is checked in code.
+ | What Josh's word alone is enough for, and when it isn't. Forgetting a
+ | fact, and approving a change to who Donna is, run on his say-so in the
+ | chat, unless text from outside was read on the way: then only his tap
+ | does it. All of it is checked in code.
  */
 
 beforeEach(function () {

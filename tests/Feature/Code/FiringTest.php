@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Http;
 use function Pest\Laravel\travel;
 
 /*
- | How a run starts (phase-6.md): Donna fires the scheduled task only when
+ | How a run starts: Donna fires the scheduled task only when
  | the queue has a task for a run, and only while fewer runs are going
  | than configured. Her scheduler fires again for what nothing claimed.
  */

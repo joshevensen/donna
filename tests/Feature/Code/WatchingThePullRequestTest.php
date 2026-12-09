@@ -21,7 +21,7 @@ use Tests\Fakes\FakeGitHub;
 use function Pest\Laravel\travel;
 
 /*
- | Watching the PR (phase-6.md): the webhook's copy of a task's pull
+ | Watching the PR: the webhook's copy of a task's pull
  | request moves the task. The run's API reports are a second path, and
  | whichever arrives first counts once.
  */
@@ -117,7 +117,7 @@ it('links a PR to its task by the marker only when a run could have written it',
     'the marker, from Josh\'s account' => ['joshevensen', null, true],
     'the marker, from a stranger' => ['somebody-else', null, false],
     'no marker' => ['joshevensen', "## Outcome\nCloses #44", false],
-    // phase-6.1.md: the markers became donna:, so Orc's old one names no task.
+    // The markers became donna:, so Orc's old one names no task.
     'Orc\'s old marker' => ['joshevensen', fn () => '<!-- orc:task '.test()->task->id." -->\n## Outcome", false],
 ]);
 

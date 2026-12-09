@@ -6,7 +6,7 @@ One place. One context pool. One continuous conversation. Donna knows Josh, his 
 
 Donna is a personal tool, not a product. One user, self-hosted, built for exactly how Josh works. No pricing, no market, no onboarding funnel — if it's useful to Josh, it belongs; if it only matters to customers, it doesn't.
 
-**Where Donna starts.** Josh's code projects come first: Donna replaces Claude and Claude Code, the Donna way — remembering, tending the work, running it when he's away. She starts as a chat in a browser, on his Mac and on his phone. Travel, email, driving capture, reminders and the rest of Presence come after, and the native apps arrive with them. The order lives in [`phases.md`](phases.md).
+**Where Donna starts.** Josh's code projects come first: Donna replaces Claude and Claude Code, the Donna way — remembering, tending the work, running it when he's away. She starts as a chat in a browser, on his Mac and on his phone. Travel, email, driving capture, reminders and the rest of Presence come after, and the native apps arrive with them.
 
 ## Design Principles
 
@@ -360,7 +360,7 @@ If keeping everything at home ever outweighs uptime, the node can host the whole
 
 What Donna can do comes in two kinds. **Integrations** are the outside services she can reach: built in code, a bundle of tools each. **Skills** are the procedures she learns and writes down herself. Memory is what Donna knows; these are what Donna knows how to do.
 
-Integrations come first, because they are what gives her senses. Skills she writes herself come later (see [`phases.md`](phases.md)): GitHub, the first integration, showed that reaching a service needs tools and a sync, not a `SKILL.md`.
+Integrations come first, because they are what gives her senses. Skills she writes herself come later: GitHub, the first integration, showed that reaching a service needs tools and a sync, not a `SKILL.md`.
 
 ### Skill format (later)
 
@@ -538,6 +538,5 @@ No future model arrives with these. They are the durable assets, and they compou
 
 - **Stack** — [`CLAUDE.md`](../CLAUDE.md)
 - **Look and feel** — palette, icon, type, components: [`design.md`](design.md)
-- **Build order** — [`phases.md`](phases.md)
 - **Concepts and invariants** — [`domain.md`](domain.md)
 - **Dated facts** — model trends, prices, hardware, inspiration: [`landscape.md`](landscape.md)

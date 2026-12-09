@@ -35,7 +35,7 @@ it('reports last month separately from this one', function () {
     expect($result)->toContain('2026-10-01 to 2026-10-31', '$4.00 across 1 model call, including 0 web searches');
 });
 
-// phase-6.md, Cost: a code run has no tokens or dollars. It is counted in runs and minutes, never as $0 of model calls.
+// A code run has no tokens or dollars. It is counted in runs and minutes, never as $0 of model calls.
 it('counts code runs in runs and minutes, apart from the model calls', function () {
     donnaExists();
     fakeEmbeddings();

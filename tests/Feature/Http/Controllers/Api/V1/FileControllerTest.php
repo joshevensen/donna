@@ -290,7 +290,7 @@ describe('content', function () {
             ->and($response->headers->get('Content-Disposition'))->toBe('attachment; filename=page.html');
     });
 
-    // phase-6.md, Mockups: a mockup page runs, but in a sandbox with an origin of its own. An uploaded .html never does.
+    // A mockup page runs, but in a sandbox with an origin of its own. An uploaded .html never does.
     it('serves a mockup page for the viewer only sandboxed, and an uploaded page never', function () {
         $mockup = File::factory()->text('<script>fetch("/api/v1/me")</script>')->create(['name' => 'home.html', 'kind' => FileKind::Html, 'mime' => 'text/html']);
         $uploaded = File::factory()->text('<script>alert(1)</script>')->create(['name' => 'page.html']);

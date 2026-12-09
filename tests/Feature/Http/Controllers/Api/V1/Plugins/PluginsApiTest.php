@@ -21,7 +21,7 @@ use function Pest\Laravel\getJson;
 use function Pest\Laravel\travel;
 
 /*
- | The plugins' API (phase-6.md, API; phase-6.1.md, Donna's changes): what
+ | The plugins' API: what
  | a build run and the mockup skills call. A run asks for the next task,
  | claims it once, and only the run holding a task can report on it.
  */
@@ -67,7 +67,7 @@ function screenshot(string $name, string $kind = 'screenshot'): array
     return ['kind' => $kind, 'file' => UploadedFile::fake()->image($name, 40, 30)];
 }
 
-// phase-6.md, The queue: revise first; dependencies; a dropped dependency holds; position; one task per repository; the run limit.
+// Revise first; dependencies; a dropped dependency holds; position; one task per repository; the run limit.
 it('hands a run the next task in queue order, or nothing', function (Closure $given, ?string $expected) {
     $given();
 
@@ -139,7 +139,7 @@ it('refuses a run that no longer holds its task', function (Closure $call) {
     'asking a question' => fn (CodeTask $task, string $runId) => plugin('POST', "code-tasks/{$task->id}/blocked", ['run_id' => $runId, 'question' => 'Which table?']),
     'reporting it finished' => fn (CodeTask $task, string $runId) => plugin('POST', "code-tasks/{$task->id}/ready", ['run_id' => $runId]),
     'sending screenshots' => fn (CodeTask $task, string $runId) => sendFiles($task, [screenshot('built.png', 'result')], $runId),
-    // phase-6.1.md: the hold check the run makes before every push.
+    // The hold check the run makes before every push.
     'checking its hold' => fn (CodeTask $task, string $runId) => plugin('GET', "code-tasks/{$task->id}?run_id={$runId}"),
 ]);
 
@@ -154,7 +154,7 @@ it('passes the hold check of the run whose task reached review, and only that ru
     plugin('GET', "code-tasks/{$task->id}?run_id=another-run")->assertConflict();
 });
 
-// phase-6.md, Cost: a run's duration is filled in when it reports its end.
+// A run's duration is filled in when it reports its end.
 it('gives the run\'s cost row its duration when the run reports its end', function (string $endpoint, array $data) {
     $this->freezeSecond();
     $task = CodeTask::factory()->ready()->create();
@@ -182,7 +182,7 @@ it('blocks the task on the run\'s question and pushes it to Josh once, however o
         ->and($sent)->toHaveCount(1);
 });
 
-// phase-6.md, Security: the run's token reaches the task endpoints and nothing else; nothing else reaches them.
+// The run's token reaches the task endpoints and nothing else; nothing else reaches them.
 it('refuses a code-tasks token on every route outside the plugins\' API', function () {
     $token = User::first()->createToken('orc-runs', ['code-tasks'])->plainTextToken;
 
@@ -207,7 +207,7 @@ it('refuses a full token and the web app\'s session inside the plugins\' API', f
     'the session' => fn () => actingAs(User::first())->getJson('/api/v1/plugins/code-tasks/next'),
 ]);
 
-// phase-6.md, Mockups: sending again replaces the set; a page sent again is a new version of the same File.
+// Sending again replaces the set; a page sent again is a new version of the same File.
 it('replaces the mockup set, keeping each page as one File with versions', function () {
     $task = CodeTask::factory()->draft()->create();
 
