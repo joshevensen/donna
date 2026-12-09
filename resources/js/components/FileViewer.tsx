@@ -191,6 +191,14 @@ export function FileViewer({ id, busy, timeZone, onClose, onFile }: Props) {
         }
     };
 
+    /** The file is gone from the server: tell the thread, so its cards and the Files list drop it, and close. */
+    const deleted = (gone: FileDetail) => {
+        if (alive.current) {
+            onFile(gone);
+            onClose();
+        }
+    };
+
     const startEditing = () => {
         if (file !== null) {
             dispatch({ type: 'start', file, draft: storage.editDraft(id) });
@@ -384,7 +392,12 @@ export function FileViewer({ id, busy, timeZone, onClose, onFile }: Props) {
                             <span>Details</span>
                             <ChevronIcon direction={details ? 'down' : 'up'} size={16} />
                         </button>
-                        {details && <Details id={detailsId} file={file} timeZone={timeZone} />}
+                        {details && (
+                            <div className="viewer__details-panel" id={detailsId}>
+                                <Details file={file} timeZone={timeZone} />
+                                {!file.task && <Delete file={file} onDeleted={deleted} />}
+                            </div>
+                        )}
                     </footer>
                 </>
             )}
@@ -555,11 +568,11 @@ function Table({ table }: { table: FileTable }) {
     );
 }
 
-function Details({ id, file, timeZone }: { id: string; file: FileDetail; timeZone: string }) {
+function Details({ file, timeZone }: { file: FileDetail; timeZone: string }) {
     const downloadable = file.kind === 'markdown' || file.kind === 'csv' || file.kind === 'text' || file.kind === 'html';
 
     return (
-        <dl className="viewer__details" id={id}>
+        <dl className="viewer__details">
             <dt>Added</dt>
             <dd>{momentLabel(file.created_at, timeZone)}</dd>
             <dt>Modified</dt>
@@ -595,5 +608,70 @@ function Details({ id, file, timeZone }: { id: string; file: FileDetail; timeZon
                 </>
             )}
         </dl>
+    );
+}
+
+/**
+ * Delete, tucked at the end of Details so it can't be hit by accident, and
+ * asked about once more by name. It is the soft delete Donna's `delete_file`
+ * does: she can bring the file back. A task's spec and attachments have none.
+ */
+function Delete({ file, onDeleted }: { file: FileDetail; onDeleted: (file: FileDetail) => void }) {
+    const [confirming, setConfirming] = useState(false);
+    const [deleting, setDeleting] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const question = useId();
+
+    const confirm = () => {
+        setDeleting(true);
+        setError(null);
+
+        api.deleteFile(file.id)
+            .then(onDeleted)
+            .catch(() => {
+                setDeleting(false);
+                setError("That didn't delete. Try again.");
+            });
+    };
+
+    if (!confirming) {
+        return (
+            <div className="viewer__delete-row">
+                <button type="button" className="viewer__delete" onClick={() => setConfirming(true)}>
+                    Delete
+                </button>
+            </div>
+        );
+    }
+
+    return (
+        <div className="viewer__delete-confirm" role="group" aria-labelledby={question}>
+            <p className="viewer__delete-question" id={question}>
+                Delete &quot;{file.name}&quot;?
+            </p>
+            <p className="viewer__delete-note">Donna can bring it back if you ask.</p>
+            {error !== null && (
+                <p className="viewer__error" role="alert">
+                    <AlertIcon size={18} />
+                    <span>{error}</span>
+                </p>
+            )}
+            <div className="viewer__delete-actions">
+                <button type="button" className="viewer__delete viewer__delete--confirm" aria-label={`Delete ${file.name}`} disabled={deleting} onClick={confirm}>
+                    {deleting ? 'Deleting…' : 'Delete'}
+                </button>
+                <button
+                    type="button"
+                    className="button button--muted"
+                    disabled={deleting}
+                    onClick={() => {
+                        setConfirming(false);
+                        setError(null);
+                    }}
+                >
+                    Cancel
+                </button>
+            </div>
+        </div>
     );
 }

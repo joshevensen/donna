@@ -286,6 +286,9 @@ export const api = {
     updateFile: (id: number, changes: { kept?: boolean; name?: string }) =>
         request<{ data: FileDetail }>('PATCH', `/files/${id}`, { body: changes }).then((response) => response.data),
 
+    /** A soft delete, as Donna's `delete_file` does: Donna can bring it back. Refused for a file that belongs to a Code Task. */
+    deleteFile: (id: number) => request<{ data: FileDetail }>('DELETE', `/files/${id}`).then((response) => response.data),
+
     retryReply: (id: number) => request<{ data: Message }>('POST', `/messages/${id}/retry`).then((response) => response.data),
 
     /** The projects with their summaries and counts, and how many repos are in none of them. */

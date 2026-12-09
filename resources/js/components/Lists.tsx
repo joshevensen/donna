@@ -3,9 +3,10 @@ import { api } from '../api/client';
 import type { CodeTaskSummary, FileItem } from '../api/types';
 import { type FileState, withState } from '../lib/files';
 import { groupProjects, projectCounts } from '../lib/projects';
-import { groupTasks, type TaskList as TaskListName } from '../lib/tasks';
+import { groupTasks, statusLabel, type TaskList as TaskListName } from '../lib/tasks';
 import type { ViewTarget } from '../lib/viewing';
 import { FileCard } from './FileCard';
+import { RetryIcon } from './icons';
 import { type Remote, useRemote } from './ViewerFrame';
 
 /*
@@ -49,9 +50,10 @@ function Empty({ children }: { children: ReactNode }) {
 }
 
 /**
- * Project cards under Active, Parked and Proposed: the name, a sentence or
- * two, the repos as plain labels, and how many tasks and drafts it has. A
- * card isn't a button: there is nothing to open.
+ * Project cards under Active, Parked and Proposed, two to a row where the
+ * list is wide enough: the name, the repos as tags that open them on GitHub,
+ * and how many tasks and drafts it has. The card itself isn't a button:
+ * only its tags are links.
  */
 export function ProjectList() {
     const remote = useRemote(() => api.projects());
@@ -66,22 +68,23 @@ export function ProjectList() {
                         {groupProjects(projects).map((group) => (
                             <section key={group.status} className="file-listing__group" aria-label={group.title}>
                                 <h3 className="file-listing__title">{group.title}</h3>
-                                {group.projects.map((project) => (
-                                    <div key={project.id} className="project-card">
-                                        <span className="project-card__name">{project.name}</span>
-                                        {project.summary !== null && project.summary !== '' && <span className="project-card__summary">{project.summary}</span>}
-                                        {project.repositories.length > 0 && (
-                                            <span className="project-card__repos">
-                                                {project.repositories.map((repo) => (
-                                                    <span key={repo.id} className="project-card__repo">
-                                                        {repo.name}
-                                                    </span>
-                                                ))}
-                                            </span>
-                                        )}
-                                        <span className="project-card__counts">{projectCounts(project)}</span>
-                                    </div>
-                                ))}
+                                <div className="project-grid">
+                                    {group.projects.map((project) => (
+                                        <div key={project.id} className="project-card">
+                                            <span className="project-card__name">{project.name}</span>
+                                            {project.repositories.length > 0 && (
+                                                <span className="project-card__repos">
+                                                    {project.repositories.map((repo) => (
+                                                        <a key={repo.id} className="project-card__repo" href={repo.url} target="_blank" rel="noopener noreferrer">
+                                                            {repo.name}
+                                                        </a>
+                                                    ))}
+                                                </span>
+                                            )}
+                                            <span className="project-card__counts">{projectCounts(project)}</span>
+                                        </div>
+                                    ))}
+                                </div>
                             </section>
                         ))}
                     </div>
@@ -91,7 +94,7 @@ export function ProjectList() {
     );
 }
 
-/** What is in flight: by repo, then Review, Blocked, Building, Ready. */
+/** What is in flight: by repo, review first, then blocked, building and ready. It can be refreshed in place. */
 export function TaskList({ onOpen }: { onOpen: (target: ViewTarget) => void }) {
     return <Tasks list="active" empty="Nothing in flight." onOpen={onOpen} />;
 }
@@ -102,39 +105,52 @@ export function DraftList({ onOpen }: { onOpen: (target: ViewTarget) => void }) 
 }
 
 /**
- * A heading per repo, then per status for Tasks, and a row per task with
- * its number and title that opens the task. In Tasks a row also links its
- * pull request on GitHub, once it has one. The repo isn't repeated on a row.
+ * A heading per repo, and a row per task with its number and title that
+ * opens the task. In Tasks a row's number is colored by its status, with
+ * the status named under it, and links its pull request on GitHub once it
+ * has one; a refresh button above asks for the list again, keeping what is
+ * shown until the fresh one is in. The repo isn't repeated on a row.
  */
 function Tasks({ list, empty, onOpen }: { list: TaskListName; empty: string; onOpen: (target: ViewTarget) => void }) {
     const remote = useRemote(() => api.codeTasks());
+    const active = list === 'active';
 
     return (
         <Fetched remote={remote}>
             {(tasks) => {
                 const repos = groupTasks(tasks, list);
 
-                if (repos.length === 0) {
-                    return <Empty>{empty}</Empty>;
-                }
-
                 return (
-                    <div className="file-listing">
-                        {repos.map((repo) => (
-                            <section key={repo.repository} className="file-listing__group" aria-label={repo.repository}>
-                                <h3 className="file-listing__title">{repo.repository}</h3>
-                                {repo.groups.map((group) => (
-                                    <div key={group.title ?? 'all'} className="task-group" role="group" aria-label={group.title ?? undefined}>
-                                        {group.title !== null && <h4 className="task-group__title">{group.title}</h4>}
+                    <div className="task-panel" aria-busy={active && remote.loading ? true : undefined}>
+                        {active && (
+                            <div className="list-toolbar">
+                                {remote.problem !== null && !remote.loading && (
+                                    <span className="list-toolbar__error" role="alert">
+                                        Couldn&rsquo;t refresh.
+                                    </span>
+                                )}
+                                <button type="button" className="list-refresh" disabled={remote.loading} onClick={remote.retry}>
+                                    <RetryIcon size={14} />
+                                    {remote.loading ? 'Refreshing…' : 'Refresh'}
+                                </button>
+                            </div>
+                        )}
+                        {repos.length === 0 ? (
+                            <Empty>{empty}</Empty>
+                        ) : (
+                            <div className="file-listing">
+                                {repos.map((repo) => (
+                                    <section key={repo.repository} className="file-listing__group" aria-label={repo.repository}>
+                                        <h3 className="file-listing__title">{repo.repository}</h3>
                                         <ul className="task-list">
-                                            {group.tasks.map((task) => (
-                                                <TaskRow key={task.id} task={task} linkPullRequest={list === 'active'} onOpen={onOpen} />
+                                            {repo.tasks.map((task) => (
+                                                <TaskRow key={task.id} task={task} marked={active} onOpen={onOpen} />
                                             ))}
                                         </ul>
-                                    </div>
+                                    </section>
                                 ))}
-                            </section>
-                        ))}
+                            </div>
+                        )}
                     </div>
                 );
             }}
@@ -142,19 +158,29 @@ function Tasks({ list, empty, onOpen }: { list: TaskListName; empty: string; onO
     );
 }
 
-function TaskRow({ task, linkPullRequest, onOpen }: { task: CodeTaskSummary; linkPullRequest: boolean; onOpen: (target: ViewTarget) => void }) {
+/** `marked`: the Tasks list, where a row shows its status and its pull request. */
+function TaskRow({ task, marked, onOpen }: { task: CodeTaskSummary; marked: boolean; onOpen: (target: ViewTarget) => void }) {
     // The row is named for what it opens; its title is read after that, as its description.
     const title = useId();
 
     return (
         <li className="task-row">
             <button type="button" className="task-row__open" aria-label={`Open ${task.label}`} aria-describedby={title} onClick={() => onOpen({ kind: 'task', id: task.id })}>
-                <span className="task-row__number">{task.label}</span>
+                {marked ? (
+                    <span className="task-row__id" data-status={task.status}>
+                        <span className="task-row__number" data-status={task.status}>
+                            {task.label}
+                        </span>
+                        <span className="task-row__status">{statusLabel(task.status)}</span>
+                    </span>
+                ) : (
+                    <span className="task-row__number">{task.label}</span>
+                )}
                 <span className="task-row__title" id={title}>
                     {task.title}
                 </span>
             </button>
-            {linkPullRequest && task.pull_request !== null && (
+            {marked && task.pull_request !== null && (
                 <a className="task-row__pr" href={task.pull_request.url} target="_blank" rel="noopener noreferrer">
                     PR #{task.pull_request.number}
                 </a>
@@ -165,15 +191,15 @@ function TaskRow({ task, linkPullRequest, onOpen }: { task: CodeTaskSummary; lin
 
 /**
  * The files, kept ones first, then the ones only used lately. Which group a
- * file is in follows the keep switch: what the thread has heard since the
- * list was fetched is laid over it. A card opens the file in the viewer.
+ * file is in follows the keep switch, and a deleted one is left out: what
+ * the thread has heard since the list was fetched is laid over it. A card opens the file in the viewer.
  */
 export function FileList({
     onOpen,
     fileStates,
 }: {
     onOpen: (target: ViewTarget) => void;
-    /** The latest known name and keep state of each file. */
+    /** The latest known name, keep and deleted state of each file. */
     fileStates?: ReadonlyMap<number, FileState>;
 }) {
     const remote = useRemote(() => api.files());
@@ -181,7 +207,8 @@ export function FileList({
     return (
         <Fetched remote={remote}>
             {(fetched: FileItem[]) => {
-                const files = fetched.map((file) => withState(file, fileStates));
+                // A file deleted from the viewer since the list was fetched is gone from it.
+                const files = fetched.map((file) => withState(file, fileStates)).filter((file) => !file.deleted);
 
                 if (files.length === 0) {
                     return <Empty>No files yet.</Empty>;

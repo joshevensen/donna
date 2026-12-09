@@ -266,7 +266,7 @@ Files that belong to Donna, not to individual conversations — so Josh doesn't 
 - Kept files are indexed via Archive Memory — split into chunks at logical boundaries (headings for MD, groups of rows for CSV, pages for PDF, paragraphs for other text), each chunk embedded separately and linked to its parent file
 - Formats: MD first (documents, notes, plans — the Vision doc is the model case), and CSV, any other plain text, PDFs and images as context. Only MD is edited; the rest is read, and CSV maths is done by code
 - Every change is a version, so "undo that" works and the original is never lost
-- No delete in the UI — ask Donna to delete; she can bring a file back
+- Delete in the file viewer's details, after a confirmation that names the file, or ask Donna; either way it's soft and she can bring a file back
 
 ---
 

@@ -25,6 +25,8 @@ export interface Remote<T> {
     data: T | null;
     /** Gone from GitHub (a 404), or the server couldn't be reached. */
     problem: 'missing' | 'unreachable' | null;
+    /** A fetch, the first or a retry, is in flight. What was shown stays until it is in. */
+    loading: boolean;
     retry: () => void;
 }
 
@@ -32,6 +34,7 @@ export interface Remote<T> {
 export function useRemote<T>(fetcher: () => Promise<T>): Remote<T> {
     const [data, setData] = useState<T | null>(null);
     const [problem, setProblem] = useState<Remote<T>['problem']>(null);
+    const [loading, setLoading] = useState(true);
     const alive = useRef(true);
 
     // The fetcher is made fresh each render; the view is keyed by what it shows, so the first one is the right one.
@@ -39,11 +42,13 @@ export function useRemote<T>(fetcher: () => Promise<T>): Remote<T> {
 
     const load = useCallback(() => {
         setProblem(null);
+        setLoading(true);
 
         first
             .current()
             .then((fresh) => alive.current && setData(fresh))
-            .catch((error) => alive.current && setProblem(error instanceof ApiError && error.status === 404 ? 'missing' : 'unreachable'));
+            .catch((error) => alive.current && setProblem(error instanceof ApiError && error.status === 404 ? 'missing' : 'unreachable'))
+            .finally(() => alive.current && setLoading(false));
     }, []);
 
     useEffect(() => {
@@ -55,7 +60,7 @@ export function useRemote<T>(fetcher: () => Promise<T>): Remote<T> {
         };
     }, [load]);
 
-    return { data, problem, retry: load };
+    return { data, problem, loading, retry: load };
 }
 
 /** The way out, top left: Back when this was opened from another view, Close when it was opened from the chat. */

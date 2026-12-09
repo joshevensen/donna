@@ -66,6 +66,8 @@ export interface FileDetail extends FileItem {
     table: FileTable | null;
     /** The people, projects and topics the file is linked to. */
     subjects?: { type: 'person' | 'project' | 'topic'; name: string }[];
+    /** It belongs to a Code Task (its spec, or one of its attachments): it can't be deleted on its own. Sent with the full file. */
+    task: boolean;
 }
 
 export type FileRole = 'attached' | 'created' | 'edited' | 'opened';
@@ -200,8 +202,9 @@ export type ProjectStatus = 'active' | 'parked' | 'proposed';
 
 /**
  * A project as the Projects list shows it. The owner is someone else's name,
- * or null when it's Josh's. Its card shows the summary, the repos and how
- * many of its tasks are in flight and still drafts.
+ * or null when it's Josh's. Its card shows the name, the repos (links to
+ * GitHub) and how many of its tasks are in flight and still drafts. The
+ * summary is in the data, but not on the card.
  */
 export interface ProjectSummary {
     id: number;
@@ -209,7 +212,7 @@ export interface ProjectSummary {
     tier: ProjectTier | null;
     status: ProjectStatus;
     owner: string | null;
-    repositories: RepositoryRef[];
+    repositories: ProjectRepository[];
     open_issues: number;
     open_issues_with_pr: number;
     pull_requests: PullRequestRef[];
@@ -220,6 +223,9 @@ export interface ProjectSummary {
     /** Its drafts and ideas. */
     draft_count: number;
 }
+
+/** A project's repo, with where it is on GitHub. */
+export type ProjectRepository = RepositoryRef & { url: string };
 
 /** What GET /projects answers: the projects, and how many repos belong to none. */
 export interface ProjectList {

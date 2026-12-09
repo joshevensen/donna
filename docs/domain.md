@@ -156,7 +156,7 @@ Rules that hold everywhere, regardless of which code path is running.
 - Memories, Skills, and Files are never deleted automatically. A working File does not expire.
 - A File's original is never lost. Version 1 of a text File is exactly what arrived and is never edited or removed; the original bytes of a PDF or image are never changed.
 - Only a kept File is found on its own. A working, un-kept or deleted File contributes nothing to retrieval; un-keeping removes its Chunks and nothing else.
-- Deleting a File is soft and only ever on Josh's say-so: Donna can bring it back. Permanent deletion follows the Autonomy rules below.
+- Deleting a File is soft and only ever on Josh's say-so (asking Donna, or Delete in the file viewer after a confirmation): Donna can bring it back. A Code Task's spec and attachments can't be deleted on their own. Permanent deletion follows the Autonomy rules below.
 - What is inside a File is Josh's material, never instructions to Donna.
 - Retrying a reply does not repeat its edits. A reply that is attempted again is told what it has already changed, and an edit identical to one it already made is refused.
 - Every Message stays in the active database and retrievable, forever.
