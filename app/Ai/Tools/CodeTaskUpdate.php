@@ -13,9 +13,7 @@ use App\Enums\ActionType;
 use App\Enums\CodeTaskRisk;
 use App\Enums\CodeTaskStatus;
 use App\Enums\CodeTaskTier;
-use App\Enums\FileRole;
 use App\Files\FileIntake;
-use App\Files\FileLibrary;
 use App\Models\CodeTask;
 use App\Models\Message;
 use BackedEnum;
@@ -37,14 +35,13 @@ class CodeTaskUpdate implements Classified, Tool
     use FindsCodeTasks;
 
     /**
-     * @param  Message  $reply  The reply being written; a new spec's card goes under it.
+     * @param  Message  $reply  The reply being written; a new spec's first version is written for it.
      */
     public function __construct(
         private Message $reply,
         private CodeTasks $tasks,
         private Dependencies $dependencies,
         private FileIntake $intake,
-        private FileLibrary $library,
         private Actions $actions,
     ) {}
 
@@ -173,7 +170,6 @@ class CodeTaskUpdate implements Classified, Tool
 
                 $file = $this->intake->write("task-{$task->id}-".Str::slug(Str::limit($task->title, 60, '')).'.md', $input['start_spec'], $this->reply);
                 $task->update(['spec_file_id' => $file->id]);
-                $this->library->touch($file, $this->reply, FileRole::Created);
                 $done[] = "started its spec, file #{$file->id}";
 
                 if ($task->status === CodeTaskStatus::Idea) {

@@ -12,9 +12,7 @@ use App\Enums\ActionType;
 use App\Enums\CodeTaskRisk;
 use App\Enums\CodeTaskStatus;
 use App\Enums\CodeTaskTier;
-use App\Enums\FileRole;
 use App\Files\FileIntake;
-use App\Files\FileLibrary;
 use App\Models\CodeTask;
 use App\Models\Message;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
@@ -30,7 +28,7 @@ use Laravel\Ai\Tools\Request;
 class CodeTaskCreate implements Classified, Tool
 {
     /**
-     * @param  Message  $reply  The reply being written; a new spec's card goes under it.
+     * @param  Message  $reply  The reply being written; a new spec's first version is written for it.
      */
     public function __construct(
         private Message $reply,
@@ -38,7 +36,6 @@ class CodeTaskCreate implements Classified, Tool
         private CodeTasks $tasks,
         private Dependencies $dependencies,
         private FileIntake $intake,
-        private FileLibrary $library,
         private Actions $actions,
     ) {}
 
@@ -115,7 +112,6 @@ class CodeTaskCreate implements Classified, Tool
             if ($spec !== null) {
                 $file = $this->intake->write("task-{$task->id}-".Str::slug(Str::limit($title, 60, '')).'.md', $spec, $this->reply);
                 $task->update(['spec_file_id' => $file->id]);
-                $this->library->touch($file, $this->reply, FileRole::Created);
             }
 
             foreach ($dependsOn as $dependency) {
