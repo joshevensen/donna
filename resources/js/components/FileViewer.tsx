@@ -621,6 +621,14 @@ function Delete({ file, onDeleted }: { file: FileDetail; onDeleted: (file: FileD
     const [deleting, setDeleting] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const question = useId();
+    const cancel = useRef<HTMLButtonElement>(null);
+
+    // The question replaces the button that asked it: keep the keyboard there, on the safe choice.
+    useEffect(() => {
+        if (confirming) {
+            cancel.current?.focus();
+        }
+    }, [confirming]);
 
     const confirm = () => {
         setDeleting(true);
@@ -628,9 +636,17 @@ function Delete({ file, onDeleted }: { file: FileDetail; onDeleted: (file: FileD
 
         api.deleteFile(file.id)
             .then(onDeleted)
-            .catch(() => {
+            .catch((failure) => {
+                // Already gone (Donna deleted it meanwhile): that is what was asked for.
+                if (failure instanceof ApiError && failure.status === 404) {
+                    onDeleted({ ...file, deleted: true });
+
+                    return;
+                }
+
                 setDeleting(false);
-                setError("That didn't delete. Try again.");
+                // Refused (it became a Code Task's file): trying again won't help, so say why.
+                setError(failure instanceof ApiError && failure.status === 422 ? failure.firstMessage : "That didn't delete. Try again.");
             });
     };
 
@@ -661,6 +677,7 @@ function Delete({ file, onDeleted }: { file: FileDetail; onDeleted: (file: FileD
                     {deleting ? 'Deleting…' : 'Delete'}
                 </button>
                 <button
+                    ref={cancel}
                     type="button"
                     className="button button--muted"
                     disabled={deleting}
