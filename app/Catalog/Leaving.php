@@ -4,7 +4,6 @@ namespace App\Catalog;
 
 use App\Code\Tasks\CodeTasks;
 use App\Enums\AiModelStatus;
-use App\Enums\Capability;
 use App\Enums\CodeTaskNoteKind;
 use App\Models\AiModel;
 use App\Models\CapabilitySetting;
@@ -51,19 +50,5 @@ class Leaving
         $user = Person::josh()->user;
 
         rescue(fn () => $user?->notify(new ModelLeaving($model, $uses)));
-    }
-
-    /**
-     * The capabilities whose current model is leaving.
-     *
-     * @return list<Capability>
-     */
-    public static function affected(): array
-    {
-        return CapabilitySetting::query()->with('model')->get()
-            ->filter(fn (CapabilitySetting $setting): bool => $setting->model->status->isLeaving())
-            ->map(fn (CapabilitySetting $setting): Capability => $setting->capability)
-            ->values()
-            ->all();
     }
 }
