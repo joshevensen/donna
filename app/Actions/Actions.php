@@ -9,6 +9,7 @@ use App\Actions\Executors\GoOnCodeTask;
 use App\Actions\Executors\GrantTrust;
 use App\Actions\Executors\MarkCodeTaskReady;
 use App\Actions\Executors\Retired;
+use App\Actions\Executors\SetModel;
 use App\Actions\Executors\StartEvalRun;
 use App\Actions\Executors\StopCodeTask;
 use App\Enums\ActionStatus;
@@ -424,6 +425,7 @@ class Actions
             ActionType::CodeTaskGo => GoOnCodeTask::class,
             ActionType::CodeTaskStop => StopCodeTask::class,
             ActionType::EvalRun => StartEvalRun::class,
+            ActionType::ModelSet => SetModel::class,
             default => null,
         };
     }

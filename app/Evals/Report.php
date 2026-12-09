@@ -9,6 +9,7 @@ use App\Enums\EvalRunStatus;
 use App\Enums\MessageAuthor;
 use App\Enums\MessageSource;
 use App\Enums\MessageStatus;
+use App\Evals\Events\EvalRunFinished;
 use App\Models\EvalPair;
 use App\Models\EvalResult;
 use App\Models\EvalRun;
@@ -42,6 +43,8 @@ class Report
         $this->pairs->pick($run);
 
         $message = $this->post($run, $this->body($run, $rows));
+
+        EvalRunFinished::dispatch($run);
 
         $dropped = collect($rows)->where('dropped', true);
 
