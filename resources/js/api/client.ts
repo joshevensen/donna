@@ -237,6 +237,9 @@ export const api = {
     /** Turn discussion mode on or off. Only the setting is saved: no message is sent. */
     setDiscussion: (on: boolean) => request<{ data: Me }>('PUT', '/me/discussion', { body: { on } }).then((response) => response.data),
 
+    /** Turn eval mode on or off. Turning it on comes back with Donna's line saying what is waiting. */
+    setEval: (on: boolean) => request<{ data: Me; message: Message | null }>('PUT', '/me/eval', { body: { on } }).then((response) => ({ me: response.data, message: response.message })),
+
     messages: (query: { before?: number; after?: number; limit?: number } = {}) => {
         const params = new URLSearchParams();
 

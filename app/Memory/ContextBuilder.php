@@ -102,8 +102,10 @@ class ContextBuilder
      */
     private function recentMessages(Message $message): Collection
     {
+        // An ordinary reply never sees eval mode's talk; one in eval mode sees both.
         $recent = Message::query()
             ->complete()
+            ->unless($message->isEval(), fn ($query) => $query->outsideEval())
             ->where('id', '<', $message->id)
             ->latest('id')
             ->limit(config('donna.context.recent_messages'))

@@ -240,6 +240,7 @@ function Bubble({ row, open, time, timeZone, onToggle, onRetrySend, onDiscardSen
                 style={{ borderRadius: bubbleRadius(row.who, row.position) }}
                 data-code-only={isCodeOnly(row.text)}
                 data-sending={row.outbox?.state === 'sending'}
+                data-eval={row.eval}
                 data-cards={attached.length > 0 || row.listing !== null || row.cards !== null}
                 onClick={onClick}
             >

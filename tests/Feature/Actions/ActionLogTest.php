@@ -89,19 +89,23 @@ it('logs nothing for a call that was refused or changed nothing', function (Clos
 ]);
 
 // phase-5.md, Action types: every tool she has is classified as changing something, or as read-only.
-it('fails for a tool nobody classified', function () {
+it('fails for a tool nobody classified', function (?array $meta) {
     donnaExists();
     githubConnected();
     fakeEmbeddings();
     $message = Message::factory()->create(['body' => 'Hello.']);
 
-    $tools = collect((new Donna(app(ContextBuilder::class)->build($message), $message, Message::factory()->pending()->create()))->tools())
+    $tools = collect((new Donna(app(ContextBuilder::class)->build($message), $message, Message::factory()->pending()->create(['meta' => $meta])))->tools())
         ->flatMap(fn (object $tool): array => $tool instanceof ToolSearch ? $tool->tools : [$tool])
         ->reject(fn (object $tool): bool => $tool instanceof ProviderTool);
 
     expect($tools)->not->toBeEmpty()
         ->each->toBeInstanceOf(Classified::class);
-});
+})->with([
+    'an ordinary reply' => [null],
+    // The eval tools are only given in eval mode.
+    'a reply in eval mode' => [['eval' => true]],
+]);
 
 // A reply that fails partway is written again from the start. The Phase 3 rule for file edits, now for every action.
 it('does not repeat an action when the reply it was made in is written again, and tells her what was already done', function () {

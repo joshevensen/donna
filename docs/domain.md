@@ -27,7 +27,10 @@ Source of truth is [`vision.md`](vision.md). If this doc disagrees with it, one 
 
 - **Character Profile** — who Donna is: taste, opinions, history. Stored in the database and versioned; changes are proposed by Donna and approved by Josh.
 - **Interview Area** — a stretch of ground Getting to Know You covers (life story, work, people…), with how far the interview has got in it.
-- **Eval Example** — a reply of Donna's that Josh flagged as good or bad, kept so future changes to her can be tested against real conversations.
+- **Eval Case** — one piece of Donna's work kept to test changes against: a reply, a tagging, or a Fact extraction wrote. Holds the exact request that made it, frozen from its Trace (so it outlives the Trace), what came back, and Josh's verdict (good, bad or skipped) and note; a case he writes himself holds his message and his rule instead. Found daily by code as a **candidate** (a signal: he said it again, she corrected a fact after, an odd split, a superseded extracted Fact, a random sample) or flagged by him; **active** once he has judged it, **retired** when it no longer fits.
+- **Eval Run** — one replay of the active cases, weekly on the models Donna uses or a comparison Josh approved, on the models it names per task kind. Ends in a table (score, change since the last run, cost, cases, failures per kind and model) posted into the chat by code.
+- **Eval Result** — one case replayed on one model in one run: what came back, the tool calls it asked for (none ever run), the checks code made, the judge's score and reason where judgment was needed, the score out of 1, and its Cost.
+- **Eval Pair** — two Eval Results of the same reply case from different runs, shown to Josh blind for a pick (a, b or tie). His picks check the judge.
 - **Extraction Run** — one daily pass that turns everything said since the last one into Facts, People, and Topic summaries.
 
 ### Presence
@@ -75,7 +78,7 @@ How Josh's code work is specced, queued and built. Lives in Donna; GitHub only h
 - **Integration** — a connection to an outside service (GitHub first; Gmail, Calendar, Stripe… later). Owns encrypted **Credentials**, keeps a synced copy of what matters in Donna's own tables, and gives her a bundle of tools. Has a status: connected, or failing while any one thing it syncs has given up; each failure is cleared by that same thing syncing cleanly.
 - **Credential** — one secret an Integration needs (an app ID, a private key, a webhook secret, later an OAuth token). Encrypted at rest; written only by the Integration's setup command.
 - **Webhook Delivery** — one event an outside service sent, kept so it is applied exactly once. A log, not memory: pruned after 30 days.
-- **Cost** — one LLM call: model, tokens in/out, USD, and what triggered it (a Message, Job, extraction batch, etc.).
+- **Cost** — one LLM call: model, tokens in/out, USD, and what triggered it (a Message, Job, extraction batch, Eval Run, etc.).
 - **Trace** — one model call as it went over the wire: the request body sent, the response, each tool it called (with the provider's error code if one failed), and the Cost it was billed as. For tuning Donna by query; pruned after 90 days.
 
 ---
@@ -89,7 +92,11 @@ Topic >── Project (many-to-many)
 Project >── Person                      (owner — Josh or Kristen)
 Project ──< Goal / Task
 Message ──< Task / Goal / Fact          (where they came from)
-Message ──< Eval Example                (replies Josh flagged good or bad)
+Message ──< Eval Case                   (a reply, or the exchange a tagging was of)
+Fact ──< Eval Case                      (what extraction wrote)
+Eval Run ──< Eval Result >── Eval Case
+Eval Run ──< Eval Pair ──> Eval Result ×2
+Eval Run ──> Action (optional: the tap that started a comparison)
 
 Fact >──< anything (polymorphic)      (Person, Project, Topic, …)
 Fact ──> Fact                           (superseded_by)
@@ -126,7 +133,7 @@ Code Task ──> File                      (its spec; mockups and other attachm
 Code Task ──> Pull Request (optional)
 Code Task ──< Run ──< Cost
 
-Message / Job / Run / extraction batch ──< Cost
+Message / Job / Run / extraction batch / Eval Run ──< Cost
 ```
 
 ---
@@ -187,7 +194,14 @@ Rules that hold everywhere, regardless of phase or which code path is running.
 - An Action never holds a credential, and a forgotten fact is logged by its number, never its words.
 - A Worker can never do something Donna herself isn't trusted to do.
 - Read access never implies write access. Reading email or texts grants nothing on the sending side.
+- An Action that spends money on Donna's own account (an eval comparison) waits for Josh's tap every time and is never offered as a Trust Grant.
 - Enforced server-side. Clients can't bypass it.
+
+**Evals**
+- What is said in eval mode is never memory: not embedded, retrieved, in recent turns, tagged or extracted. In eval mode Donna is given only the eval tools and tools that only read.
+- A replay never runs a tool. It records what the model asked for and changes nothing anywhere.
+- An Eval Case keeps the request as it was first sent; Josh's verdict is on what he saw, and a replay never changes either.
+- Scores are code wherever code can check them. The judge is a different, stronger model than any it scores, and its agreement with Josh's blind picks is in every report.
 
 **Character**
 - Donna's Character Profile never changes without Josh's approval.
@@ -195,7 +209,7 @@ Rules that hold everywhere, regardless of phase or which code path is running.
 
 **Cost**
 - Every LLM call records exactly one Cost. A Job's cost is the sum of its Workers' Costs. A Run records one Cost with no token figures, because nothing reports them.
-- Every model call records exactly one Trace, including a call that failed (which has no Cost).
+- Every model call records exactly one Trace, including a call that failed (which has no Cost). The one exception is an eval replay: its request is already in its Eval Case.
 - Deterministic work (fetch, filter, file ops, totals) never makes an LLM call.
 
 **Privacy**

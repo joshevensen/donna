@@ -74,6 +74,8 @@ export interface BubbleRow {
     messageId: number | null;
     /** Set on a message that hasn't been delivered. */
     outbox: OutboxItem | null;
+    /** Said in eval mode, or an eval run's report: drawn with a border. */
+    eval: boolean;
 }
 
 export type Row =
@@ -129,6 +131,7 @@ function bubblesOf(item: TimelineItem, states: Options['fileStates']): Array<Dra
                 cards: null,
                 messageId: null,
                 outbox: item.item,
+                eval: false,
             },
         ];
     }
@@ -149,6 +152,7 @@ function bubblesOf(item: TimelineItem, states: Options['fileStates']): Array<Dra
                 cards: item.note.cards ?? null,
                 messageId: null,
                 outbox: null,
+                eval: false,
             },
         ];
     }
@@ -190,6 +194,7 @@ function bubblesOf(item: TimelineItem, states: Options['fileStates']): Array<Dra
         cards: null,
         messageId: message.id,
         outbox: null,
+        eval: message.eval ?? false,
     }));
 }
 

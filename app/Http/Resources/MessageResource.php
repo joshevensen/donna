@@ -47,6 +47,8 @@ class MessageResource extends JsonResource
             'client_key' => $this->client_key,
             // Whether it was sent, or written, in discussion mode.
             'discussion' => (bool) ($this->meta['discussion'] ?? false),
+            // Whether it was sent, or written, in eval mode, or is an eval run's report: drawn with a border.
+            'eval' => $this->resource->isEval(),
             'created_at' => $this->created_at,
         ];
     }

@@ -6,6 +6,7 @@ use App\Ai\Bundles\CodeTaskBundle;
 use App\Ai\Bundles\GitHubBundle;
 use App\Ai\Contracts\TracksCost;
 use App\Ai\DiscussionMode;
+use App\Ai\EvalMode;
 use App\Ai\Middleware\AnswerOnFinalStep;
 use App\Ai\Tools\ActionLog;
 use App\Ai\Tools\AppAction;
@@ -15,6 +16,14 @@ use App\Ai\Tools\CreateFile;
 use App\Ai\Tools\DecideCharacterChange;
 use App\Ai\Tools\DeleteFile;
 use App\Ai\Tools\EditFile;
+use App\Ai\Tools\EvalAdd;
+use App\Ai\Tools\EvalLeave;
+use App\Ai\Tools\EvalNext;
+use App\Ai\Tools\EvalPairNext;
+use App\Ai\Tools\EvalRecord;
+use App\Ai\Tools\EvalReport;
+use App\Ai\Tools\EvalRetire;
+use App\Ai\Tools\EvalRun;
 use App\Ai\Tools\FlagReply;
 use App\Ai\Tools\ForgetFact;
 use App\Ai\Tools\KeepFile;
@@ -70,7 +79,7 @@ class Donna implements Agent, Conversational, HasMiddleware, HasProviderOptions,
 
     public function instructions(): string
     {
-        return implode("\n\n", array_filter([$this->context->character, $this->context->profile, $this->discussion()]));
+        return implode("\n\n", array_filter([$this->context->character, $this->context->profile, ...$this->modes()]));
     }
 
     /**
@@ -132,7 +141,39 @@ class Donna implements Agent, Conversational, HasMiddleware, HasProviderOptions,
             ...($bundled === [] ? [] : [new ToolSearch($bundled)]),
         ];
 
+        if ($this->evaluating()) {
+            return $this->evalTools($tools);
+        }
+
         return $this->discussing() ? $this->withoutChangingTools($tools) : $tools;
+    }
+
+    /**
+     * Eval mode: the tools that only read, and the eval tools, which are
+     * given only here. No bundle and no provider tool: she can't call what
+     * she isn't given.
+     *
+     * @param  list<object>  $tools
+     * @return list<object>
+     */
+    private function evalTools(array $tools): array
+    {
+        return [
+            ...array_values(array_filter($tools, EvalMode::allows(...))),
+            resolve(EvalNext::class),
+            resolve(EvalPairNext::class),
+            resolve(EvalRecord::class),
+            resolve(EvalAdd::class),
+            resolve(EvalRetire::class),
+            resolve(EvalReport::class),
+            resolve(EvalRun::class),
+            resolve(EvalLeave::class),
+        ];
+    }
+
+    private function evaluating(): bool
+    {
+        return EvalMode::isOn($this->reply);
     }
 
     /**
@@ -164,9 +205,18 @@ class Donna implements Agent, Conversational, HasMiddleware, HasProviderOptions,
         return DiscussionMode::isOn($this->reply);
     }
 
-    private function discussion(): ?string
+    /**
+     * The lines for the modes the reply was started in, which change between
+     * messages and so come after the cached blocks.
+     *
+     * @return list<string>
+     */
+    private function modes(): array
     {
-        return $this->discussing() ? DiscussionMode::INSTRUCTION : null;
+        return array_values(array_filter([
+            $this->discussing() ? DiscussionMode::INSTRUCTION : null,
+            $this->evaluating() ? EvalMode::INSTRUCTION : null,
+        ]));
     }
 
     /**
@@ -195,7 +245,7 @@ class Donna implements Agent, Conversational, HasMiddleware, HasProviderOptions,
                 ['type' => 'text', 'text' => $this->context->character, 'cache_control' => $cache],
                 ['type' => 'text', 'text' => $this->context->profile, 'cache_control' => $cache],
                 // After both breakpoints: the mode changes between messages, the two blocks above don't.
-                ...($this->discussing() ? [['type' => 'text', 'text' => DiscussionMode::INSTRUCTION]] : []),
+                ...array_map(fn (string $mode): array => ['type' => 'text', 'text' => $mode], $this->modes()),
             ],
             'output_config' => ['effort' => config('donna.models.reply.effort')],
             // Lets Anthropic retry a declined request on another model before it reaches Josh.

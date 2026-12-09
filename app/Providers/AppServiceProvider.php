@@ -16,6 +16,7 @@ use App\Models\Check;
 use App\Models\CodeTask;
 use App\Models\Comment;
 use App\Models\Document;
+use App\Models\EvalRun;
 use App\Models\ExtractionRun;
 use App\Models\File;
 use App\Models\Integration;
@@ -82,6 +83,7 @@ class AppServiceProvider extends ServiceProvider
             'comment' => Comment::class,
             'document' => Document::class,
             'code_task' => CodeTask::class,
+            'eval_run' => EvalRun::class,
         ]);
 
         // A Code Task follows its pull request: whatever changed Donna's copy of it, a webhook or the catch-up.

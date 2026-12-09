@@ -25,7 +25,7 @@ class EmbedMessage implements ShouldQueue
 
     public function handle(Embedder $embedder): void
     {
-        if ($this->message->embedding !== null || blank($this->message->body)) {
+        if ($this->message->embedding !== null || blank($this->message->body) || $this->message->isEval()) {
             return;
         }
 

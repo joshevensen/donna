@@ -100,7 +100,8 @@ export type ApprovalType =
     | 'character.decide'
     | 'code_task.ready'
     | 'code_task.go'
-    | 'code_task.stop';
+    | 'code_task.stop'
+    | 'eval.run';
 
 export type ApprovalStatus = 'pending' | 'executing' | 'executed' | 'failed' | 'declined' | 'superseded';
 
@@ -161,6 +162,8 @@ export interface Message {
     client_key: string | null;
     /** Sent, or written, while discussion mode was on. */
     discussion: boolean;
+    /** Sent or written in eval mode, or an eval run's report: drawn with a border. Never Donna's memory. */
+    eval: boolean;
     created_at: string;
 }
 
@@ -170,6 +173,8 @@ export interface Me {
     timezone: string;
     /** Whether discussion mode is on: Donna talks things through and changes nothing. Kept on the server. */
     discussion: boolean;
+    /** Whether eval mode is on: Donna and Josh review her work, and nothing said becomes memory. Kept on the server. */
+    eval: boolean;
     push: {
         configured: boolean;
         public_key: string | null;

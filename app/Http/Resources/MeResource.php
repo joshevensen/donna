@@ -26,6 +26,8 @@ class MeResource extends JsonResource
             'timezone' => config('donna.timezone'),
             // Whether Donna is in discussion mode: she talks things through and changes nothing.
             'discussion' => $this->discussion_mode,
+            // Whether Donna is in eval mode: reviewing her own work, and nothing said becomes memory.
+            'eval' => $this->eval_mode,
             'push' => [
                 // Whether this device is subscribed is the browser's to say, not the server's.
                 'configured' => $configured,

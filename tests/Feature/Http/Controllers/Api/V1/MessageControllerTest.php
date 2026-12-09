@@ -209,6 +209,7 @@ describe('show', function () {
                 'did' => [],
                 'client_key' => null,
                 'discussion' => false,
+                'eval' => false,
                 'created_at' => $reply->created_at->toJSON(),
             ]]);
     });
@@ -328,6 +329,7 @@ describe('me', function () {
                 'name' => 'Josh',
                 'timezone' => 'America/Denver',
                 'discussion' => false,
+                'eval' => false,
                 'push' => ['configured' => $configured, 'public_key' => $configured ? 'public' : null],
             ]]);
     })->with([

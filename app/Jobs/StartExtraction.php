@@ -46,8 +46,10 @@ class StartExtraction implements ShouldQueue
             $until = $until->min(Carbon::parse($answering)->subSecond());
         }
 
+        // What was said in eval mode is never extraction input.
         $messages = Message::query()
             ->complete()
+            ->outsideEval()
             ->when($since, fn ($query) => $query->where('created_at', '>', $since))
             ->where('created_at', '<=', $until)
             ->oldest('id')

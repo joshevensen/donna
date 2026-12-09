@@ -100,8 +100,8 @@ class GenerateReply implements ShouldQueue
         $message = $this->reply->inReplyTo;
 
         // If embeddings are down Donna still answers, from full-text memory alone.
-        // A message of only files has no words to embed.
-        if ($message->embedding === null && filled($message->body)) {
+        // A message of only files has no words to embed, and one said in eval mode is never memory.
+        if ($message->embedding === null && filled($message->body) && ! $message->isEval()) {
             $message->update(['embedding' => $embedder->attempt($message->body, $message)]);
         }
 
@@ -175,17 +175,21 @@ class GenerateReply implements ShouldQueue
                 'read_outside_text' => $attempt->hasReadOutsideText(),
                 // Set when the reply was started: the mode Josh sent his message in.
                 'discussion' => $this->reply->meta['discussion'] ?? false,
+                'eval' => $this->reply->isEval(),
             ]),
         ]);
 
         // The Code Task news was in front of her for this reply: it has been told.
         CodeTaskNote::query()->whereKey($context->memory->codeTaskNews->modelKeys())->update(['told_at' => now(), 'told_in_message_id' => $this->reply->id]);
 
-        EmbedMessage::dispatch($this->reply);
+        // What is said in eval mode is about her work, not Josh's life: it is never embedded or tagged.
+        if (! $this->reply->isEval()) {
+            EmbedMessage::dispatch($this->reply);
 
-        // Topics are tagged from what Josh said; files alone say nothing to tag.
-        if (filled($message->body)) {
-            TagTopics::dispatch($message, $this->reply);
+            // Topics are tagged from what Josh said; files alone say nothing to tag.
+            if (filled($message->body)) {
+                TagTopics::dispatch($message, $this->reply);
+            }
         }
 
         $this->notifyUnlessWatching($presence);

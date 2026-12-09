@@ -83,8 +83,8 @@ class MessageController extends Controller
             return $this->accepted($sent, $sent->reply);
         }
 
-        // The mode is read once, so Josh's message and Donna's reply to it always agree.
-        $meta = $request->user()->discussion_mode ? ['discussion' => true] : null;
+        // The modes are read once, so Josh's message and Donna's reply to it always agree.
+        $meta = array_filter(['discussion' => $request->user()->discussion_mode, 'eval' => $request->user()->eval_mode]) ?: null;
 
         try {
             [$message, $reply] = DB::transaction(function () use ($request, $key, $meta): array {

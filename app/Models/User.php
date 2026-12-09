@@ -25,6 +25,7 @@ class User extends Authenticatable
      */
     protected $attributes = [
         'discussion_mode' => false,
+        'eval_mode' => false,
     ];
 
     /**
@@ -66,6 +67,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'discussion_mode' => 'boolean',
+            'eval_mode' => 'boolean',
         ];
     }
 }

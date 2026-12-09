@@ -220,9 +220,10 @@ function pendingReplyTo(string $body): Message
  * job, and return what each tool told her.
  *
  * @param  list<array{0: string, 1: array<string, mixed>}>  $calls  Tool name and arguments, in order.
+ * @param  bool  $eval  Whether Josh's message was sent in eval mode.
  * @return list<string>
  */
-function donnaCalls(array $calls, string $said = 'Go ahead.'): array
+function donnaCalls(array $calls, string $said = 'Go ahead.', bool $eval = false): array
 {
     Queue::fake([EmbedMessage::class, TagTopics::class]);
 
@@ -241,7 +242,15 @@ function donnaCalls(array $calls, string $said = 'Go ahead.'): array
         'Done.',
     ]);
 
-    GenerateReply::dispatchSync(pendingReplyTo($said));
+    $reply = pendingReplyTo($said);
+
+    // Sent in eval mode: both halves carry the flag, as POST /messages leaves them.
+    if ($eval) {
+        $reply->inReplyTo->update(['meta' => ['eval' => true]]);
+        $reply->update(['meta' => ['eval' => true]]);
+    }
+
+    GenerateReply::dispatchSync($reply);
 
     return $results;
 }
@@ -400,4 +409,34 @@ function answerTo(string $body): array
     });
 
     return [$reply->refresh(), $context];
+}
+
+/**
+ * The Messages API's answer to a replayed request.
+ *
+ * @param  list<array<string, mixed>>  $content
+ * @return array<string, mixed>
+ */
+function anthropicAnswer(array $content, string $model = 'claude-haiku-5-5'): array
+{
+    return [
+        'id' => 'msg_replay',
+        'type' => 'message',
+        'role' => 'assistant',
+        'model' => $model,
+        'content' => $content,
+        'stop_reason' => 'end_turn',
+        'usage' => ['input_tokens' => 1000, 'output_tokens' => 50, 'cache_read_input_tokens' => 0, 'cache_creation_input_tokens' => 0],
+    ];
+}
+
+/**
+ * A tagger's answer, as the replay gets it back.
+ *
+ * @param  list<int>  $ids
+ * @param  list<string>  $new
+ */
+function taggerAnswer(array $ids, array $new): array
+{
+    return anthropicAnswer([['type' => 'text', 'text' => json_encode(['existing_topic_ids' => $ids, 'new_topics' => $new])]]);
 }

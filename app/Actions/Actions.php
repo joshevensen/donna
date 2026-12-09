@@ -9,6 +9,7 @@ use App\Actions\Executors\GoOnCodeTask;
 use App\Actions\Executors\GrantTrust;
 use App\Actions\Executors\MarkCodeTaskReady;
 use App\Actions\Executors\Retired;
+use App\Actions\Executors\StartEvalRun;
 use App\Actions\Executors\StopCodeTask;
 use App\Enums\ActionStatus;
 use App\Enums\ActionTier;
@@ -194,6 +195,11 @@ class Actions
      */
     private function mayRunNow(Action $proposed): TrustGrant|bool
     {
+        // Spending money waits for his tap, every time; no word or trust stands in for it.
+        if ($proposed->tier === ActionTier::Spending) {
+            return false;
+        }
+
         // On Josh's word, unless this reply read text from outside. Saying no to something never waits.
         if ($proposed->tier === ActionTier::Permanent) {
             return ! $proposed->read_outside_text || ($proposed->payload['approved'] ?? null) === false;
@@ -417,6 +423,7 @@ class Actions
             ActionType::CodeTaskReady => MarkCodeTaskReady::class,
             ActionType::CodeTaskGo => GoOnCodeTask::class,
             ActionType::CodeTaskStop => StopCodeTask::class,
+            ActionType::EvalRun => StartEvalRun::class,
             default => null,
         };
     }

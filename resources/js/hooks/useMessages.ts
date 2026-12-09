@@ -46,6 +46,8 @@ export interface Conversation {
     decide: (id: number, decision: 'approve' | 'decline') => Promise<Approval>;
     /** /decline: decline everything that is waiting. Comes back with how many there were. */
     declineAll: () => Promise<number>;
+    /** Take in messages the server returned outside a poll (Donna's line on entering eval mode), so they show at once. */
+    take: (messages: Message[]) => void;
 }
 
 function localTime(item: TimelineItem): string {
@@ -530,5 +532,6 @@ export function useMessages(): Conversation {
         noteFile,
         decide,
         declineAll,
+        take: merge,
     };
 }

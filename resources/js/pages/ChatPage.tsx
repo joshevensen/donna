@@ -11,6 +11,7 @@ import { SourcesSheet } from '../components/SourcesSheet';
 import { Thread, type ThreadHandle } from '../components/Thread';
 import { WorkViewer } from '../components/WorkViewer';
 import { useAppActions } from '../hooks/useAppActions';
+import { useEvalMode } from '../hooks/useEvalMode';
 import { useSession } from '../hooks/useSession';
 import { useKeyboardViewport } from '../hooks/useKeyboardViewport';
 import { useMessages } from '../hooks/useMessages';
@@ -76,7 +77,7 @@ export function ChatPage({ me }: { me: Me }) {
     // The shell is what rides above the keyboard: the chat's input, and the file's editor too.
     useKeyboardViewport(shell);
 
-    const { items, typing, fileStates, addNote, send, noteFile, declineAll } = conversation;
+    const { items, typing, fileStates, addNote, send, noteFile, declineAll, take } = conversation;
 
     const rows = useMemo(
         () => buildRows(items, { timeZone: me.timezone, now: new Date(), typing, fileStates }),
@@ -111,6 +112,10 @@ export function ChatPage({ me }: { me: Me }) {
         opener.current = null;
     }, []);
 
+    // Eval mode lives on the server too: `/eval` turns it either way.
+    const { signedIn } = useSession();
+    const toggleEval = useEvalMode({ me, signedIn, take, addNote });
+
     /** Answer a command on this device. The command and its answer are notes: gone on reload, never sent. */
     const answer = useCallback(
         (command: ParsedCommand) => {
@@ -118,6 +123,11 @@ export function ChatPage({ me }: { me: Me }) {
 
             switch (command.name) {
                 case 'settings':
+                    return;
+
+                case 'eval':
+                    void toggleEval();
+
                     return;
 
                 case 'cost':
@@ -213,11 +223,10 @@ export function ChatPage({ me }: { me: Me }) {
                 }
             }
         },
-        [addNote, declineAll, openViewer],
+        [addNote, declineAll, openViewer, toggleEval],
     );
 
     // Discussion mode lives on the server, so every device shows the same state. Turning it either way sends nothing.
-    const { signedIn } = useSession();
     const toggleDiscussion = useCallback(() => {
         api.setDiscussion(!me.discussion)
             .then(signedIn)
