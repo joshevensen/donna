@@ -127,12 +127,11 @@ button:disabled {
     display: contents;
 }
 
-/* The list on show. It scrolls inside itself; the header and the tab bar never move. Its width decides the project grid's columns. */
+/* The list on show. It scrolls inside itself; the header and the tab bar never move. */
 .side__body {
     flex: 1 1 0;
     min-height: 0;
     padding: 16px;
-    container-type: inline-size;
     overflow-y: auto;
     overscroll-behavior: contain;
     background: var(--donna-panel);
@@ -2908,14 +2907,14 @@ button.doc-row:hover {
     margin: 0;
 }
 
-/* Project cards: one column on a phone, two equal ones once the list is 480px wide. A row's cards stretch to the tallest. */
+/* Project cards: one column on a phone, two equal ones in the wide layout. A row's cards stretch to the tallest. */
 .project-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 12px;
 }
 
-@container (min-width: 480px) {
+@media (min-width: 768px) {
     .project-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }

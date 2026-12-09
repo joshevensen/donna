@@ -79,6 +79,6 @@ class FileController extends Controller
 
         $library->delete($file);
 
-        return new FileResource($file);
+        return (new FileResource($file))->withContent();
     }
 }
